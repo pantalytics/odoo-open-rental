@@ -3,7 +3,7 @@
 {
     "name": "Open Rental: Inventory",
     "summary": "Rented goods in stock: serial numbers, what is on the shelf and what is at customers",
-    "version": "19.0.1.2.0",
+    "version": "19.0.1.3.0",
     "category": "Sales/Sales",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-rental",

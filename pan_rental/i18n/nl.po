@@ -54,6 +54,12 @@ msgstr "%s dagen"
 
 #. module: pan_rental
 #. odoo-python
+#: code:addons/pan_rental/models/sale_order_deposit.py:0
+msgid "%s has a deposit on an invoice. Refund it first."
+msgstr "%s heeft een borg op een factuur. Betaal die eerst terug."
+
+#. module: pan_rental
+#. odoo-python
 #: code:addons/pan_rental/models/sale_order_line_price.py:0
 msgid "%s has a price now. Update the prices."
 msgstr "%s heeft nu een prijs. Werk de prijzen bij."
@@ -160,6 +166,14 @@ msgstr "%s is opgehaald en kan niet geannuleerd worden. Maak het ophalen ongedaa
 #: code:addons/pan_rental/models/sale_order.py:0
 msgid "%s: add what is rented out first."
 msgstr "%s: voeg eerst toe wat verhuurd wordt."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_deposit.py:0
+msgid ""
+"%s: its deposit is on an invoice. Refund the deposit or credit the invoice "
+"first."
+msgstr "%s: de borg staat op een factuur. Betaal eerst de borg terug of crediteer de factuur."
 
 #. module: pan_rental
 #. odoo-python
@@ -564,6 +578,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_rental.field_account_invoice_report__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_account_move__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_account_tax__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm_line__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_deposit_wizard__display_name
@@ -675,6 +690,7 @@ msgstr "Hoeveel er op te halen of terug te brengen waren toen dit geopend werd."
 #: model:ir.model.fields,field_description:pan_rental.field_account_invoice_report__id
 #: model:ir.model.fields,field_description:pan_rental.field_account_move__id
 #: model:ir.model.fields,field_description:pan_rental.field_account_move_line__id
+#: model:ir.model.fields,field_description:pan_rental.field_account_tax__id
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm__id
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm_line__id
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_deposit_wizard__id
@@ -696,6 +712,11 @@ msgstr "Hoeveel er op te halen of terug te brengen waren toen dit geopend werd."
 #: model:ir.model.fields,field_description:pan_rental.field_sale_report__id
 msgid "ID"
 msgstr ""
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "Invoiced"
+msgstr "Gefactureerd"
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_account_invoice_report
@@ -1230,6 +1251,11 @@ msgid "Piece Days"
 msgstr "Stuksdagen"
 
 #. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_qty_invoiced
+msgid "Pieces Invoiced"
+msgstr "Gefactureerde stuks"
+
+#. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rental_pieces
 #: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rental_pieces
 msgid "Pieces for Rent"
@@ -1601,6 +1627,11 @@ msgid "Taken"
 msgstr "Mee"
 
 #. module: pan_rental
+#: model:ir.model,name:pan_rental.model_account_tax
+msgid "Tax"
+msgstr "Belasting"
+
+#. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_res_company__pan_rental_tz
 #: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_rental_tz
 msgid "The clock days, nights and closed days go by."
@@ -1613,6 +1644,13 @@ msgstr "De klok waarop dagen en nachten gerekend worden"
 
 #. module: pan_rental
 #. odoo-python
+#: code:addons/pan_rental/models/sale_order_deposit.py:0
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "The costs and the deposit of a rental stay with it."
+msgstr "De kosten en de borg van een verhuur blijven erbij."
+
+#. module: pan_rental
+#. odoo-python
 #: code:addons/pan_rental/models/sale_order_handover.py:0
 #: code:addons/pan_rental/wizard/handover.py:0
 msgid "The date is in the future."
@@ -1622,6 +1660,14 @@ msgstr "De datum ligt in de toekomst."
 #: model:ir.model.constraint,message:pan_rental.constraint_product_template_check_pan_deposit
 msgid "The deposit is 0 or more."
 msgstr "De borg is 0 of meer."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/account_move.py:0
+msgid ""
+"The deposit on %s was changed. Cancel it and use Refund Deposit: it asks "
+"what you keep."
+msgstr "De borg op %s is gewijzigd. Annuleer die en gebruik Borg terugbetalen: daar vul je in wat je inhoudt."
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_sale_order__pan_hold_until
@@ -1671,6 +1717,12 @@ msgstr "De retour is vóór het ophalen."
 #: model:ir.model.fields,help:pan_rental.field_sale_order__pan_none_product_id
 msgid "There are none of it at all, and the user may say how many there are."
 msgstr "Er is er helemaal geen, en de gebruiker mag zeggen hoeveel er zijn."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/account_tax.py:0
+msgid "There is only a deposit on this order: use a fixed amount."
+msgstr "Op deze order staat alleen een borg: gebruik een vast bedrag."
 
 #. module: pan_rental
 #. odoo-python
@@ -1901,4 +1953,3 @@ msgstr "stuks"
 #: code:addons/pan_rental/models/sale_order_handover.py:0
 msgid "return"
 msgstr ""
-

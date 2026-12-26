@@ -52,6 +52,10 @@ Not there: kits, delivery planning. The whole list is at the end of the decision
 Who may sell may rent out; a sales administrator sets up. For the website, publish a delivery method: Odoo asks for one.
 To let customers pick up at the shop, install Odoo's own Click & Collect (`website_sale_collect`), part of Community.
 
+To update: get the new version, restart Odoo, upgrade Open Rental, then Update Apps List. A new version can bring a new module for
+an app that was there already, such as coupons or repairs; Odoo does not install that by itself then, so install it from Apps.
+Orders from before Deposits get none, until somebody uses Update Prices on a quotation.
+
 The schedule needs `pan_web_gantt` 19.0.1.2.0 or later.
 
 ## Licence

@@ -99,6 +99,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | S15 | T | Scans the number | The number typed or scanned finds that piece, not one that is promised; the camera button is there on a phone | | unit, E29; not with a real camera |
 | S16 | T | A saw in repair | Not offered, refused by name, one fewer for today | must | unit |
 | S17 | T | 2,000 pieces of one product, 200 orders | The list and the dialog within a second | | 0.2 s |
+| S18 | T | One line is back, another of the same product still has to go | The piece that came back is offered | | unit, random |
+| S19 | T | Billing opens a sale or a rental | Opens; no serial numbers on it | must | unit |
 
 ## Deposit
 
@@ -122,6 +124,12 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | D16 | B | On the website | Per piece on the page, beside the price in the cart, not to be changed there | must | http, E33 |
 | D17 | B | A coupon for 10% | Not on the deposit | must | unit |
 | D18 | B | Paid online, the money back through the provider | Odoo's own Refund on the payment | | todo: no real provider |
+| D19 | T | A down payment of 30%, or of an amount | Of the rental, not of the deposit; what is more than the rental is on the liability account | must | unit |
+| D20 | T | Fewer pieces after everything was paid in advance | The last invoice is a credit note, and what is held stays held | must | unit |
+| D21 | T | Deletes or changes a deposit line that is on an invoice, by hand or by RPC | Refused; the deposit goes back once | must | unit |
+| D22 | T | Changes the amount on the credit note before posting | Refused, says to use Refund Deposit | must | unit |
+| D23 | T | Two invoices, none paid, everything back | The credit note goes off both, no money to the customer | must | unit |
+| D24 | T | A Dutch and an English colleague | The products Deposit and Rental Costs have both names, whoever is first | | unit |
 
 ## Schedule
 
@@ -159,3 +167,4 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | X03 | T | Asks what the drills earned per month | A report by day, product, category | | unit |
 | X04 | T | 500 products, 5,000 orders, asks what is free | Within a second | | 0.03 s; the filter Short 0.7 s |
 | X05 | T | Comes from Enterprise | Every column has a place or a reason | must | [DESIGN](DESIGN.md#coming-from-enterprise) |
+| X06 | T | An order on a laptop, 1440 wide, everything installed | Price and amount in sight; Returned, Invoiced, Serial Numbers and Period to choose | must | E34 |

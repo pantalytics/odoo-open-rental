@@ -122,20 +122,26 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     again. Parts are rounded so that the last one takes exactly what is left. The same when the whole invoice is credited
     with Odoo's own button.
 35. **Who.** A salesperson makes the draft, Billing posts it. Deposit Held is what is paid and not back, by posted invoices. An
-    unpaid invoice is settled with the credit note first. Another currency: the amount on the invoice, never recalculated.
+    unpaid invoice is settled with the credit note first, also when there are several. Another currency: the amount on the invoice, never recalculated.
 36. **Paid online**, the deposit is part of the total: paid at once, no amount blocked on a card. It is held in the books
     when the invoice is posted, so turn on Automatic Invoice in the shop. The money goes back by hand: Refund on the
     payment when the provider can do that, or by bank. Refund Deposit never pays by itself.
-37. **Reports**: deposits are not in the sales, invoice and rental analysis; what is kept is. They are in the total of the order,
-    so a down payment in percent counts them too. Coupons and free delivery from an amount do not.
+37. **Reports**: deposits are not in the sales, invoice and rental analysis; what is kept is. They are in the total of the order.
+    Coupons and free delivery from an amount do not count them.
+38. **A down payment** is of the rental: in percent the deposit is left out, also in the part a customer pays online. Odoo
+    itself would book its share of the deposit as income until the last invoice, and forever when the order is cancelled.
+    An amount goes to the rental first; only what is more is booked on the Deposit Account. The last invoice settles both.
+39. **A deposit stays known.** What a deposit line is and which rental it belongs to does not change, and it is not deleted while its
+    deposit is on an invoice. A credit note of Refund Deposit with an amount changed by hand is not posted: the rest would stay on
+    the account with no way back. Cancel it and say in the dialog what is kept.
 
 ### Serial numbers at the counter
 
-38. **Pick Up offers pieces that are free until the return**: on the shelf, not away, not promised to another order in that
+40. **Pick Up offers pieces that are free until the return**: on the shelf, not away, not promised to another order in that
     time, not in repair. First those chosen for this line, then never rented, then back the longest; pieces of another line of the
     same order last. One chosen piece that is gone is replaced by the best of the others in the dialog. Another piece is
     one tap, or the camera on a phone; a scanner types into the same field.
-39. **In repair** is a repair order of ours, confirmed or under repair. Nobody knows when it is done, so the piece counts as
+41. **In repair** is a repair order of ours, confirmed or under repair. Nobody knows when it is done, so the piece counts as
     away for 24 hours more, as what is late: not for today, still for next month. A repair of something a customer owns takes nothing.
 
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,

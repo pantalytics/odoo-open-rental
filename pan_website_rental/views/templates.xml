@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="period_fields">
+        <div class="row g-2">
+            <div class="col-12 col-sm-6">
+                <label class="form-label mb-1" for="pan_rent_start">Pick-up</label>
+                <input type="datetime-local" class="form-control" id="pan_rent_start" t-att-value="period['start']" t-att-min="period['now']" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <label class="form-label mb-1" for="pan_rent_stop">Return</label>
+                <input type="datetime-local" class="form-control" id="pan_rent_stop" t-att-value="period['stop']" t-att-min="period['now']" />
+            </div>
+        </div>
+    </template>
+
+    <template id="product_rent" name="Rent">
+        <div class="o_pan_rent o_not_editable border rounded p-3 mb-4" data-free.translate="Available">
+            <div t-if="'pan_rental_price' in rental_vals" class="h5 mb-3">
+                <span t-out="rental_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
+                <span class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /></span>
+            </div>
+            <t t-call="pan_website_rental.period_fields">
+                <t t-set="period" t-value="product._pan_get_web_start()" />
+            </t>
+            <div class="row g-2 mt-1 align-items-end">
+                <div class="col-4">
+                    <label class="form-label mb-1" for="pan_rent_quantity">Quantity</label>
+                    <input type="number" class="form-control" id="pan_rent_quantity" min="1" step="1" value="1" inputmode="numeric" />
+                </div>
+                <div class="col-8 text-end">
+                    <span class="o_pan_rent_total h4 mb-0" aria-live="polite" />
+                </div>
+            </div>
+            <div class="o_pan_rent_state mt-2" role="status" />
+            <button type="button" class="o_pan_rent_add btn btn-primary w-100 mt-2" disabled="disabled">Rent</button>
+        </div>
+    </template>
+
+    <template id="product" inherit_id="website_sale.product">
+        <xpath expr="//t[@t-call='website_sale.product_price']/.." position="attributes">
+            <attribute name="t-attf-class">#{'d-none' if product._pan_is_only_rented() else ''}</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='website_sale.cta_wrapper']/.." position="before">
+            <t t-if="product.pan_rent_ok" t-call="pan_website_rental.product_rent">
+                <t t-set="rental_vals" t-value="product._get_sales_prices(website)[product.id]" />
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-call='website_sale.cta_wrapper']/.." position="attributes">
+            <attribute name="t-attf-class">#{'d-none' if product._pan_is_only_rented() else ''}</attribute>
+        </xpath>
+    </template>
+
+    <template id="products_item" inherit_id="website_sale.products_item">
+        <xpath expr="//div[hasclass('product_price')]/span" position="before">
+            <span t-if="product._pan_is_only_rented() and 'pan_rental_price' in template_price_vals" class="mb-0 fw-bold">
+                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_period']" />
+            </span>
+        </xpath>
+        <xpath expr='//span[@t-out="template_price_vals[&apos;price_reduce&apos;]"]' position="attributes">
+            <attribute name="t-if">not product._pan_is_only_rented() and (template_price_vals['price_reduce'] or not website.prevent_zero_price_sale)</attribute>
+        </xpath>
+    </template>
+
+    <template id="cart_lines" inherit_id="website_sale.cart_lines">
+        <xpath expr="//div[@id='cart_products']" position="before">
+            <t t-if="website_sale_order">
+                <t t-set="rental_problem" t-value="website_sale_order._pan_get_cart_problem()" />
+                <div t-if="rental_problem" class="js_cart_lines o_pan_cart_problem alert alert-warning text-prewrap" role="alert" t-out="rental_problem" />
+                <div t-if="website_sale_order._pan_get_rental_lines()" class="js_cart_lines o_pan_rent_period border rounded p-3 mb-4">
+                    <t t-call="pan_website_rental.period_fields">
+                        <t t-set="period" t-value="website_sale_order.company_id._pan_format_web_period(website_sale_order.pan_rental_start, website_sale_order.pan_rental_stop)" />
+                    </t>
+                    <div class="o_pan_rent_state mt-2" role="status" />
+                    <button type="button" class="o_pan_rent_change btn btn-secondary mt-2 d-none">Change Period</button>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="line_period">
+        <div t-if="line.pan_is_rental" class="o_pan_line_period small text-muted">
+            <t t-set="line_period" t-value="line.order_id._pan_format_period()" />
+            <t t-out="line_period[0]" /> - <t t-out="line_period[1]" />
+        </div>
+    </template>
+
+    <template id="cart_line_description" inherit_id="website_sale.cart_line_description_following_lines">
+        <xpath expr="." position="inside">
+            <t t-call="pan_website_rental.line_period" />
+        </xpath>
+    </template>
+
+    <template id="cart_summary_content" inherit_id="website_sale.cart_summary_content">
+        <xpath expr="//td[@name='website_sale_cart_summary_product_name']" position="inside">
+            <t t-call="pan_website_rental.line_period" />
+        </xpath>
+    </template>
+</odoo>

@@ -10,12 +10,6 @@ from odoo.exceptions import UserError
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
-    def write(self, vals):
-        result = super().write(vals)
-        if "warehouse_id" in vals:
-            self.filtered("pan_is_rental")._pan_take_free()
-        return result
-
     def _pan_get_warehouse(self):
         return self.warehouse_id
 

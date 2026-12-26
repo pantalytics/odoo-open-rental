@@ -98,6 +98,58 @@ class TestFree(RentalCase):
         with self.assertRaises(UserError):
             walk_in.action_confirm()
 
+    def test_less_of_what_is_short(self):
+        self.drill.pan_rental_pieces = 3
+        order = self.make_order(quantity=3, days=4, confirm=True)
+        self.drill.pan_rental_pieces = 1
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            order.order_line.product_uom_qty = 4
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            order.pan_rental_stop += DAY
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            order.write(
+                {
+                    "pan_rental_start": self.start + 8 * DAY,
+                    "pan_rental_stop": self.start + 9 * DAY,
+                }
+            )
+        order.order_line.product_uom_qty = 2
+        order.pan_rental_stop -= DAY
+        order.write({"note": "Call first"})
+        self.assertTrue(order.pan_is_short)
+        with self.assertRaises(UserError):
+            order.order_line.product_uom_qty = 3
+
+    def test_from_one_line_to_the_other(self):
+        """Two lines of one product in one save: the total counts, not every step."""
+        order = self.make_order(quantity=1)
+        order.order_line.copy({"order_id": order.id})
+        order.action_confirm()
+        first, second = order.order_line
+        order.write(
+            {
+                "order_line": [
+                    (1, first.id, {"product_uom_qty": 2}),
+                    (1, second.id, {"product_uom_qty": 0}),
+                ]
+            }
+        )
+        self.assertEqual(order.order_line.mapped("product_uom_qty"), [2, 0])
+        with self.assertRaises(UserError):
+            order.write({"order_line": [(1, second.id, {"product_uom_qty": 1})]})
+
+    def test_shorter_and_more_in_one_save(self):
+        order = self.make_order(quantity=1, days=4, confirm=True)
+        self.make_order(quantity=1, start=self.start + 3 * DAY, days=2, confirm=True)
+        order.write(
+            {
+                "order_line": [(1, order.order_line.id, {"product_uom_qty": 2})],
+                "pan_rental_stop": self.start + 3 * DAY,
+            }
+        )
+        with self.assertRaises(UserError):
+            order.pan_rental_stop = self.start + 4 * DAY
+
     def test_taken_along_before_its_period(self):
         """Gone since now, for a period next week: not free in the days before it."""
         order = self.make_order(self.drill, 1, confirm=True)

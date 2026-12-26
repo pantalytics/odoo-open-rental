@@ -146,6 +146,11 @@ class SaleOrderLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        promised = (
+            self.env["sale.order"]
+            .browse({vals["order_id"] for vals in vals_list if vals.get("order_id")})
+            ._pan_get_promised()
+        )
         lines = super().create(vals_list)
         rentals = lines.filtered("pan_is_rental")
         for line, vals in zip(lines, vals_list):
@@ -161,7 +166,7 @@ class SaleOrderLine(models.Model):
         rentals._pan_refresh_price()
         confirmed = rentals.filtered(lambda line: line.state == "sale")
         confirmed.order_id._pan_check_prices()
-        confirmed.order_id._pan_take_free()
+        confirmed.order_id._pan_take_free(promised)
         rentals.order_id._pan_drop_hold()
         return lines
 
@@ -218,6 +223,9 @@ class SaleOrderLine(models.Model):
                             ),
                         )
                     )
+        promised = (
+            self.order_id._pan_get_promised() if FREE_FIELDS & vals.keys() else {}
+        )
         result = super().write(vals)
         guessed._pan_refresh_price()
         if rentals and "product_uom_qty" in vals:
@@ -226,7 +234,7 @@ class SaleOrderLine(models.Model):
         if FREE_FIELDS & vals.keys():
             self.filtered(
                 lambda line: line.pan_is_rental and line.state == "sale"
-            ).order_id._pan_take_free()
+            ).order_id._pan_take_free(promised)
             self.order_id._pan_drop_hold()
         return result
 

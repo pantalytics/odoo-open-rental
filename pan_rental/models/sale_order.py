@@ -239,7 +239,13 @@ class SaleOrder(models.Model):
                 order: (order.pan_rental_start, order.pan_rental_stop)
                 for order in rentals
             }
-        result = super().write(vals)
+        # Period, warehouse and lines are looked at together, after the last of them.
+        takes = {"state", "warehouse_id", "order_line", *PERIOD} & vals.keys()
+        promised = rentals._pan_get_promised() if takes else {}
+        later = tuple(order.id for order in promised)
+        result = super(
+            SaleOrder, self.with_context(pan_take_later=later) if later else self
+        ).write(vals)
         moved = rentals.filtered(
             lambda order: (
                 order in before
@@ -254,8 +260,8 @@ class SaleOrder(models.Model):
             self.filtered("pan_is_rental")._pan_check_prices()
         if "locked" in vals and not vals["locked"]:
             rentals._pan_get_rental_lines()._pan_settle_price()
-        if vals.get("state") == "sale" or moved or "warehouse_id" in vals:
-            self._pan_take_free()
+        if takes:
+            self._pan_take_free(promised)
         return result
 
     def _pan_check_moved(self, before):

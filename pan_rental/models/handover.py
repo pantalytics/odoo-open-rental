@@ -73,8 +73,8 @@ class RentalHandover(models.Model):
                 )
             handover._pan_undo()
             handover.order_id._pan_log_handover(handover, undone=True)
-            # What was free again may be promised to somebody else by now.
-            handover.order_id._pan_take_free()
+            # What was free again may be promised to somebody else by now. It did happen: this order is short then.
+            handover.order_id._pan_take(refuse=False)
         return True
 
     def _pan_undo(self):

@@ -93,18 +93,33 @@ class TestHandover(RentalCase):
         self.assertEqual(out.undone_by_id, self.env.user)
         order.action_cancel()
 
-    def test_undo_a_return_that_is_promised_again(self):
+    def promised_twice(self, kind):
+        """Both drills are with a customer (or back again), and promised to somebody else as well."""
         order = self.make_order(quantity=2, confirm=True)
         now = fields.Datetime.now()
         order.write({"pan_rental_start": now - DAY, "pan_rental_stop": now + 5 * DAY})
         self.hand_over(order, "pickup")
-        self.hand_over(order, "return")
+        if kind == "return":
+            self.hand_over(order, "return")
+        else:
+            self.drill.pan_rental_pieces = 4
         self.make_order(quantity=2, start=now, days=2, confirm=True)
-        handover = self.env["pan.rental.handover"].search(
-            [("order_id", "=", order.id), ("kind", "=", "return")]
+        self.drill.pan_rental_pieces = 2
+        return order, self.env["pan.rental.handover"].search(
+            [("order_id", "=", order.id), ("kind", "=", kind)]
         )
-        with self.assertRaises(UserError):
-            handover.action_undo()
+
+    def test_undo_a_return_that_is_promised_again(self):
+        order, handover = self.promised_twice("return")
+        handover.action_undo()
+        self.assertEqual(order.order_line.pan_qty_out, 2)
+        self.assertEqual(order.pan_rental_status, "return")
+
+    def test_undo_a_pickup_of_a_short_order(self):
+        order, handover = self.promised_twice("pickup")
+        handover.action_undo()
+        self.assertEqual(order.pan_rental_status, "pickup")
+        self.assertTrue(order.pan_is_short)
 
     def late_order(self, ago, quantity=1):
         self.drill.write({"pan_late_price_day": 15, "pan_late_price_hour": 4})

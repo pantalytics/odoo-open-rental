@@ -105,23 +105,58 @@ class SaleOrder(models.Model):
             free=format_quantity(self.env, free),
         )
 
-    def _pan_take_free(self):
-        """Refuses when a confirmed order takes more than is free. Nobody else can take of the same products until
-        this transaction is done."""
-        orders = self.filtered(
-            lambda order: order.pan_is_rental and order.state == "sale"
-        )
-        orders._pan_take()
+    def _pan_get_promised(self):
+        """What confirmed orders have now, to compare with after a change."""
+        return {
+            order: (
+                order.pan_rental_start,
+                order.pan_rental_stop,
+                order._pan_get_warehouse(),
+                order._pan_get_needs(),
+            )
+            for order in self
+            if order.pan_is_rental and order.state == "sale"
+        }
 
-    def _pan_take(self):
+    def _pan_was_promised(self, promised, product, need):
+        """Whether the order had this already: as many, in the same place and at least as long."""
+        self.ensure_one()
+        if self not in promised:
+            return False
+        start, stop, warehouse, needs = promised[self]
+        return (
+            product.uom_id.compare(need, needs.get(product, 0.0)) <= 0
+            and self.pan_rental_start >= start
+            and self.pan_rental_stop <= stop
+            and self._pan_get_warehouse() == warehouse
+        )
+
+    def _pan_take_free(self, promised):
+        """Refuses when a confirmed order takes more than is free. Nobody else can take of the same products until
+        this transaction is done.
+
+        :param promised: what the orders had before; less than that is never refused, also when it is short
+        """
+        later = self.env.context.get("pan_take_later", ())
+        orders = self.filtered(
+            lambda order: (
+                order.pan_is_rental and order.state == "sale" and order.id not in later
+            )
+        )
+        orders._pan_take(promised)
+
+    def _pan_take(self, promised=None, refuse=True):
         products = self._pan_get_rental_lines().product_id
         if not products:
             return
         self.env["pan.rental.guard"].sudo()._take(products)
         problems = [
-            self._pan_format_shortage(*shortage)
-            for shortages in self._pan_get_shortages().values()
-            for shortage in shortages
+            self._pan_format_shortage(product, need, free)
+            for order, shortages in (
+                self._pan_get_shortages() if refuse else {}
+            ).items()
+            for product, need, free in shortages
+            if not order._pan_was_promised(promised or {}, product, need)
         ]
         if problems:
             raise UserError("\n".join([self.env._("Not enough free."), *problems]))

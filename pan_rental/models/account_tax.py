@@ -3,7 +3,7 @@
 from odoo import api, models
 from odoo.exceptions import UserError
 
-from .sale_order_deposit import DEPOSIT
+from .sale_order_deposit import DEPOSIT_DOWN
 
 
 class AccountTax(models.Model):
@@ -19,24 +19,38 @@ class AccountTax(models.Model):
         Only an amount that is more than the rest is worth takes from the deposit too, on the account for deposits.
         """
 
-        def prepare(lines, kind, value, key):
+        def prepare(taken, kind, value, key):
             return super(AccountTax, self)._prepare_down_payment_lines(
-                lines, company, kind, value, computation_key=key, **kwargs
+                taken, company, kind, value, computation_key=key, **kwargs
             )
 
         computation_key = computation_key or "down_payment"
-        deposits, rest = [], []
+        deposits, rest, lines = [], [], self.env["sale.order.line"]
         for line in base_lines:
             record = line["record"]
-            ours = getattr(record, "_name", "") == "sale.order.line"
-            held = ours and record.pan_cost_kind in DEPOSIT
+            ours = record and getattr(record, "_name", "") == "sale.order.line"
+            held = ours and record._pan_is_held()
             (deposits if held else rest).append(line)
+            if ours and not held:
+                lines |= record
         if not deposits:
             return prepare(base_lines, amount_type, amount, computation_key)
         currency = deposits[0]["currency_id"]
-        total = currency.round(
-            sum(line["tax_details"]["total_included_currency"] for line in rest)
-        )
+
+        def add_up(taken):
+            details = [line["tax_details"] for line in taken]
+            return currency.round(
+                sum(
+                    detail["total_excluded_currency"]
+                    + detail["delta_total_excluded_currency"]
+                    + sum(tax["tax_amount_currency"] for tax in detail["taxes_data"])
+                    for detail in details
+                )
+            )
+
+        if currency.is_zero(add_up(deposits)):
+            return prepare(rest, amount_type, amount, computation_key)
+        total = add_up(rest)
         if amount_type == "percent":
             if currency.compare_amounts(total, 0) <= 0:
                 raise UserError(
@@ -45,14 +59,13 @@ class AccountTax(models.Model):
                     )
                 )
             return prepare(rest, amount_type, amount, computation_key)
-        first = max(min(amount, total), 0.0)
+        # An earlier down payment took its part of the rest already.
+        billed = sum(line._pan_get_billed() for line in lines)
+        first = max(min(amount, currency.round(total - billed)), 0.0)
         result = []
         if not currency.is_zero(first):
             result += prepare(rest, amount_type, first, computation_key)
         if currency.compare_amounts(amount, first) > 0:
-            held = prepare(
-                deposits, amount_type, amount - first, f"{computation_key},deposit"
-            )
-            account = company._pan_get_deposit_account()
-            result += [{**line, "account_id": account} for line in held]
+            key = f"{computation_key}{DEPOSIT_DOWN}"
+            result += prepare(deposits, amount_type, amount - first, key)
         return result

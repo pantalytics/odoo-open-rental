@@ -130,7 +130,9 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     Coupons and free delivery from an amount do not count them.
 38. **A down payment** is of the rental: in percent the deposit is left out, also in the part a customer pays online. Odoo
     itself would book its share of the deposit as income until the last invoice, and forever when the order is cancelled.
-    An amount goes to the rental first; only what is more is booked on the Deposit Account. The last invoice settles both.
+    An amount goes to what is left of the rental first; only what is more is booked on the Deposit Account, also when down
+    payments have an account of their own. The last invoice settles both. Is there none because the order is cancelled, then
+    Deposit Held says what the down payment took, and its credit note gives it back.
 39. **A deposit stays known.** What a deposit line is and which rental it belongs to does not change, and it is not deleted while its
     deposit is on an invoice. A credit note of Refund Deposit with an amount changed by hand is not posted: the rest would stay on
     the account with no way back. Cancel it and say in the dialog what is kept.

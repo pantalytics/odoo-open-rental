@@ -130,6 +130,9 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | D22 | T | Changes the amount on the credit note before posting | Refused, says to use Refund Deposit | must | unit |
 | D23 | T | Two invoices, none paid, everything back | The credit note goes off both, no money to the customer | must | unit |
 | D24 | T | A Dutch and an English colleague | The products Deposit and Rental Costs have both names, whoever is first | | unit |
+| D25 | T | Two down payments, or parts paid online one after another | The rental is income once, all that is more is held | must | unit |
+| D26 | T | An order that is cancelled after a down payment that took from the deposit | Deposit Held says it; crediting the down payment gives it back | must | unit |
+| D27 | B | Tax in the price, rounded over the whole invoice | The cent that is over is on the rental, the deposit account ends at zero | must | unit |
 
 ## Schedule
 

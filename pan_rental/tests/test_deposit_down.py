@@ -58,14 +58,31 @@ class DownPaymentCase(DepositCase):
         )
         return -sum(lines.mapped("balance"))
 
+    def held(self, order):
+        """As somebody sees it who opens the order now."""
+        order.invalidate_recordset()
+        return order.pan_deposit_held
+
+    def make_down_account(self):
+        return self.env["account.account"].create(
+            {
+                "name": "Down payments",
+                "code": f"2{self.company.id}97",
+                "account_type": "liability_current",
+                "company_ids": [Command.set(self.company.ids)],
+            }
+        )
+
     def finish(self, order):
         """The last invoice, everything back, the deposit back: the rent is income and nothing else."""
-        self.pay(order.invoice_ids)
+        self.pay(order.invoice_ids.filtered("amount_residual"))
         last = order._create_invoices(final=True)
         last.action_post()
         self.assertAlmostEqual(self.booked(order), 60)
         self.assertAlmostEqual(self.income(order), 9)
-        self.assertAlmostEqual(sum(order.invoice_ids.mapped("amount_total")), 70.89)
+        self.assertAlmostEqual(
+            sum(order.invoice_ids.mapped("amount_total_signed")), 70.89
+        )
         self.pay(last)
         self.assertAlmostEqual(order.pan_deposit_held, 60)
         self.hand_over(order, "pickup")
@@ -131,6 +148,100 @@ class TestDownPayment(DownPaymentCase):
         self.assertAlmostEqual(order.pan_deposit_held, 0)
         self.assertAlmostEqual(order.pan_deposit_refunded, 20)
 
+    def test_second_down_payment(self):
+        """The rent that an earlier one took is not income once more; a cancelled or credited one took nothing."""
+        for method, amount in (("percentage", 50), ("fixed", 50.89)):
+            order = self.make_order(self.chair, 3, confirm=True)
+            first = self.down(order, method, amount)
+            second = self.down(order, "fixed", 70.89 - first.amount_total)
+            self.assertAlmostEqual(self.booked(order), 60)
+            self.assertAlmostEqual(self.income(order), 9)
+            self.assertAlmostEqual(first.amount_tax + second.amount_tax, 1.89)
+            second._reverse_moves([{"date": second.date}])._post()
+            third = self.down(order, "fixed", 40)
+            self.assertAlmostEqual(third.amount_total, 40)
+            self.assertAlmostEqual(self.income(order), 9)
+            self.assertAlmostEqual(self.booked(order), first.amount_total + 40 - 10.89)
+            self.finish(order)
+
+    def test_account_for_down_payments(self):
+        """The rent goes there, and what is held to the account for deposits."""
+        self.company.downpayment_account_id = self.make_down_account()
+        order = self.make_order(self.chair, 3, confirm=True)
+        self.down(order, "fixed", 50.89)
+        self.assertAlmostEqual(self.booked(order), 40)
+        self.assertAlmostEqual(self.income(order), 0)
+        self.finish(order)
+
+    def test_from_another_company(self):
+        """Somebody works in one company on the order of the other."""
+        order = self.make_order(self.chair, 3, confirm=True)
+        main = self.env.ref("base.main_company")
+        self.env.user.company_ids |= main
+        both = (main | self.company).ids
+        self.env = self.env(context={**self.env.context, "allowed_company_ids": both})
+        move = self.down(order.with_env(self.env), "fixed", 50.89)
+        self.assertEqual(move.company_id, self.company)
+        self.assertAlmostEqual(self.booked(order), 40)
+
+    def test_deposit_of_nothing(self):
+        """What the customer pays is on the invoice, also when there is nothing to hold any more."""
+        order = self.make_order(self.chair, 3, confirm=True)
+        self.deposit(order).product_uom_qty = 0
+        self.assertAlmostEqual(self.down(order, "fixed", 50).amount_total, 50)
+
+    def test_held_by_a_down_payment(self):
+        """It is known that it is held, also when the order never gets another invoice."""
+        order = self.make_order(self.chair, 3, confirm=True)
+        down = self.down(order, "fixed", 50.89)
+        self.assertAlmostEqual(self.held(order), 0)
+        self.pay(down)
+        self.assertAlmostEqual(self.held(order), 40)
+        order._action_cancel()
+        self.assertAlmostEqual(self.held(order), 40)
+        with self.refused(UserError, "deposit on an invoice"):
+            order.unlink()
+        down._reverse_moves([{"date": down.date}])._post()
+        self.assertAlmostEqual(self.held(order), 0)
+        self.assertAlmostEqual(self.booked(order), 0)
+        order.unlink()
+
+    def test_cent_of_the_rent(self):
+        """Tax in the price, rounded over the whole invoice: the cent that is over is not put on the deposit."""
+        self.company.tax_calculation_rounding_method = "round_globally"
+        self.tax.price_include_override = "tax_included"
+        self.napkin.taxes_id = self.tax.copy({"name": "9%", "amount": 9})
+        for price in (0.77, 1.13, 7.77, 12.35):
+            self.chair.pan_rental_price_ids.price = price
+            self.napkin.list_price = price
+            order = self.make_order(self.chair, 3)
+            order.order_line = [
+                Command.create({"product_id": self.napkin.id, "product_uom_qty": 1}),
+                Command.create({"product_id": self.napkin.id, "product_uom_qty": 1}),
+            ]
+            order.action_confirm()
+            self.down(order, "fixed", order.amount_total - 20)
+            self.assertAlmostEqual(self.booked(order), 40)
+            order._create_invoices(final=True).action_post()
+            self.assertAlmostEqual(self.booked(order), 60)
+            self.assertAlmostEqual(
+                sum(order.invoice_ids.mapped("amount_total_signed")),
+                order.amount_total,
+            )
+
+    def test_reports(self):
+        order = self.make_order(self.chair, 3, confirm=True)
+        self.down(order, "fixed", 50.89)
+        self.env.flush_all()
+        lines = self.env["account.invoice.report"].search(
+            [("move_id", "in", order.invoice_ids.ids)]
+        )
+        self.assertAlmostEqual(sum(lines.mapped("price_subtotal")), 9)
+        lines = self.env["sale.report"].search(
+            [("order_reference", "=", f"sale.order,{order.id}")]
+        )
+        self.assertAlmostEqual(sum(lines.mapped("untaxed_amount_invoiced")), 9)
+
 
 @tagged("post_install", "-at_install")
 class TestDownPaymentOnline(PaymentCommon, DownPaymentCase):
@@ -145,8 +256,25 @@ class TestDownPaymentOnline(PaymentCommon, DownPaymentCase):
         order.prepayment_percent = 1
         self.assertAlmostEqual(order._get_prepayment_required_amount(), 70.89)
         order.prepayment_percent = 0.5
+        self.pay_online(order, amount, "first")
+        self.assertEqual(order.state, "sale")
+        self.assertAlmostEqual(order.invoice_ids.amount_total, amount)
+        self.assertAlmostEqual(self.booked(order), 0)
+        # And the rest in parts too.
+        self.pay_online(order, 40, "second")
+        self.assertAlmostEqual(self.income(order), 9)
+        self.assertAlmostEqual(self.booked(order), amount + 40 - 10.89)
+        self.pay_online(order, 70.89 - 40 - amount, "third")
+        self.assertAlmostEqual(self.income(order), 9)
+        self.assertAlmostEqual(self.booked(order), 60)
+        self.assertAlmostEqual(
+            sum(order.invoice_ids.mapped("amount_total_signed")), 70.89
+        )
+
+    def pay_online(self, order, amount, reference):
         tx = self._create_transaction(
             "redirect",
+            reference=reference,
             sale_order_ids=[Command.set(order.ids)],
             amount=amount,
             currency_id=order.currency_id.id,
@@ -154,6 +282,5 @@ class TestDownPaymentOnline(PaymentCommon, DownPaymentCase):
         )
         tx._set_done()
         tx._post_process()
-        self.assertEqual(order.state, "sale")
-        self.assertAlmostEqual(order.invoice_ids.amount_total, amount)
-        self.assertAlmostEqual(self.booked(order), 0)
+        # Without a journal entry of the provider they are left as drafts here.
+        order.invoice_ids.filtered(lambda move: move.state == "draft").action_post()

@@ -378,6 +378,7 @@ class SaleOrderLine(models.Model):
             values["name"] = f"{values['name']}\n{start} - {stop}"
         if self.pan_cost_kind in DEPOSIT:
             values["account_id"] = self._pan_get_deposit_account().id
+            values["extra_tax_data"] = {"computation_key": self._pan_get_deposit_key()}
         return values
 
     def _pan_get_document_details(self):

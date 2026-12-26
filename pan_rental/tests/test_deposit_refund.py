@@ -106,17 +106,24 @@ class TestDepositRefund(DepositCase):
 
     def test_damage_with_tax(self):
         """What is kept is what the customer pays, so with its tax."""
-        for included in ("tax_excluded", "tax_included"):
-            tax = self.env["account.tax"].create(
+        first, second = self.env["account.tax"].create(
+            [
                 {
                     "name": f"21% {included}",
                     "amount": 21,
                     "price_include_override": included,
                     "company_id": self.company.id,
                 }
-            )
+                for included in ("tax_excluded", "tax_included")
+            ]
+        )
+        for tax, amounts in (
+            (first, (50, 15, 0.05, 33.33)),
+            (second, (50, 15, 0.05, 33.33)),
+            (first | second, (15, 33.33)),
+        ):
             self.company._pan_get_cost_product().taxes_id = tax
-            for keep in (50, 15, 0.05, 33.33):
+            for keep in amounts:
                 order = self.make_paid()
                 self.hand_over(order, "return")
                 self.assertAlmostEqual(

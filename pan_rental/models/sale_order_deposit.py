@@ -14,6 +14,8 @@ FIXED = {
     "discount",
     "tax_ids",
 }
+# How the tax key of a down payment on a deposit ends.
+DEPOSIT_DOWN = ",deposit"
 LINK = {"pan_cost_kind", "pan_cost_of_id"}
 
 
@@ -29,6 +31,42 @@ class SaleOrderLine(models.Model):
         return self.pan_cost_ids.filtered(
             lambda line: line.pan_cost_kind == "deposit_back"
         )
+
+    def _pan_is_deposit_down(self):
+        """The part of a down payment that is held."""
+        self.ensure_one()
+        key = (self.extra_tax_data or {}).get("computation_key") or ""
+        return self.is_downpayment and key.endswith(DEPOSIT_DOWN)
+
+    def _pan_is_held(self):
+        self.ensure_one()
+        return self.pan_cost_kind in DEPOSIT or self._pan_is_deposit_down()
+
+    def _pan_get_deposit_key(self):
+        """Taxes are rounded per key. Without one of its own a deposit gets the cent that is over on the rental, and
+        that cent stays on the account."""
+        self.ensure_one()
+        return f"pan_deposit,{self.id}"
+
+    def _prepare_base_line_for_taxes_computation(self, **kwargs):
+        if self.pan_cost_kind in DEPOSIT:
+            kwargs = {"computation_key": self._pan_get_deposit_key(), **kwargs}
+        return super()._prepare_base_line_for_taxes_computation(**kwargs)
+
+    def _pan_get_billed(self):
+        """The amount on invoices with tax, less credit notes, drafts included, in the currency of the order."""
+        self.ensure_one()
+        billed = 0.0
+        for booked in self.sudo().invoice_lines:
+            move = booked.move_id
+            if move.state != "cancel":
+                billed += move.currency_id._convert(
+                    -move.direction_sign * booked.price_total,
+                    self.currency_id,
+                    self.company_id,
+                    move.invoice_date or fields.Date.today(),
+                )
+        return billed
 
     def _pan_get_deposit_price(self):
         """Per piece, in the currency of the order. No pricelist and no discount: it is not a price."""
@@ -239,7 +277,7 @@ class SaleOrder(models.Model):
         for order in self:
             currency, held, back = order.currency_id, 0.0, 0.0
             lines = order.order_line.filtered(
-                lambda line: line.pan_cost_kind in DEPOSIT
+                lambda line: line._pan_is_held()
             ).invoice_lines.filtered(lambda line: line.parent_state == "posted")
             for move, booked in lines.grouped("move_id").items():
                 sign = -1 if move.move_type == "out_refund" else 1
@@ -286,14 +324,19 @@ class SaleOrder(models.Model):
     @api.ondelete(at_uninstall=False)
     def _unlink_except_deposit(self):
         for order in self:
-            for line in order._pan_get_rental_lines():
-                if line.product_uom_id.compare(line._pan_count_held(), 0) > 0:
-                    raise UserError(
-                        self.env._(
-                            "%s has a deposit on an invoice. Refund it first.",
-                            order.name,
-                        )
+            if any(
+                line.product_uom_id.compare(line._pan_count_held(), 0) > 0
+                for line in order._pan_get_rental_lines()
+            ) or any(
+                line._pan_is_deposit_down() and line.qty_invoiced
+                for line in order.order_line
+            ):
+                raise UserError(
+                    self.env._(
+                        "%s has a deposit on an invoice. Refund it first.",
+                        order.name,
                     )
+                )
 
     def _pan_settle_deposit(self):
         """After a return, an undone one or a credit note that was thrown away."""

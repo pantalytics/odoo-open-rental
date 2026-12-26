@@ -11,7 +11,8 @@ class SaleReport(models.Model):
 
     def _where_sale(self):
         return f"""{super()._where_sale()}
-            AND COALESCE(l.pan_cost_kind, '') NOT IN ('deposit', 'deposit_back')"""
+            AND COALESCE(l.pan_cost_kind, '') NOT IN ('deposit', 'deposit_back')
+            AND RIGHT(COALESCE(l.extra_tax_data->>'computation_key', ''), 8) != ',deposit'"""
 
 
 class AccountInvoiceReport(models.Model):
@@ -22,6 +23,7 @@ class AccountInvoiceReport(models.Model):
             """%s AND NOT EXISTS (
                 SELECT 1 FROM res_company
                  WHERE res_company.pan_deposit_product_id = line.product_id
+                    OR (line.is_downpayment AND res_company.pan_deposit_account_id = line.account_id)
             )""",
             super()._where(),
         )

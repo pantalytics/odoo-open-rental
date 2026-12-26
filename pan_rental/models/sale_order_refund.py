@@ -191,14 +191,18 @@ class SaleOrder(models.Model):
         name = reason or self.with_context(lang=lang).env._("Damage")
         vals = self._pan_prepare_cost_line(line, "kept", name, 0.0, 1)
         cost = self.env["sale.order.line"].sudo().create([vals])
-        # The amount is what the customer pays, so with the tax.
-        if not all(cost.tax_ids.mapped("price_include")):
-            amount = cost.tax_ids._get_tax_details(
-                amount,
-                1.0,
-                rounding_method="round_globally",
-                special_mode="total_included",
-            )["total_excluded"]
+        # The amount is what the customer pays, so with the tax. A price has only the taxes that are included in it.
+        details = cost.tax_ids._get_tax_details(
+            amount,
+            1.0,
+            rounding_method="round_globally",
+            special_mode="total_included",
+        )
+        amount = details["total_excluded"] + sum(
+            data["tax_amount"]
+            for data in details["taxes_data"]
+            if data["tax"].price_include
+        )
         cost.price_unit = amount
         return cost
 

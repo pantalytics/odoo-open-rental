@@ -6,7 +6,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.tools import formatLang
+
+from ..tools import format_quantity
 
 HOLD = timedelta(minutes=30)
 HOLD_PENDING = timedelta(days=7)
@@ -97,20 +98,11 @@ class SaleOrder(models.Model):
         return result
 
     def _pan_format_shortage(self, product, need, free):
-        digits = {"dp": "Product Unit"}
-
-        def number(value):
-            return (
-                str(int(value))
-                if value == int(value)
-                else formatLang(self.env, value, **digits)
-            )
-
         return self.env._(
             "%(product)s: %(need)s asked, %(free)s free in this period.",
             product=product.with_context(display_default_code=False).display_name,
-            need=number(need),
-            free=number(free),
+            need=format_quantity(self.env, need),
+            free=format_quantity(self.env, free),
         )
 
     def _pan_take_free(self):

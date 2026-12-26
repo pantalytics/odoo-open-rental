@@ -1,6 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import models
+from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -28,7 +29,8 @@ class SaleOrder(models.Model):
         if product.uom_id.compare(free, 0) <= 0:
             return self.env._("Not available in this period.")
         return self.env._(
-            "Only %s available in this period.", product.uom_id.round(free)
+            "Only %s available in this period.",
+            format_quantity(self.env, product.uom_id.round(free)),
         )
 
     def _pan_set_web_period(self, start, stop):

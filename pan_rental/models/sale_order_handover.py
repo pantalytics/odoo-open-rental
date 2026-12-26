@@ -6,6 +6,8 @@ from odoo import fields, models
 from odoo.exceptions import UserError
 from odoo.tools import SQL
 
+from ..tools import format_quantity
+
 
 class SaleOrder(models.Model):
     """Pick-up and return."""
@@ -87,7 +89,9 @@ class SaleOrder(models.Model):
                     text
                     % {
                         "product": line.product_id.display_name,
-                        "count": line.product_uom_id.round(max(there, 0)),
+                        "count": format_quantity(
+                            self.env, line.product_uom_id.round(max(there, 0))
+                        ),
                     }
                 )
         if kind == "pickup":
@@ -212,7 +216,9 @@ class SaleOrder(models.Model):
         rows = Markup().join(
             Markup("<li>%s × %s</li>")
             % (
-                handover.product_uom_id.round(handover.quantity),
+                format_quantity(
+                    self.env, handover.product_uom_id.round(handover.quantity)
+                ),
                 handover._pan_describe(),
             )
             for handover in handovers.sudo()

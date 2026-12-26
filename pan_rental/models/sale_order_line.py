@@ -3,6 +3,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..tools import format_quantity
+
 FREE_FIELDS = {"product_uom_qty", "product_id", "product_uom_id", "pan_is_rental"}
 
 
@@ -150,7 +152,10 @@ class SaleOrderLine(models.Model):
             return {}
         pieces = rows._pan_get_pieces(self.env.company)
         return {
-            product.id: self.env._("%s pieces", product.uom_id.round(pieces[product]))
+            product.id: self.env._(
+                "%s pieces",
+                format_quantity(self.env, product.uom_id.round(pieces[product])),
+            )
             for product in rows
             if pieces[product] is not None
         }
@@ -334,7 +339,9 @@ class SaleOrderLine(models.Model):
                         self.env._(
                             "%(product)s: %(quantity)s are picked up, the order cannot be for less.",
                             product=line.product_id.display_name,
-                            quantity=line.product_uom_id.round(line.qty_delivered),
+                            quantity=format_quantity(
+                                self.env, line.product_uom_id.round(line.qty_delivered)
+                            ),
                         )
                     )
         result = super().write(vals)

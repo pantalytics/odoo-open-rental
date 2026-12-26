@@ -9,6 +9,8 @@ from typing import NamedTuple
 from dateutil.relativedelta import relativedelta
 from pytz import timezone
 
+from odoo.tools import formatLang
+
 SECOND = 1 / 3600
 
 
@@ -96,10 +98,18 @@ def most_at_once(uses, start, stop):
 
 def late_costs(hours, per_day, per_hour):
     """What being ``hours`` late costs: whole days at the day price, the hours of the last day never above a day."""
-    hours = math.ceil(hours - SECOND)
+    # By the minute, as the clock on the wall and the text beside the costs.
+    hours = math.ceil(math.floor(hours * 60 + SECOND) / 60)
     if hours <= 0:
         return 0.0
     if not per_day:
         return hours * per_hour
     days, rest = divmod(hours, 24)
     return days * per_day + min(rest * per_hour, per_day)
+
+
+def format_quantity(env, quantity):
+    """A quantity in a sentence: 2 and not 2.0, 1.5 as the reader writes it."""
+    if quantity == int(quantity):
+        return str(int(quantity))
+    return formatLang(env, quantity, dp="Product Unit")

@@ -19,7 +19,7 @@
                         </div>
                     </setting>
                     <setting string="Shortest Rental" company_dependent="1">
-                        <field name="pan_rental_min_hours" widget="float_time" class="oe_inline" /> hours
+                        <div><field name="pan_rental_min_hours" widget="float_time" class="oe_inline" /> hours</div>
                     </setting>
                 </block>
             </block>

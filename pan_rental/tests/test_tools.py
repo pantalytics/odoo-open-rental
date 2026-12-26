@@ -77,6 +77,9 @@ class TestTools(BaseCase):
 
     def test_late_costs(self):
         self.assertEqual(late_costs(27, 15, 4), 27)
+        # Three hours and some seconds, at the counter.
+        self.assertEqual(late_costs(27 + 50 / 3600, 15, 4), 27)
+        self.assertEqual(late_costs(27 + 70 / 3600, 15, 4), 30)
         self.assertEqual(late_costs(23, 15, 4), 15)
         self.assertEqual(late_costs(0, 15, 4), 0)
         self.assertEqual(late_costs(2.5, 0, 4), 12)

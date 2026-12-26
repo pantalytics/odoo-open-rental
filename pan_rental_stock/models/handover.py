@@ -1,6 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import fields, models
+from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError
 
 
@@ -120,7 +121,9 @@ class RentalHandover(models.Model):
                     self.env._(
                         "%(product)s: %(count)s in %(place)s.",
                         product=self._pan_describe(),
-                        count=product.uom_id.round(quantity - left),
+                        count=format_quantity(
+                            self.env, product.uom_id.round(quantity - left)
+                        ),
                         place=source.sudo().complete_name,
                     )
                 )

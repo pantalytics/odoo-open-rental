@@ -1,5 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import fields
 from odoo.addons.pan_rental.tests.common import DAY, RentalCase
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
@@ -79,6 +80,22 @@ class TestSchedule(RentalCase):
         self.assertEqual(line.order_id.pan_rental_stop, self.start + 6 * DAY)
         self.assertEqual((line.price_unit, line.product_uom_qty), (50, 2))
         self.assertEqual(line.order_id.state, "draft")
+
+    def test_search_a_free_product(self):
+        """Somebody who looks for the drill sees its row, also in a week without rentals."""
+        start = fields.Datetime.to_string(self.start)
+        for value in ("Drill", self.drill.id):
+            rows = self.env["sale.order.line"]._pan_gantt_rows(
+                "pan_schedule_product_id",
+                [
+                    ("product_id", "ilike" if value == "Drill" else "=", value),
+                    ("state", "!=", "cancel"),
+                ],
+                start,
+                start,
+            )
+            self.assertIn(self.drill.id, [row["id"] for row in rows])
+            self.assertNotIn(self.chair.id, [row["id"] for row in rows])
 
     def test_the_row_fills_in_the_product(self):
         """The view gives the field of the row, which is not the product itself."""

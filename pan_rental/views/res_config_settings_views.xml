@@ -13,7 +13,7 @@
                             <field name="pan_rental_tz" />
                         </setting>
                         <setting string="Preparation Time" company_dependent="1" help="Between a return and the next pick-up, for new products">
-                            <field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours
+                            <div><field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours</div>
                         </setting>
                         <setting string="Late Returns" company_dependent="1" help="Prices for new products">
                             <div class="row"><label for="pan_late_price_day" string="Per Day" class="col-4" /><field name="pan_late_price_day" class="oe_inline" /></div>

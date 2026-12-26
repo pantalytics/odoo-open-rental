@@ -1,0 +1,405 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+// A day at the counter and a visitor on the website, with a mouse and on a phone. Makes its own products and people
+// (their names end in RUN, which has to be new to the database), so run it on a database for testing with all modules.
+// It turns on paying by wire transfer in the shop and sets the clock of the company to Amsterdam.
+//   BASE=http://127.0.0.1:8069 DB=rental node tools/e2e/run.cjs
+//   SHOTS=docs/screens: also writes the screenshots
+const {BASE, RUN, Session, check, done, open, quit} = require("./lib.cjs");
+
+const pad = (n) => String(n).padStart(2, "0");
+// A Tuesday, five weeks from now: nothing of somebody else, and never a closed day.
+const tuesday = new Date();
+tuesday.setUTCHours(0, 0, 0, 0);
+tuesday.setUTCDate(tuesday.getUTCDate() - ((tuesday.getUTCDay() + 6) % 7) + 36);
+const day = (days) => {
+    const date = new Date(tuesday);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date;
+};
+const input = (days, hour) => `${day(days).toISOString().slice(0, 10)}T${pad(hour)}:00`;
+// By the clock of Amsterdam, as the database has it.
+const utc = (days, hour) => {
+    const moment = new Date(`${input(days, hour)}:00Z`);
+    const there = Number(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Amsterdam", hour: "2-digit", hour12: false}).format(moment));
+    moment.setUTCHours(moment.getUTCHours() - ((there - moment.getUTCHours() + 24) % 24));
+    return moment.toISOString().slice(0, 19).replace("T", " ");
+};
+const stamp = (moment) => moment.toISOString().slice(0, 19).replace("T", " ");
+const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || got;
+
+(async () => {
+    const admin = await new Session().login("admin");
+    const [me] = await admin.call("res.users", "search_read", [[["login", "=", "admin"]], ["company_id"]]);
+    const company = me.company_id[0];
+    await admin.call("res.company", "write", [[company], {
+        pan_rental_tz: "Europe/Amsterdam", pan_late_margin_hours: 1, pan_rental_min_hours: 0, pan_closed_sun: false,
+    }]);
+    const [wire] = await admin.call("payment.provider", "search", [[["code", "=", "custom"], ["company_id", "=", company]]]);
+    await admin.call("payment.provider", "write", [[wire], {state: "enabled", is_published: true}]);
+    const seller = `seller-${RUN}`;
+    await admin.create("res.users", {
+        name: `Seller ${RUN}`, login: seller, password: seller, email: `${seller}@example.com`, tz: "Europe/Amsterdam",
+        group_ids: [[6, 0, [
+            await admin.ref("base.group_user"), await admin.ref("sales_team.group_sale_salesman_all_leads"),
+            await admin.ref("stock.group_stock_user"),
+        ]]],
+    });
+    const customer = await admin.create("res.partner", {name: `Customer ${RUN}`});
+    const [period, shelf] = [{}, (await admin.call("stock.warehouse", "search_read", [[["company_id", "=", company]], ["lot_stock_id"]]))[0].lot_stock_id[0]];
+    for (const name of ["hour", "day", "week"]) {
+        period[name] = await admin.ref(`pan_rental.period_${name}`);
+    }
+    const product = async (name, prices, vals = {}) => {
+        const id = await admin.create("product.template", {
+            name: `${name} ${RUN}`, type: "consu", is_storable: true, sale_ok: false, pan_rent_ok: true, taxes_id: false,
+            pan_preparation_hours: 0, pan_late_price_day: 15, pan_late_price_hour: 4,
+            pan_rental_price_ids: Object.entries(prices).map(([unit, price]) => [0, 0, {period_id: period[unit], price}]),
+            ...vals,
+        });
+        return {id, variant: (await admin.get("product.template", id, "product_variant_id"))[0], name: `${name} ${RUN}`};
+    };
+    const stock = async (variant, quantity, lot = false) => {
+        const quant = await admin.call("stock.quant", "create", [{product_id: variant, location_id: shelf, inventory_quantity: quantity, lot_id: lot}], {context: {inventory_mode: true}});
+        await admin.call("stock.quant", "action_apply_inventory", [[quant].flat()]);
+    };
+    const drill = await product("Drill", {day: 10, week: 50}, {tracking: "serial"});
+    for (const name of ["D1", "D2"]) {
+        await stock(drill.variant, 1, await admin.create("stock.lot", {name: `${name}-${RUN}`, product_id: drill.variant}));
+    }
+    const chair = await product("Chair", {day: 1});
+    await stock(chair.variant, 200);
+    const bike = await product("Bike", {hour: 5, day: 20}, {is_published: true});
+    await stock(bike.variant, 2);
+    const helmet = await product("Helmet", {}, {pan_rent_ok: false, sale_ok: true, list_price: 30, is_published: true, allow_out_of_stock_order: true});
+    const order = async (what, quantity, start, stop, confirm = true) => {
+        const id = await admin.create("sale.order", {
+            partner_id: customer, pan_is_rental: true, pan_rental_start: start, pan_rental_stop: stop,
+            order_line: [[0, 0, {product_id: what.variant, product_uom_qty: quantity}]],
+        });
+        if (confirm) {
+            await admin.call("sale.order", "action_confirm", [[id]]);
+        }
+        return id;
+    };
+    const read = async (id, ...fields) => (await admin.call("sale.order", "read", [[id], fields]))[0];
+
+    const shot = async (name, screen) => {
+        if (process.env.SHOTS) {
+            await screen.settle(500);
+            await screen.page.screenshot({path: `${process.env.SHOTS}/${name}.png`});
+        }
+    };
+    const clean = (screen) => screen.errors.splice(0).join(" | ") || true;
+
+    // ------------------------------------------------------------------------------------------------ the counter
+    const s = await open(seller);
+    const {page} = s;
+    const field = (name) => page.locator(`.o_form_view .o_field_widget[name=${name}]`).first();
+    const pick = async (locator, text) => {
+        await locator.click();
+        await locator.fill(text);
+        await page.locator(".o-autocomplete--dropdown-item", {hasText: text}).first().click();
+        await s.settle();
+    };
+    const press = async (name) => {
+        await page.locator(".o_statusbar_buttons button", {hasText: new RegExp(`^\\s*${name}\\s*$`)}).first().click();
+        await s.settle(500);
+    };
+    let made = 0;
+
+    await check("E01", "New order: customer and product give a period and a price at once", async () => {
+        await s.go("odoo/action-pan_rental.order_action");
+        await page.click(".o_list_button_add, .o-kanban-button-new");
+        await page.waitForSelector(".o_form_view");
+        await pick(field("partner_id").locator("input"), `Customer ${RUN}`);
+        await page.locator(".o_field_x2many_list_row_add a", {hasText: "Add a product"}).click();
+        await pick(page.locator(".o_data_row .o_field_widget[name=product_template_id] input, .o_data_row .o_field_widget[name=product_id] input").first(), drill.name);
+        await page.click(".o_form_button_save");
+        await s.settle(500);
+        await shot("order-1440", s);
+        made = (await admin.call("sale.order", "search", [[["partner_id", "=", customer]]], {order: "id desc", limit: 1}))[0];
+        const got = await read(made, "amount_total", "pan_is_rental", "pan_rental_status");
+        return same([got.amount_total, got.pan_is_rental, got.pan_rental_status], [10, true, "draft"]);
+    });
+    await check("E02", "Confirm chooses a serial number", async () => {
+        await press("Confirm");
+        await page.locator(".o_field_widget[name=pan_rental_status]").waitFor();
+        const got = await read(made, "pan_rental_status", "order_line");
+        const [line] = await admin.call("sale.order.line", "read", [got.order_line, ["pan_lot_ids"]]);
+        return same([got.pan_rental_status, line.pan_lot_ids.length], ["pickup", 1]);
+    });
+    await check("E03", "Pick Up takes two clicks, and the piece leaves the shelf", async () => {
+        await press("Pick Up");
+        await shot("pickup-1440", s);
+        await s.dialog().locator("footer button", {hasText: "Pick Up"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        const [shelved] = await admin.call("product.product", "read", [[drill.variant], ["free_qty"]]);
+        return same([(await read(made, "pan_rental_status")).pan_rental_status, shelved.free_qty], ["return", 1]);
+    });
+    await check("E04", "Return, and it is there again", async () => {
+        await press("Return");
+        await shot("return-1440", s);
+        await s.dialog().locator("footer button", {hasText: "Return"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        const [shelved] = await admin.call("product.product", "read", [[drill.variant], ["free_qty"]]);
+        return same([(await read(made, "pan_rental_status")).pan_rental_status, shelved.free_qty], ["returned", 2]);
+    });
+    await check("E05", "Too many: the order says how many are free, Confirm is refused", async () => {
+        await order(chair, 80, utc(0, 10), utc(2, 10));
+        const big = await order(chair, 150, utc(1, 10), utc(3, 10), false);
+        await s.go(`odoo/action-pan_rental.order_action/${big}`);
+        const said = await page.locator(".alert-warning", {hasText: "free in this period"}).innerText();
+        await shot("order-not-free-1440", s);
+        await press("Confirm");
+        const refused = await s.dialog().innerText();
+        await s.dialog().locator("button", {hasText: /Close|Ok/i}).first().click();
+        s.errors.length = 0;
+        return said.includes("120") && refused.includes("Not enough free") && (await read(big, "state")).state === "draft" || [said, refused];
+    });
+    await check("E06", "Late: the costs are there before saving, and on the order after", async () => {
+        const now = Date.now();
+        const late = await order(chair, 1, stamp(new Date(now - 49.5 * 3600000)), stamp(new Date(now - 26.5 * 3600000)));
+        await s.go(`odoo/action-pan_rental.order_action/${late}`);
+        await press("Pick Up");
+        await s.dialog().locator("footer button", {hasText: "Pick Up"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        await press("Return");
+        const said = await s.dialog().innerText();
+        await shot("return-late-1440", s);
+        await s.dialog().locator("footer button", {hasText: "Return"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        const total = (await read(late, "amount_untaxed")).amount_untaxed;
+        return (said.includes("27.00") && total === 28) || [said, total];
+    });
+    await check("E07", "The other screens open", async () => {
+        const now = Date.now();
+        await order(chair, 40, stamp(new Date(now)), stamp(new Date(now + 48 * 3600000)));
+        const away = await order(chair, 25, stamp(new Date(now)), stamp(new Date(now + 3600000)));
+        await s.go(`odoo/action-pan_rental.order_action/${away}`);
+        await press("Pick Up");
+        await s.dialog().locator("footer button", {hasText: "Pick Up"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        const screens = {
+            "orders": "pan_rental.order_action",
+            "products": "pan_rental.product_action", "pickups": "pan_rental.pickup_action", "returns": "pan_rental.return_action",
+            "away": "pan_rental.away_action", "report": "pan_rental.rental_report_action", "periods": "pan_rental.period_action",
+            "handovers": "pan_rental.handover_action",
+        };
+        for (const [name, action] of Object.entries(screens)) {
+            await s.go(`odoo/action-${action}`);
+            await page.locator(".o_action_manager .o_view_controller").waitFor();
+            await shot(`${name}-1440`, s);
+        }
+        await s.go(`odoo/action-pan_rental.product_action/${drill.id}`);
+        await page.locator(".o_notebook .nav-link", {hasText: "Rental"}).click();
+        await shot("product-1440", s);
+        return clean(s);
+    });
+
+    // ----------------------------------------------------------------------------------------------- the schedule
+    const row = (name) => page.locator(".o_pan_gantt_row", {has: page.locator(".o_pan_gantt_name", {hasText: name})});
+    const drag = async (from, to) => {
+        await page.mouse.move(...from);
+        await page.mouse.down();
+        await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, {steps: 8});
+        await page.mouse.move(...to, {steps: 8});
+        await page.mouse.up();
+        await s.settle(700);
+    };
+    const middle = async (locator) => {
+        const box = await locator.boundingBox();
+        return [box.x + box.width / 2, box.y + box.height / 2, box];
+    };
+    let planned = 0;
+    await check("E08", "The schedule has a row per product, also when nothing is rented", async () => {
+        const start = day(-27);
+        start.setUTCHours(9, 0, 0, 0);
+        planned = await order(bike, 1, stamp(start), stamp(new Date(start.getTime() + 24 * 3600000)));
+        await s.go("odoo/action-pan_rental_schedule.schedule_action");
+        await page.waitForSelector(".o_pan_gantt_grid");
+        await page.locator(".o_pan_gantt button .oi-arrow-right, .o_content button .oi-arrow-right, .oi-arrow-right").first().click();
+        await page.locator(".o_searchview_input").pressSequentially(RUN);
+        await page.locator(".o_searchview_autocomplete .o-dropdown-item", {hasText: "Product"}).first().click();
+        await s.settle(500);
+        await shot("schedule-1440", s);
+        const rows = await page.locator(".o_pan_gantt_name").allInnerTexts();
+        return (rows.some((text) => text.includes(bike.name)) && !clean(s).length) || rows;
+    });
+    await check("E09", "The bar of an order opens in a small dialog", async () => {
+        await row(bike.name).locator(".o_pan_gantt_bar").first().click();
+        await s.settle(500);
+        await page.locator(".o_popover button", {hasText: "Edit"}).click();
+        await s.dialog().waitFor();
+        await s.settle(500);
+        await shot("schedule-dialog-1440", s);
+        const said = await s.dialog().innerText();
+        const link = await s.dialog().locator(".o_field_widget[name=order_id] a").count();
+        await s.dialog().locator(".btn-close").click();
+        await s.settle();
+        return (said.includes("20.00") && link === 1 && clean(s)) || [said, link];
+    });
+    await check("E10", "Dragging a bar two days moves the period, in the database too", async () => {
+        const bar = row(bike.name).locator(".o_pan_gantt_bar").first();
+        const before = (await read(planned, "pan_rental_start")).pan_rental_start;
+        const [x, y, box] = await middle(bar);
+        await drag([x, y], [x + box.width * 2, y]);
+        const after = (await read(planned, "pan_rental_start")).pan_rental_start;
+        await shot("schedule-moved-1440", s);
+        return (after > before && clean(s)) || [before, after];
+    });
+
+    // ------------------------------------------------------------------------------------------------ the website
+    const visitor = async (screen, start, stop, quantity = 1) => {
+        const url = await admin.get("product.template", bike.id, "website_url");
+        await screen.go(url.slice(1));
+        await screen.page.fill("#pan_rent_start", start);
+        await screen.page.fill("#pan_rent_stop", stop);
+        await screen.page.fill("#pan_rent_quantity", String(quantity));
+        await screen.settle(800);
+    };
+    const state = (screen) => screen.page.locator(".o_pan_rent_state").first().innerText();
+    const rent = async (screen) => {
+        await screen.page.click(".o_pan_rent_add");
+        await screen.page.waitForURL("**/shop/cart");
+        await screen.settle();
+    };
+    const v = await open(null);
+    await check("E11", "The page of a bike starts with a period that can be rented", async () => {
+        await v.go(`shop?search=${encodeURIComponent(bike.name)}`);
+        await shot("shop-1440", v);
+        const url = await admin.get("product.template", bike.id, "website_url");
+        await v.go(url.slice(1));
+        await v.settle(500);
+        await shot("web-product-1440", v);
+        return same([await state(v), await v.page.locator(".o_pan_rent_add").isEnabled()], ["Available", true]);
+    });
+    await check("E12", "Three hours: the price, and in the cart with the period", async () => {
+        await visitor(v, input(0, 10), input(0, 13));
+        const total = await v.page.locator(".o_pan_rent_total").innerText();
+        await rent(v);
+        await shot("cart-1440", v);
+        const text = await v.page.locator("#shop_cart").innerText();
+        return (total.includes("15.00") && text.includes(bike.name) && text.includes("15.00") && clean(v)) || [total, text];
+    });
+    await check("E13", "Three bikes of two: says how many, and Rent is off", async () => {
+        await visitor(v, input(0, 10), input(0, 13), 3);
+        return same([await state(v), await v.page.locator(".o_pan_rent_add").isDisabled()], ["Only 1 available in this period.", true]);
+    });
+    await check("E14", "A closed day is refused with its name", async () => {
+        await admin.call("res.company", "write", [[company], {pan_closed_sun: true}]);
+        const w = await open(null);
+        await visitor(w, input(5, 10), input(5, 13));
+        const said = await state(w);
+        await shot("web-closed-1440", w);
+        await w.close();
+        return said.includes("closed on Sunday") || said;
+    });
+    await check("E15", "Another start moves the return along", async () => {
+        const w = await open(null);
+        await visitor(w, input(0, 10), input(0, 13));
+        await w.page.fill("#pan_rent_start", input(1, 10));
+        await w.settle(800);
+        const got = await w.page.inputValue("#pan_rent_stop");
+        await w.close();
+        return same(got, input(1, 13));
+    });
+    await check("E16", "Another period in the cart: the price follows", async () => {
+        await v.go("shop/cart");
+        await v.page.fill("#pan_rent_stop", input(1, 10));
+        await v.page.click(".o_pan_rent_change");
+        await v.page.waitForFunction(() => document.querySelector("#shop_cart")?.innerText.includes("20.00"));
+        return clean(v);
+    });
+    await check("E17", "A period that ends before it starts is refused, and the cart stays", async () => {
+        await v.page.fill("#pan_rent_stop", input(-1, 10));
+        await v.page.click(".o_pan_rent_change");
+        await v.settle();
+        const said = await state(v);
+        await v.go("shop/cart");
+        return said.includes("after the pick-up") && (await v.page.inputValue("#pan_rent_stop")) === input(1, 10) || said;
+    });
+    await check("E18", "A helmet beside it is bought", async () => {
+        const url = await admin.get("product.template", helmet.id, "website_url");
+        await v.go(url.slice(1));
+        await v.page.click("#add_to_cart");
+        await v.settle(800);
+        await v.go("shop/cart");
+        const text = await v.page.locator("#shop_cart").innerText();
+        return (text.includes("20.00") && text.includes(helmet.name) && clean(v)) || text;
+    });
+    let paid = 0;
+    await check("E19", "Pays by transfer: the bike is kept for them", async () => {
+        await v.page.locator("a[name=website_sale_main_button]:visible").first().click();
+        await v.page.waitForSelector("input[name=name]");
+        await v.page.fill("input[name=name]", `Visitor ${RUN}`);
+        await v.page.fill("input[name=email]", `visitor-${RUN}@example.com`);
+        await v.page.fill("input[name=phone]", "+31 20 555 0100");
+        await v.page.fill("input[name=street]", "Street 1");
+        await v.page.fill("input[name=zip]", "1000 AA");
+        await v.page.fill("input[name=city]", "Amsterdam");
+        await v.page.selectOption("select[name=country_id]", {label: "Netherlands"});
+        await v.page.locator("#save_address:visible, a[name=website_sale_main_button]:visible").first().click();
+        await v.settle(1500);
+        if (!v.page.url().includes("/shop/payment")) {
+            await v.page.locator("a[name=website_sale_main_button]:visible").first().click();
+            await v.page.waitForURL("**/shop/payment**");
+        }
+        await v.settle(800);
+        await shot("web-payment-1440", v);
+        await v.page.locator("button[name=o_payment_submit_button]:visible").first().click();
+        await v.page.waitForURL("**/shop/confirmation**");
+        await v.settle();
+        await shot("web-confirmation-1440", v);
+        const found = await admin.call("sale.order", "search_read", [[["partner_id.name", "=", `Visitor ${RUN}`]], ["pan_hold_until", "amount_total", "state"]]);
+        paid = found[0]?.id;
+        return (found.length === 1 && found[0].pan_hold_until > stamp(new Date()) && found[0].state === "sent") || found;
+    });
+
+    // On a phone: the bikes are two, one is kept, so one is left.
+    const p = await open(null, {phone: true});
+    const narrow = (screen) => screen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    await check("E20", "On a phone: from the page to the cart, nothing falls off the screen", async () => {
+        await visitor(p, input(0, 11), input(0, 12));
+        await p.page.locator(".o_pan_rent").scrollIntoViewIfNeeded();
+        await shot("web-product-390", p);
+        const first = await narrow(p);
+        await rent(p);
+        await shot("cart-390", p);
+        return same([first, await narrow(p)], [true, true]);
+    });
+    await check("E21", "The last one is gone before they pay: the cart says so, checkout does not go on", async () => {
+        await order(bike, 1, utc(0, 9), utc(0, 18));
+        await p.go("shop/checkout");
+        await shot("cart-gone-390", p);
+        const said = await p.page.locator(".o_pan_cart_problem").innerText();
+        return (p.page.url().endsWith("/shop/cart") && said.includes("free in this period")) || [p.page.url(), said];
+    });
+    const n = await open(seller, {phone: true});
+    await check("E22", "The counter on a phone", async () => {
+        await n.go("odoo/action-pan_rental.order_action");
+        await shot("orders-390", n);
+        await n.go(`odoo/action-pan_rental.order_action/${paid || made}`);
+        await shot("order-390", n);
+        await n.go("odoo/action-pan_rental_schedule.schedule_action");
+        await shot("schedule-390", n);
+        return clean(n);
+    });
+    const a = await open("admin");
+    await check("E23", "Settings", async () => {
+        await a.go("odoo/action-pan_rental.settings_action");
+        await a.page.locator(".app_settings_block:visible h2", {hasText: "Rental"}).first().waitFor();
+        await shot("settings-1440", a);
+        return clean(a);
+    });
+    await admin.call("res.company", "write", [[company], {pan_closed_sun: false}]);
+    await quit();
+    done();
+})().catch((error) => {
+    console.error(error);
+    process.exit(1);
+});

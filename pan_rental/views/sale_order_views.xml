@@ -34,12 +34,9 @@
                 <field name="pan_is_late" invisible="1" />
             </div>
             <xpath expr="//group[@name='order_details']" position="inside">
-                <label for="pan_rental_start" string="Rental Period" invisible="not pan_is_rental" />
-                <div class="o_row" invisible="not pan_is_rental">
-                    <field name="pan_rental_start" widget="daterange" options="{'end_date_field': 'pan_rental_stop', 'always_range': True}" required="pan_is_rental" readonly="state == 'cancel' or locked" />
-                    <field name="pan_rental_stop" invisible="1" required="pan_is_rental" />
-                    <field name="pan_rental_duration" class="text-muted" />
-                </div>
+                <field name="pan_rental_start" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
+                <field name="pan_rental_stop" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
+                <field name="pan_rental_duration" invisible="not pan_is_rental" />
             </xpath>
             <!-- The button of Odoo is for who works with pricelists; a rental needs it for a price typed by hand. -->
             <xpath expr="//group[@name='order_details']" position="inside">

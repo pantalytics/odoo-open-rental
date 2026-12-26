@@ -57,6 +57,8 @@ class ProductTemplate(models.Model):
         for template in self:
             if not template.pan_rent_ok:
                 continue
+            if template._pan_is_only_rented():
+                result[template.id].pop("base_price", None)
             price = template._pan_get_shortest_price(request.pricelist)
             if price:
                 amount = price.currency_id._convert(

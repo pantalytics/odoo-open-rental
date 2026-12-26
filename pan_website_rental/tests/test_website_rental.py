@@ -80,6 +80,22 @@ class TestWebsiteRental(WebRentalCase):
         self.assertIn("Bike", shop)
         self.assertIn("/ Hour", shop)
 
+    def test_shop_price(self):
+        """No old price struck through beside the rental price: a sales price is not what it was before."""
+        self.env["product.pricelist"].search([]).item_ids.unlink()
+        self.env["product.pricelist.item"].create(
+            {
+                "pricelist_id": self.website.pricelist_ids[:1].id
+                or self.env["product.pricelist"].create({"name": "Shop"}).id,
+                "compute_price": "percentage",
+                "percent_price": 10,
+            }
+        )
+        self.bike.list_price = 1
+        page = self.url_open("/shop?search=Bike").text
+        self.assertIn("/ Hour", page)
+        self.assertNotIn("<del", page)
+
     def test_prevent_zero_price(self):
         """A shop that hides products without a sales price still rents them out."""
         self.website.prevent_zero_price_sale = True

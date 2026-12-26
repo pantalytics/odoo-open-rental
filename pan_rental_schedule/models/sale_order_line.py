@@ -158,28 +158,36 @@ class SaleOrderLine(models.Model):
             )[:1]
         return lines
 
-    def action_pan_open_order(self):
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": "sale.order",
-            "res_id": self.order_id.id,
-            "views": [(self.env.ref("sale.view_order_form").id, "form")],
-        }
-
-    # ---------------------------------------------------------------------------------------------- the rows
-
     @api.model
     def _pan_gantt_rows(self, field_name, domain, start, stop):
         rows = self._pan_get_schedule_rows(field_name)
-        if rows is None or any(
-            condition.field_expr.split(".")[0]
-            in ("product_id", "pan_schedule_product_id", "pan_lot_ids")
-            for condition in Domain(domain).iter_conditions()
-        ):
-            # Somebody who looks for one product wants to see that one.
+        if rows is None:
             return super()._pan_gantt_rows(field_name, domain, start, stop)
+        asked = {
+            condition.field_expr.split(".")[0]
+            for condition in Domain(domain).iter_conditions()
+        } & {"product_id", "pan_schedule_product_id", "pan_lot_ids"}
+        if asked and (rows._name != "product.product" or "pan_lot_ids" in asked):
+            return super()._pan_gantt_rows(field_name, domain, start, stop)
+        if asked:
+            # Who looks for a product wants to see that one, also when nobody rents it.
+            rows = rows.filtered_domain(
+                Domain(domain).map_conditions(self._pan_to_product_condition)
+            )
         return [{"id": row.id, "name": row.display_name} for row in rows]
+
+    @api.model
+    def _pan_to_product_condition(self, condition):
+        """What a condition on order lines asks of the product itself; the rest does not hide a row."""
+        name, _dot, rest = condition.field_expr.partition(".")
+        if name not in ("product_id", "pan_schedule_product_id"):
+            return Domain.TRUE
+        if rest:
+            return Domain(rest, condition.operator, condition.value)
+        by_name = isinstance(condition.value, str)
+        return Domain(
+            "display_name" if by_name else "id", condition.operator, condition.value
+        )
 
     @api.model
     def _pan_gantt_row_info(self, field_name, values, start, stop):

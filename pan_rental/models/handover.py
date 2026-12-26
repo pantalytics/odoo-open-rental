@@ -67,7 +67,7 @@ class RentalHandover(models.Model):
             if (
                 handover.kind == "pickup"
                 and line.product_id.uom_id.compare(
-                    line._pan_get_out(), handover.quantity
+                    handover._pan_get_still_out(), handover.quantity
                 )
                 < 0
             ):
@@ -99,6 +99,11 @@ class RentalHandover(models.Model):
                 "next": {"type": "ir.actions.client", "tag": "soft_reload"},
             },
         }
+
+    def _pan_get_still_out(self):
+        """How many of what was handed over here the customer has, in the unit of the product."""
+        self.ensure_one()
+        return self.order_line_id._pan_get_out()
 
     def _pan_take_off(self, sign=1):
         """There are fewer of them from now on; ``-1``: they are there after all."""

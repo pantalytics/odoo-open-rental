@@ -263,6 +263,27 @@ class TestLots(RentalStockCase):
         self.wizard(order, "pickup").save().action_apply()
         self.assertEqual(order.order_line.pan_lot_ids, lot)
 
+    def test_undo_the_pickup_of_a_piece_that_came_back(self):
+        """The next customer has it: undoing the first pick-up took it from there."""
+        order = self.make_order(self.saw, 2, confirm=True)
+        self.wizard(order, "pickup").save().action_apply()
+        wizard = self.wizard(order, "return").save()
+        wizard.line_ids.filtered(lambda line: line.lot_id == self.b).quantity = 0
+        wizard.action_apply()
+        following = self.make_order(self.saw, confirm=True)
+        self.assertEqual(following.order_line.pan_lot_ids, self.a)
+        self.wizard(following, "pickup").save().action_apply()
+        pickups = order.order_line.pan_handover_ids.filtered(
+            lambda handover: handover.kind == "pickup"
+        )
+        first = pickups.filtered(lambda handover: handover.lot_id == self.a)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            first.action_undo()
+        self.assertEqual(self.on_shelf(self.saw), 0)
+        self.assertEqual(self.at_customers(self.saw), 2)
+        (pickups - first).action_undo()
+        self.assertEqual(self.on_shelf(self.saw), 1)
+
     def test_copy_and_draft(self):
         order = self.make_order(self.saw, confirm=True)
         self.assertFalse(order.copy().order_line.pan_lot_ids)

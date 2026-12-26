@@ -137,6 +137,20 @@ class TestRentalStock(RentalStockCase):
         with self.assertRaises(UserError):
             order.warehouse_id = self.warehouse
 
+    def test_short_over_two_warehouses(self):
+        """Without Inventory the pieces are there for the whole company: an order in another warehouse has them too."""
+        other = self.env["stock.warehouse"].create(
+            {"name": "North", "code": "NRD", "company_id": self.company.id}
+        )
+        tent = self.make_product("Tent", {self.day: 100}, pieces=3, type="consu")
+        order = self.make_order(tent, 2, confirm=True)
+        self.make_order(tent, 1, confirm=True, warehouse_id=other.id)
+        short = [("pan_is_short", "=", True), ("id", "=", order.id)]
+        self.assertFalse(self.env["sale.order"].search(short))
+        tent.pan_rental_pieces = 2
+        self.assertTrue(order.pan_is_short)
+        self.assertEqual(self.env["sale.order"].search(short), order)
+
     def test_sold_while_promised(self):
         order = self.make_order(self.table, 8, confirm=True)
         self.assertFalse(order.pan_is_short)

@@ -198,6 +198,19 @@ class TestLonger(RentalCase):
             order.action_update_prices()
             self.assertEqual(self.amounts(order), [(10, 2), (2, 2)])
 
+    def test_two_of_a_dozen_longer_and_shorter(self):
+        order = self.make_order(self.chair, 1, days=2)
+        order.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
+        order.action_confirm()
+        now = fields.Datetime.now().replace(microsecond=0)
+        order.write({"pan_rental_start": now - DAY, "pan_rental_stop": now + DAY})
+        self.hand_over(order, "pickup", date=order.pan_rental_start)
+        self.hand_over(order, "return", 10)
+        order.pan_rental_stop += 2 * DAY
+        self.assertEqual(self.amounts(order), [(1, 24), (0.17, 24)])
+        order.pan_rental_stop -= DAY
+        self.assertEqual(self.amounts(order), [(1, 24), (0.17, 12)])
+
     def test_longer_and_the_return_undone(self):
         order = self.chairs()
         order.pan_rental_stop += DAY

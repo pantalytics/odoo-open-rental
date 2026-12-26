@@ -101,6 +101,11 @@ class RentalHandover(models.Model):
             return None
         return super()._pan_take_off(sign)
 
+    def _pan_get_still_out(self):
+        # This very piece: another one that is still out does not make up for it.
+        out = self.order_line_id._pan_get_lots_out().get(self.lot_id, 0.0)
+        return min(super()._pan_get_still_out(), out)
+
     def _pan_undo(self):
         moves = self.move_ids.filtered(lambda move: move.state == "done")
         result = super()._pan_undo()

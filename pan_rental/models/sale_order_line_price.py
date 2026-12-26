@@ -217,7 +217,11 @@ class SaleOrderLine(models.Model):
         fixed = costs.filtered(
             lambda line: (
                 line._pan_is_invoiced()
-                or (line.price_unit and line.product_uom_qty > kept)
+                or (
+                    line.price_unit
+                    # Two of a dozen are 0.17, also when nothing came back since.
+                    and line.product_uom_id.compare(line.product_uom_qty, kept) > 0
+                )
             )
         )
         todo = costs - fixed

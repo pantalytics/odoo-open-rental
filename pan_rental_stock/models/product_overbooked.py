@@ -21,9 +21,12 @@ class ProductProduct(models.Model):
     def _pan_get_overbooked(self, company, warehouse=False):
         """Also goods with a serial number of which somebody has none, or the same one as somebody else: there may be
         pieces enough, and not one that is free all the time."""
-        result = super()._pan_get_overbooked(company, warehouse)
-        serials = (self - result).filtered(
-            lambda product: product.is_storable and product.tracking == "serial"
+        stored = self.filtered("is_storable")
+        # What Inventory does not follow is there for the whole company, whatever the warehouse of the order.
+        result = super(ProductProduct, self - stored)._pan_get_overbooked(company)
+        result |= super(ProductProduct, stored)._pan_get_overbooked(company, warehouse)
+        serials = (stored - result).filtered(
+            lambda product: product.tracking == "serial"
         )
         if not serials:
             return result

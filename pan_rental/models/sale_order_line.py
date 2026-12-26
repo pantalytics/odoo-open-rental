@@ -127,6 +127,34 @@ class SaleOrderLine(models.Model):
             quantity, self.product_id.uom_id, round=False
         )
 
+    # ------------------------------------------------------------------------------------------ on a timeline
+
+    @api.model
+    def _pan_get_schedule_rows(self, field_name):
+        """What there is to rent, also when nobody does: the records for the rows of a timeline, or None."""
+        product_fields = self.env["product.product"]
+        if self._fields[field_name].comodel_name != product_fields._name:
+            return None
+        return product_fields.search(
+            [
+                ("pan_rent_ok", "=", True),
+                ("company_id", "in", [*self.env.companies.ids, False]),
+            ],
+            limit=1000,
+        )
+
+    @api.model
+    def _pan_get_schedule_notes(self, rows):
+        """A few words for a row: ``{id: text}``."""
+        if rows._name != "product.product":
+            return {}
+        pieces = rows._pan_get_pieces(self.env.company)
+        return {
+            product.id: self.env._("%s pieces", product.uom_id.round(pieces[product]))
+            for product in rows
+            if pieces[product] is not None
+        }
+
     # ------------------------------------------------------------------------------------------------- price
 
     @api.depends(

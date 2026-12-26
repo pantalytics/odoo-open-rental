@@ -79,6 +79,25 @@ class SaleOrderLine(models.Model):
             if self.product_uom_id.compare(quantity, 0) > 0
         }
 
+    @api.model
+    def _pan_get_schedule_rows(self, field_name):
+        if self._fields[field_name].comodel_name != "stock.lot":
+            return super()._pan_get_schedule_rows(field_name)
+        return self.env["stock.lot"].search(
+            [
+                ("product_id.pan_rent_ok", "=", True),
+                ("company_id", "in", [*self.env.companies.ids, False]),
+            ],
+            order="product_id, name",
+            limit=1000,
+        )
+
+    @api.model
+    def _pan_get_schedule_notes(self, rows):
+        if rows._name != "stock.lot":
+            return super()._pan_get_schedule_notes(rows)
+        return {lot.id: lot.product_id.display_name for lot in rows}
+
     def _pan_get_lots(self, kind):
         self.ensure_one()
         if kind == "return":

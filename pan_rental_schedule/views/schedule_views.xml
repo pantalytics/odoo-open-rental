@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="schedule_form" model="ir.ui.view">
+        <field name="name">sale.order.line.form.pan.rental.schedule</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_pan_open_order" type="object" class="oe_stat_button" icon="fa-file-text-o" string="Open Order" invisible="not id" />
+                    </div>
+                    <group>
+                        <group>
+                            <field name="id" invisible="1" />
+                            <field name="order_id" invisible="not id" readonly="1" force_save="0" required="0" />
+                            <field name="pan_schedule_partner_id" string="Customer" required="1" readonly="id" />
+                            <field name="product_id" required="1" readonly="id" domain="[('pan_rent_ok', '=', True)]" options="{'no_create': True}" />
+                            <field name="product_uom_qty" string="Quantity" />
+                            <field name="pan_schedule_free" invisible="not pan_schedule_free or state not in (False, 'draft', 'sent')" />
+                        </group>
+                        <group>
+                            <field name="pan_rental_start" string="Pick-up" required="1" readonly="qty_delivered &gt; 0" />
+                            <field name="pan_rental_stop" string="Return" required="1" />
+                            <field name="qty_delivered" invisible="1" />
+                            <field name="state" invisible="1" />
+                            <field name="pan_schedule_price" invisible="not pan_schedule_price" />
+                            <field name="pan_rental_status" invisible="not id" />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="schedule_gantt" model="ir.ui.view">
+        <field name="name">sale.order.line.pan.gantt.rental</field>
+        <field name="model">sale.order.line</field>
+        <field name="arch" type="xml">
+            <pan_gantt string="Rental Schedule" date_start="pan_rental_start" date_stop="pan_rental_stop" default_group_by="pan_schedule_product_id" scales="day,week,month" default_scale="week" color="pan_schedule_color" label="order_partner_id,order_id" dashed="state in ('draft', 'sent')" warning="pan_schedule_warning" readonly="pan_rental_status in ('returned', 'cancel')" delete="0" day_start="9" day_stop="17" form_view_id="%(schedule_form)d">
+                <field name="order_id" />
+                <field name="order_partner_id" string="Customer" />
+                <field name="product_id" />
+                <field name="product_uom_qty" string="Quantity" />
+                <field name="pan_rental_status" />
+                <field name="pan_qty_out" />
+                <field name="state" invisible="1" />
+            </pan_gantt>
+        </field>
+    </record>
+
+    <record id="schedule_search" model="ir.ui.view">
+        <field name="name">sale.order.line.search.pan.rental.schedule</field>
+        <field name="model">sale.order.line</field>
+        <field name="inherit_id" ref="pan_rental.rental_line_search" />
+        <field name="mode">primary</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <filter name="group_product" position="attributes">
+                <attribute name="context">{'group_by': 'pan_schedule_product_id'}</attribute>
+            </filter>
+        </field>
+    </record>
+
+    <record id="schedule_action" model="ir.actions.act_window">
+        <field name="name">Schedule</field>
+        <field name="path">rental-schedule</field>
+        <field name="res_model">sale.order.line</field>
+        <field name="view_mode">pan_gantt,list</field>
+        <field name="search_view_id" ref="schedule_search" />
+        <field name="domain">[('pan_is_rental', '=', True)]</field>
+        <field name="context">{'search_default_no_cancelled': 1}</field>
+    </record>
+    <record id="schedule_action_gantt" model="ir.actions.act_window.view">
+        <field name="view_mode">pan_gantt</field>
+        <field name="view_id" ref="schedule_gantt" />
+        <field name="act_window_id" ref="schedule_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="schedule_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="pan_rental.rental_line_list" />
+        <field name="act_window_id" ref="schedule_action" />
+        <field name="sequence">2</field>
+    </record>
+    <menuitem id="menu_schedule" action="schedule_action" parent="pan_rental.menu_root" sequence="20" />
+</odoo>

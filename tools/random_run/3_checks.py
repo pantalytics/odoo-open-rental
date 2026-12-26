@@ -58,6 +58,7 @@ def check_order(order):
         if not is_near(row.qty_delivered * line.factor, line.picked, 0.07):
             differ(("picked up", line.name, row.qty_delivered, line.picked))
     if order.state == "sale":
+        check_offered(order)
         status = "returned"
         if not any(line.picked for line in order.lines) or any(
             line.waiting > 0 for line in order.lines
@@ -67,14 +68,61 @@ def check_order(order):
             status = "return"
         if record.pan_rental_status != status:
             differ(("status", record.pan_rental_status, status))
+    deposits = record.order_line.filtered(lambda row: row.pan_cost_kind in OURS)
+    check_deposit(order, record, deposits)
+    untaxed = record.amount_untaxed - sum(deposits.mapped("price_subtotal"))
     wanted = sum(line.get_total(order) for line in order.lines) + order.costs
     margin = 0.01 + 0.02 * sum(line.quantity for line in order.lines)
-    if not is_near(record.amount_untaxed, wanted, margin):
+    if not is_near(untaxed, wanted, margin):
         rows = [
             (r.name[:30], r.product_uom_qty, r.price_unit) for r in record.order_line
         ]
-        differ(("amount", order.id, record.amount_untaxed, wanted, rows))
-        order.costs += record.amount_untaxed - wanted
+        differ(("amount", order.id, untaxed, wanted, rows))
+        order.costs += untaxed - wanted
+
+
+OURS = ("deposit", "deposit_back", "kept")
+
+
+def check_offered(order):
+    """The counter offers what is on the shelf and free until the return, what was chosen first."""
+    for line in order.lines:
+        if line.name != "drill" or line.waiting <= 0:
+            continue
+        got = su["sale.order.line"].browse(line.id)._pan_get_pickup_lots()
+        start, stop = min(order.start, clock[0]), max(order.stop, clock[0])
+        busy = get_busy_drills(order.house, start, stop, order)
+        wanted = get_shelf_drills(order.house) - busy
+        chosen = line.lots & wanted
+        if set(got.ids) != wanted or set(got[: len(chosen)].ids) != chosen:
+            differ(("offered", order.id, got.ids, wanted, "chosen", chosen))
+
+
+def check_deposit(order, record, rows):
+    """What is asked, what is held and what can go back."""
+    for line in order.lines:
+        mine = rows.filtered(lambda row: row.pan_cost_of_id.id == line.id)
+        row = mine.filtered(lambda row: row.pan_cost_kind == "deposit")
+        if len(row) != (1 if line.name in DEPOSIT else 0):
+            differ(("deposit lines", line.name, len(row)))
+            continue
+        if not row:
+            continue
+        if order.state != "cancel":
+            wanted = max(line.kept + line.back_for, line.held + line.back_for)
+            if not is_near(row.product_uom_qty, wanted):
+                differ(("deposit for", line.name, row.product_uom_qty, wanted))
+        if not is_near(row.price_unit, line.get_deposit(order)):
+            differ(("deposit price", line.name, row.price_unit))
+        got = su["sale.order.line"].browse(line.id)._pan_get_refundable()
+        pieces, amount = line.get_refundable(order)
+        if not is_near(got[0], pieces) or not is_near(got[0] * got[1], amount, 0.011):
+            differ(("refundable", line.name, got, pieces, amount))
+    # What is paid and not back is held.
+    if order.paid:
+        wanted = sum(line.held_amount for line in order.lines)
+        if not is_near(record.pan_deposit_held, wanted, 0.011):
+            differ(("held", record.pan_deposit_held, wanted))
 
 
 def check_all():
@@ -134,7 +182,36 @@ def check_all():
         got = set(got.ids) & {order.id for order in mine}
         if got != wanted:
             differ(("short", "only Odoo", got - wanted, "only here", wanted - got))
+    got = su["sale.order"].search([("pan_has_refund", "=", True)]).ids
+    wanted = {
+        order.id
+        for order in orders
+        if any(line.get_refundable(order)[0] for line in order.lines)
+    }
+    if set(got) & {order.id for order in orders} != wanted:
+        differ(("deposit to refund", got, wanted))
+    check_accounts()
     check_drills()
+
+
+def check_accounts():
+    """The account says what all customers together have to get back."""
+    for company in (AMS, NYC):
+        booked = su["account.move.line"].search(
+            [
+                ("account_id", "=", company.pan_deposit_account_id.id),
+                ("parent_state", "=", "posted"),
+            ]
+        )
+        wanted = sum(
+            line.held_amount
+            for order in orders
+            if order.company == company.id
+            for line in order.lines
+        )
+        got = -sum(booked.mapped("amount_currency"))
+        if not is_near(got, wanted):
+            differ(("deposit account", company.name, got, wanted))
 
 
 def check_drills():

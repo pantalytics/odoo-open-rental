@@ -63,6 +63,9 @@ class Line:
         self.lots, self.lots_out = set(), set()
         self.first = None  # unit price of the first period, once that does not follow the period any more
         self.longer = []  # [unit price, quantity, invoiced]
+        # The deposit: pieces and money on invoices, and the pieces it is refunded for.
+        self.held, self.held_amount = 0, 0.0
+        self.back_for, self.back_amount = 0, 0.0
 
     @property
     def pieces(self):
@@ -87,6 +90,17 @@ class Line:
         return round(round(unit, 2) * self.quantity, 2) + sum(
             round(price * quantity, 2) for price, quantity, _invoiced in self.longer
         )
+
+    def get_deposit(self, order):
+        return round(DEPOSIT.get(self.name, 0) * RATE[order.company], 2)
+
+    def get_refundable(self, order):
+        """Pieces and amount."""
+        pieces = self.held - (0 if order.state == "cancel" else self.kept)
+        pieces = min(pieces, self.held)
+        if pieces <= 0:
+            return 0, 0.0
+        return pieces, round(self.held_amount * pieces / self.held, 2)
 
     def is_fixed(self, order):
         return order.invoiced or self.back + self.lost > 0
@@ -122,6 +136,7 @@ class Order:
         self.tz = house.company_id.pan_rental_tz
         self.start, self.stop, self.state = start, stop, "draft"
         self.invoiced, self.costs, self.lines = False, 0.0, lines
+        self.credited, self.refunds, self.paid = set(), {}, False
 
     @property
     def record(self):
@@ -210,8 +225,7 @@ def get_free(name, house, start, stop, skip=None):
     )
 
 
-def get_free_drills(house, start, stop, skip=None):
-    """Serial numbers that nobody has in the whole period."""
+def get_shelf_drills(house):
     quants = su["stock.quant"].search(
         [
             ("product_id", "=", products["drill"].id),
@@ -219,15 +233,25 @@ def get_free_drills(house, start, stop, skip=None):
             ("location_id.warehouse_id", "=", house),
         ]
     )
-    lots, busy = set(quants.lot_id.ids), set()
+    return set(quants.lot_id.ids)
+
+
+def get_free_drills(house, start, stop, skip=None):
+    """How many serial numbers nobody has in the whole period."""
+    lots = get_shelf_drills(house)
     for order in orders:
         if order.state == "sale" and order.house == house:
             for line in order.lines:
                 lots |= line.lots_out
+    return len(lots - get_busy_drills(house, start, stop, skip))
+
+
+def get_busy_drills(house, start, stop, skip=None):
+    busy = set()
     for begin, end, _pieces, taken in get_uses("drill", house, skip, stop):
         if begin < stop and end > start:
             busy |= taken
-    return len(lots - busy)
+    return busy
 
 
 def fits(order, start=None, stop=None, lines=None, promised=None):

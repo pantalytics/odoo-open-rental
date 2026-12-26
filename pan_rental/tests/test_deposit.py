@@ -386,6 +386,7 @@ class TestDeposit(RentalCase):
         self.assertEqual((dialog.refund, dialog.to_pay), (0, 240))
         move = self.refund(order)
         self.assertEqual((move.move_type, move.amount_total), ("out_invoice", 240))
+        self.assertEqual((order.pan_deposit_held, order.pan_deposit_refunded), (0, 60))
         self.assertEqual(self.booked(order), 0)
 
     def test_rounding(self):
@@ -494,8 +495,13 @@ class TestDeposit(RentalCase):
         wizard.reverse_moves()
         wizard.new_move_ids.action_post()
         self.assertFalse(order.pan_has_refund)
-        with self.assertRaises(UserError):
+        with self.refused(UserError, "no deposit to refund"):
             self.refund(order)
+        # A new invoice does not ask a deposit for what is back.
+        deposit = order.order_line.filtered(
+            lambda line: line.pan_cost_kind == "deposit"
+        )
+        self.assertEqual((deposit.product_uom_qty, deposit.qty_to_invoice), (0, 0))
 
     def test_filter(self):
         orders = self.env["sale.order"]

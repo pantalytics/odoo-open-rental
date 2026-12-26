@@ -117,6 +117,17 @@ GOODS = {
     "tent": ([("day", 100), ("week", 333.33)], 6, None, {}),
 }
 LATE_DAY, LATE_HOUR, SALES_PRICE = 15, 4, 7
+DEPOSIT = {"chair": 12.35, "drill": 50, "rope": 0.35}
+for company in (AMS, NYC):
+    company.pan_deposit_account_id = su["account.account"].create(
+        {
+            "name": "Deposits",
+            "code": "219900",
+            "account_type": "liability_current",
+            "reconcile": True,
+            "company_ids": [(6, 0, company.ids)],
+        }
+    )
 products = {}
 shelf = {}
 tents = {AMS.id: 5.0, NYC.id: 3.0}
@@ -134,6 +145,7 @@ for name, (prices, preparation, numbers, extra) in GOODS.items():
                 "pan_late_price_day": LATE_DAY,
                 "pan_late_price_hour": LATE_HOUR,
                 "pan_preparation_hours": preparation,
+                "pan_deposit": DEPOSIT.get(name, 0),
                 "pan_rental_price_ids": [
                     (0, 0, {"period_id": ref(f"pan_rental.period_{u}").id, "price": p})
                     for u, p in prices

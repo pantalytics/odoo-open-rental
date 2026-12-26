@@ -106,7 +106,7 @@ class SaleOrderLine(models.Model):
             deposit = line._pan_get_deposit_lines()[:1]
             if not deposit or line.order_id.locked or line.state == "cancel":
                 continue
-            back = -sum(line._pan_get_refund_lines().mapped("product_uom_qty"))
+            back = -sum(line._pan_get_refund_lines().mapped("qty_invoiced"))
             quantity = max(line._pan_get_kept_pieces() + back, deposit.qty_invoiced)
             if deposit.product_uom_id.compare(deposit.product_uom_qty, quantity):
                 deposit.product_uom_qty = quantity
@@ -191,9 +191,10 @@ class SaleOrder(models.Model):
             ).invoice_lines.filtered(lambda line: line.parent_state == "posted")
             for move, booked in lines.grouped("move_id").items():
                 amount = sum(booked.mapped("price_total"))
-                if move.move_type == "out_refund":
+                if move.move_type == "out_refund" or amount < 0:
+                    # Also on an invoice, when the costs are more than the deposit.
                     back += move.currency_id._convert(
-                        amount, currency, order.company_id, move.invoice_date
+                        abs(amount), currency, order.company_id, move.invoice_date
                     )
                 else:
                     paid = max(amount - move.amount_residual, 0.0)
@@ -213,4 +214,8 @@ class SaleOrder(models.Model):
                 )
             )
             refunds.sudo().unlink()
+            for line in (costs - refunds).sudo():
+                # Taken back with Odoo's own credit note.
+                if line.pan_cost_kind in REFUND and not line.qty_invoiced:
+                    line.product_uom_qty = 0.0
             order._pan_get_rental_lines()._pan_set_deposit()

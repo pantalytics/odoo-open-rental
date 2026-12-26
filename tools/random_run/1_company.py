@@ -9,7 +9,7 @@ invoiced and credited while the clock runs. Nothing is saved.
 
     (echo "SEED, STEPS = 1, 500"; cat tools/random_run/*.py) | odoo shell -d DATABASE_WITH_PAN_RENTAL_STOCK
 
-The files are read as one: the company, the bookkeeping, the checks, the steps. It ends with
+The files are read as one: the company, the bookkeeping, the checks, the money, the steps. It ends with
 `RANDOM RUN: seed, steps, differences`.
 """
 

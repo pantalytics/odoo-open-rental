@@ -218,3 +218,20 @@ class TestFree(RentalCase):
             batch.mapped("pan_rental_warning")
             counts.append(self.env.cr.sql_log_count - before)
         self.assertLessEqual(counts[1], counts[0] + 2)
+
+    def test_short_filter_on_random_orders(self):
+        products = [
+            self.make_product(
+                f"P{n}", {self.day: 1}, pieces=6, pan_preparation_hours=n * 3
+            )
+            for n in range(4)
+        ]
+        found = [0, 0]
+        for seed in range(4):
+            orders = self.random_orders(products, 25, seed)
+            for product in products[seed % 2 :: 2]:
+                product.pan_rental_pieces = 3
+            found = [a + b for a, b in zip(found, self.check_short(orders))]
+            for product in products:
+                product.pan_rental_pieces = 6 * (seed + 2)
+        self.assertGreater(min(found), 5, found)

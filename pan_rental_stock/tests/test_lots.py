@@ -231,3 +231,48 @@ class TestLots(RentalStockCase):
             "pan_rental.report_rental", order.ids
         )[0]
         self.assertIn(order.order_line.pan_lot_ids.name, html.decode())
+
+    def test_short_filter_on_random_orders(self):
+        """With planned deliveries, a serial number that is gone, and one that two orders have."""
+        lots = self.env["stock.lot"].create(
+            [{"name": f"R{n}", "product_id": self.saw.id} for n in range(6)]
+        )
+        for lot in lots:
+            self.put(self.saw, 1, lot)
+        second = self.make_product(
+            "Mower", {self.day: 1}, is_storable=True, tracking="serial"
+        )
+        for lot in self.env["stock.lot"].create(
+            [{"name": f"M{n}", "product_id": second.id} for n in range(9)]
+        ):
+            self.put(second, 1, lot)
+        products = [self.saw, self.table, second]
+        orders = self.random_orders(products, 60, 7)
+        rounds = [self.check_short(orders)]
+        waiting = orders.filtered("pan_can_pickup")
+        mowers = waiting.order_line.filtered(
+            lambda line: line.product_id == second and line.pan_lot_ids
+        )
+        mowers[0]._pan_set_lots(mowers[1].pan_lot_ids)
+        rounds.append(self.check_short(orders))
+        # Somebody takes one from the shelf.
+        self.put(
+            self.saw,
+            -1,
+            waiting.order_line.pan_lot_ids.filtered(
+                lambda lot: lot.product_id == self.saw
+            )[0],
+        )
+        rounds.append(self.check_short(orders))
+        sale = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": self.table.id, "product_uom_qty": 7})
+                ],
+            }
+        )
+        sale.action_confirm()
+        rounds.append(self.check_short(orders))
+        self.assertGreater(rounds[-1][0], rounds[0][0], rounds)
+        self.assertGreater(rounds[-1][1], 0, rounds)

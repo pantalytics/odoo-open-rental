@@ -217,13 +217,34 @@ class SaleOrder(models.Model):
     def _search_pan_is_short(self, operator, value):
         if operator != "in":
             return NotImplemented
-        orders = self.search(
+        domain = Domain(
             [
                 ("pan_can_pickup", "=", True),
                 ("pan_rental_stop", ">", fields.Datetime.now()),
             ]
         )
-        return Domain("id", "in", orders.filtered("pan_is_short").ids)
+        groups = self.search(domain).grouped(
+            lambda order: (order.company_id, order._pan_get_warehouse())
+        )
+        short = self.browse()
+        for (company, warehouse), orders in groups.items():
+            products = self.env["product.product"].browse(
+                self.env["sale.order.line"]
+                .sudo()
+                ._read_group(
+                    [("order_id", "in", orders.ids), ("pan_is_rental", "=", True)],
+                    [],
+                    ["product_id:recordset"],
+                )[0][0]
+                .ids
+            )
+            products = products._pan_get_overbooked(company, warehouse)
+            short |= orders.filtered(
+                lambda order, products=products: (
+                    order._pan_get_rental_lines().product_id & products
+                )
+            ).filtered("pan_is_short")
+        return Domain("id", "in", short.ids)
 
     # ------------------------------------------------------------------------------------------- paying online
 

@@ -1,8 +1,10 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import random
 from datetime import datetime, timedelta
 
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import Form, TransactionCase, new_test_user
 
 DAY = timedelta(days=1)
@@ -138,6 +140,48 @@ class RentalCase(TransactionCase):
         invoice = order._create_invoices()
         invoice.action_post()
         return invoice
+
+    def random_orders(self, products, count, seed):
+        """Confirmed orders around now, picked up or not, late or not. What does not fit is made to fit first and
+        moved after: then some are short."""
+        rand = random.Random(seed)
+        now = fields.Datetime.now().replace(microsecond=0)
+        orders = self.env["sale.order"]
+        for __ in range(count):
+            product = rand.choice(products)
+            try:
+                with self.env.cr.savepoint():
+                    order = self.make_order(
+                        product,
+                        rand.randint(1, 3),
+                        start=now + timedelta(hours=rand.randint(-60, 200)),
+                        days=rand.randint(1, 5),
+                        confirm=True,
+                    )
+                    if rand.random() < 0.4:
+                        self.hand_over(order, "pickup")
+                        if rand.random() < 0.3:
+                            self.hand_over(order, "return", 1)
+            except UserError:
+                continue
+            orders |= order
+        return orders
+
+    def check_short(self, orders):
+        """The filter finds the orders that are short, and no other. Gives how many of both."""
+        self.env.flush_all()
+        self.env.invalidate_all()
+        now = fields.Datetime.now()
+        waiting = orders.filtered(
+            lambda order: order.pan_can_pickup and order.pan_rental_stop > now
+        )
+        short = waiting.filtered("pan_is_short")
+        self.env.invalidate_all()
+        found = self.env["sale.order"].search(
+            [("pan_is_short", "=", True), ("id", "in", orders.ids)]
+        )
+        self.assertEqual(set(found.ids), set(short.ids))
+        return len(short), len(waiting - short)
 
     def make_past(self, order, ago=DAY, days=1):
         """An order that was confirmed in time and whose period is over."""

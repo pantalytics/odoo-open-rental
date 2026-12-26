@@ -3,6 +3,7 @@
 from . import account_move_line
 from . import handover
 from . import product
+from . import product_overbooked
 from . import res_company
 from . import sale_order
 from . import sale_order_line

@@ -102,6 +102,14 @@ class SaleOrder(models.Model):
         )
         if problem:
             return problem
+        deposits = lines._pan_get_deposit_lines()
+        if deposits and not self.company_id._pan_get_deposit_account(check=False):
+            return self.env._(
+                "%s cannot be rented online now. Please contact us.",
+                deposits[0]
+                .pan_cost_of_id.product_id.with_context(display_default_code=False)
+                .display_name,
+            )
         for line in lines:
             if not line.price_unit and not line.pan_rental_price_id:
                 return self.env._(
@@ -161,6 +169,9 @@ class SaleOrder(models.Model):
 
     def _cart_update_line_quantity(self, line_id, quantity, **kwargs):
         line = self.order_line.filtered(lambda sol: sol.id == line_id)
+        if line.pan_cost_of_id:
+            # It follows what is rented. Odoo then says to refresh the page.
+            line_id = False
         return super(
             SaleOrder, self.with_context(pan_web_rental=line.pan_is_rental)
         )._cart_update_line_quantity(line_id, quantity, **kwargs)
@@ -237,6 +248,21 @@ class SaleOrder(models.Model):
                 }
             )
         return super()._verify_cart_after_update()
+
+    def _pan_get_web_deposit(self):
+        """The deposit in this cart, a row of its own beside the subtotal."""
+        return sum(
+            self._pan_get_rental_lines()
+            ._pan_get_deposit_lines()
+            .mapped("price_subtotal")
+        )
+
+    def _compute_amount_total_without_delivery(self):
+        """A deposit does not make a delivery free."""
+        deposits = self._pan_get_rental_lines()._pan_get_deposit_lines()
+        return super()._compute_amount_total_without_delivery() - sum(
+            deposits.mapped("price_total")
+        )
 
     def _is_cart_ready(self):
         return super()._is_cart_ready() and not self._pan_get_cart_problem()

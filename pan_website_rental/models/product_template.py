@@ -75,6 +75,10 @@ class ProductTemplate(models.Model):
                 continue
             if template._pan_is_only_rented():
                 result[template.id].pop("base_price", None)
+            if template.pan_deposit:
+                result[template.id]["pan_deposit"] = template.currency_id._convert(
+                    template.pan_deposit, website.currency_id, website.company_id
+                )
             for name, price in (
                 ("", template._pan_get_shortest_price(request.pricelist)),
                 ("day_", template._pan_get_day_price(request.pricelist)),

@@ -32,6 +32,10 @@ class SaleOrderLine(models.Model):
         rented._pan_refresh_price()
         return result
 
+    def _show_in_cart(self):
+        """The deposit is with the totals: a visitor chooses what to rent, and not how much deposit."""
+        return self.pan_cost_kind != "deposit" and super()._show_in_cart()
+
     def _is_reorder_allowed(self):
         """Ordering a rental again needs a new period."""
         return not self.pan_is_rental and super()._is_reorder_allowed()

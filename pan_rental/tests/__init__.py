@@ -4,6 +4,7 @@ from . import test_tools
 from . import test_price
 from . import test_free
 from . import test_order
+from . import test_longer
 from . import test_handover
 from . import test_rights
 from . import test_payment

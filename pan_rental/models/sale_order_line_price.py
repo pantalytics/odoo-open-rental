@@ -1,0 +1,202 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import api, fields, models
+
+
+class SaleOrderLine(models.Model):
+    """What a rented line costs, before and after its invoice."""
+
+    _inherit = "sale.order.line"
+
+    pan_rental_price_id = fields.Many2one(
+        "pan.rental.price", compute="_compute_pan_rental_price", compute_sudo=True
+    )
+    pan_rental_price_text = fields.Char(
+        string="Period", compute="_compute_pan_rental_price", compute_sudo=True
+    )
+    pan_cost_of_id = fields.Many2one(
+        "sale.order.line",
+        string="Costs Of",
+        readonly=True,
+        copy=False,
+        index="btree_not_null",
+        ondelete="cascade",
+    )
+    pan_cost_ids = fields.One2many("sale.order.line", "pan_cost_of_id")
+    pan_cost_kind = fields.Selection(
+        [("late", "Late"), ("longer", "Longer")], readonly=True, copy=False
+    )
+    pan_invoiced_price = fields.Float(
+        string="Price of the Invoiced Period",
+        min_display_digits="Product Price",
+        readonly=True,
+        copy=False,
+        help="What our prices made of the period that is invoiced. Empty as long as that period did not change.",
+    )
+
+    @api.depends(
+        "pan_is_rental",
+        "product_id",
+        "order_id.pan_rental_start",
+        "order_id.pan_rental_stop",
+        "order_id.pricelist_id",
+    )
+    def _compute_pan_rental_price(self):
+        for line in self:
+            order = line.order_id
+            price, count = self.env["pan.rental.price"], 0
+            if line.pan_is_rental and line.product_id:
+                price, count = line.product_id._pan_get_rental_price(
+                    order.pan_rental_start,
+                    order.pan_rental_stop,
+                    order.pricelist_id,
+                    order.company_id._pan_get_rental_tz(),
+                )
+            line.pan_rental_price_id = price
+            line.pan_rental_price_text = (
+                f"{count} × {price.period_id.name}" if price else False
+            )
+
+    @api.depends("pan_is_rental")
+    def _compute_pricelist_item_id(self):
+        super()._compute_pricelist_item_id()
+        for line in self:
+            if line.pan_is_rental:
+                line.pricelist_item_id = False
+
+    @api.depends(
+        "pan_is_rental", "order_id.pan_rental_start", "order_id.pan_rental_stop"
+    )
+    def _compute_price_unit(self):
+        # Our cost lines have the price they were made with. What an invoice is for keeps its price, as in Odoo, also
+        # while the credit note is still a draft.
+        super(
+            SaleOrderLine,
+            self.filtered(
+                lambda line: (
+                    not line.pan_cost_of_id
+                    and not (line.pan_is_rental and line._pan_is_invoiced())
+                )
+            ),
+        )._compute_price_unit()
+
+    def _reset_price_unit(self):
+        """A longer rental that is invoiced apart is paid for: the line itself is for the rest."""
+        super()._reset_price_unit()
+        apart = self._pan_get_longer().filtered("qty_invoiced")
+        if self.pan_is_rental and apart:
+            rest = max(self.price_unit - sum(apart.mapped("price_unit")), 0.0)
+            self.update({"price_unit": rest, "technical_price_unit": rest})
+
+    def _pan_get_longer(self):
+        return self.pan_cost_ids.filtered(lambda line: line.pan_cost_kind == "longer")
+
+    def _pan_is_invoiced(self):
+        """Also while its credit note can still be thrown away."""
+        self.ensure_one()
+        return bool(self.qty_invoiced) or any(
+            line.move_id.state == "draft" for line in self.sudo().invoice_lines
+        )
+
+    def _get_display_price(self):
+        if not self.pan_is_rental:
+            return super()._get_display_price()
+        price = self.order_id._pan_get_total(self.product_id)
+        # The price is per piece, the line may count in dozens.
+        return self.product_id.uom_id._compute_price(price or 0.0, self.product_uom_id)
+
+    def _pan_has_manual_price(self):
+        self.ensure_one()
+        currency = self.currency_id or self.env.company.currency_id
+        return currency.compare_amounts(self.technical_price_unit, self.price_unit) != 0
+
+    def _pan_get_auto_price(self):
+        """The unit price Odoo would make of it now, taxes included or not."""
+        self.ensure_one()
+        line = self.with_company(self.company_id)
+        return line.product_id._get_tax_included_unit_price_from_price(
+            line._get_display_price(),
+            product_taxes=line.product_id.taxes_id._filter_taxes_by_company(
+                line.company_id
+            ),
+            fiscal_position=line.order_id.fiscal_position_id,
+        )
+
+    def _pan_refresh_price(self):
+        """The server's price on lines without a price typed by hand and without an invoice."""
+        self.filtered(lambda line: not line.order_id.locked)._compute_price_unit()
+
+    def _compute_qty_invoiced(self):
+        super()._compute_qty_invoiced()
+        ours = self.filtered(lambda line: line.pan_is_rental or line.pan_cost_of_id)
+        (ours | ours.pan_cost_of_id)._pan_settle_price()
+
+    def _pan_settle_price(self, force=False):
+        """The invoice is gone: one price for the whole period again, instead of what was invoiced and a line for the
+        rest. A price typed by hand stays, and with it the line for the rest.
+
+        :param force: also over a price typed by hand
+        """
+        for line in self.filtered(
+            lambda line: line.id and line.pan_is_rental and not line.order_id.locked
+        ):
+            rest = line._pan_get_longer().filtered(
+                lambda cost: cost.price_unit and not cost._pan_is_invoiced()
+            )
+            if (
+                (not line.pan_invoiced_price and not rest)
+                or line._pan_is_invoiced()
+                or (line._pan_has_manual_price() and not force)
+            ):
+                continue
+            rest.price_unit = 0.0
+            line.pan_invoiced_price = 0.0
+            line._compute_price_unit()
+
+    def _pan_charge_longer(self, before):
+        """Makes, changes or empties the line for a longer rental of this invoiced one.
+
+        :param before: what our prices made of the period before, for a price typed by hand
+        """
+        self.ensure_one()
+        order = self.order_id
+        if not self.pan_invoiced_price:
+            self.pan_invoiced_price = (
+                before if self._pan_has_manual_price() else self.technical_price_unit
+            )
+        costs = self._pan_get_longer()
+        fixed = costs.filtered(lambda line: line._pan_is_invoiced())
+        todo = costs - fixed
+        more = self.currency_id.round(
+            self._pan_get_auto_price()
+            - self.pan_invoiced_price
+            - sum(fixed.mapped("price_unit"))
+        )
+        todo[1:].price_unit = 0.0
+        if more <= 0:
+            todo[:1].price_unit = 0.0
+            if more < 0 and self._pan_is_invoiced():
+                order.message_post(
+                    body=self.env._(
+                        "%s is invoiced already. The shorter period did not change its price.",
+                        self.product_id.display_name,
+                    )
+                )
+            return
+        start, stop = order._pan_format_period()
+        name = self.with_context(lang=order._get_lang()).env._(
+            "Longer: %(product)s, %(start)s to %(stop)s",
+            product=self.product_id.with_context(
+                lang=order._get_lang(), display_default_code=False
+            ).display_name,
+            start=start,
+            stop=stop,
+        )
+        if todo:
+            todo[0].write({"price_unit": more, "name": name})
+        else:
+            vals = order._pan_prepare_cost_line(
+                self, "longer", name, more, self.product_uom_qty
+            )
+            vals.update(discount=self.discount, tax_ids=[(6, 0, self.tax_ids.ids)])
+            self.create([vals])

@@ -48,24 +48,6 @@ class SaleOrderLine(models.Model):
         store=True,
         digits="Product Unit",
     )
-    pan_rental_price_id = fields.Many2one(
-        "pan.rental.price", compute="_compute_pan_rental_price", compute_sudo=True
-    )
-    pan_rental_price_text = fields.Char(
-        string="Period", compute="_compute_pan_rental_price", compute_sudo=True
-    )
-    pan_cost_of_id = fields.Many2one(
-        "sale.order.line",
-        string="Costs Of",
-        readonly=True,
-        copy=False,
-        index="btree_not_null",
-        ondelete="cascade",
-    )
-    pan_cost_ids = fields.One2many("sale.order.line", "pan_cost_of_id")
-    pan_cost_kind = fields.Selection(
-        [("late", "Late"), ("longer", "Longer")], readonly=True, copy=False
-    )
 
     # ----------------------------------------------------------------------------------------------- compute
 
@@ -160,114 +142,6 @@ class SaleOrderLine(models.Model):
             if pieces[product] is not None
         }
 
-    # ------------------------------------------------------------------------------------------------- price
-
-    @api.depends(
-        "pan_is_rental",
-        "product_id",
-        "order_id.pan_rental_start",
-        "order_id.pan_rental_stop",
-        "order_id.pricelist_id",
-    )
-    def _compute_pan_rental_price(self):
-        for line in self:
-            order = line.order_id
-            price, count = self.env["pan.rental.price"], 0
-            if line.pan_is_rental and line.product_id:
-                price, count = line.product_id._pan_get_rental_price(
-                    order.pan_rental_start,
-                    order.pan_rental_stop,
-                    order.pricelist_id,
-                    order.company_id._pan_get_rental_tz(),
-                )
-            line.pan_rental_price_id = price
-            line.pan_rental_price_text = (
-                f"{count} × {price.period_id.name}" if price else False
-            )
-
-    @api.depends("pan_is_rental")
-    def _compute_pricelist_item_id(self):
-        super()._compute_pricelist_item_id()
-        for line in self:
-            if line.pan_is_rental:
-                line.pricelist_item_id = False
-
-    @api.depends(
-        "pan_is_rental", "order_id.pan_rental_start", "order_id.pan_rental_stop"
-    )
-    def _compute_price_unit(self):
-        # Our cost lines have the price they were made with.
-        super(
-            SaleOrderLine, self.filtered(lambda line: not line.pan_cost_of_id)
-        )._compute_price_unit()
-
-    def _get_display_price(self):
-        if not self.pan_is_rental:
-            return super()._get_display_price()
-        price = self.order_id._pan_get_total(self.product_id)
-        # The price is per piece, the line may count in dozens.
-        return self.product_id.uom_id._compute_price(price or 0.0, self.product_uom_id)
-
-    def _pan_has_manual_price(self):
-        self.ensure_one()
-        currency = self.currency_id or self.env.company.currency_id
-        return currency.compare_amounts(self.technical_price_unit, self.price_unit) != 0
-
-    def _pan_get_auto_price(self):
-        """The unit price Odoo would make of it now, taxes included or not."""
-        self.ensure_one()
-        line = self.with_company(self.company_id)
-        return line.product_id._get_tax_included_unit_price_from_price(
-            line._get_display_price(),
-            product_taxes=line.product_id.taxes_id._filter_taxes_by_company(
-                line.company_id
-            ),
-            fiscal_position=line.order_id.fiscal_position_id,
-        )
-
-    def _pan_refresh_price(self):
-        """The server's price on lines without a price typed by hand and without an invoice."""
-        self.filtered(lambda line: not line.order_id.locked)._compute_price_unit()
-
-    def _pan_charge_longer(self):
-        """Makes, changes or empties the line for a longer rental of this invoiced one."""
-        self.ensure_one()
-        order = self.order_id
-        invoiced = self.technical_price_unit
-        costs = self.pan_cost_ids.filtered(lambda line: line.pan_cost_kind == "longer")
-        fixed = costs.filtered("qty_invoiced")
-        todo = costs - fixed
-        more = self.currency_id.round(
-            self._pan_get_auto_price() - invoiced - sum(fixed.mapped("price_unit"))
-        )
-        if more <= 0:
-            todo.price_unit = 0.0
-            if more < 0:
-                order.message_post(
-                    body=self.env._(
-                        "%s is invoiced already. The shorter period did not change its price.",
-                        self.product_id.display_name,
-                    )
-                )
-            return
-        start, stop = order._pan_format_period()
-        name = self.with_context(lang=order._get_lang()).env._(
-            "Longer: %(product)s, %(start)s to %(stop)s",
-            product=self.product_id.with_context(
-                lang=order._get_lang(), display_default_code=False
-            ).display_name,
-            start=start,
-            stop=stop,
-        )
-        if todo:
-            todo[0].write({"price_unit": more, "name": name})
-        else:
-            vals = order._pan_prepare_cost_line(
-                self, "longer", name, more, self.product_uom_qty
-            )
-            vals.update(discount=self.discount, tax_ids=[(6, 0, self.tax_ids.ids)])
-            self.create([vals])
-
     # -------------------------------------------------------------------------------------------------- crud
 
     @api.model_create_multi
@@ -347,10 +221,7 @@ class SaleOrderLine(models.Model):
         result = super().write(vals)
         guessed._pan_refresh_price()
         if rentals and "product_uom_qty" in vals:
-            longer = rentals.pan_cost_ids.filtered(
-                lambda line: line.pan_cost_kind == "longer"
-            )
-            for line in longer:
+            for line in rentals._pan_get_longer():
                 line.product_uom_qty = line.pan_cost_of_id.product_uom_qty
         if FREE_FIELDS & vals.keys():
             self.filtered(

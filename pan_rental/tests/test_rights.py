@@ -43,6 +43,7 @@ class TestRights(RentalCase):
         with self.assertRaises(AccessError):
             mine.order_id = order
         with self.assertRaises(AccessError):
+            self.assertTrue(mine.line_ids)
             mine.line_ids.order_line_id = order.order_line
 
     def test_dialog_shows_no_order_of_another_company(self):
@@ -76,6 +77,7 @@ class TestRights(RentalCase):
         )
         self.env.flush_all()
         self.env.invalidate_all()
+        self.assertTrue(dialog.line_ids)
         for record in (dialog, dialog.line_ids):
             with self.assertRaises(AccessError):
                 record.with_user(second).read(["display_name"])

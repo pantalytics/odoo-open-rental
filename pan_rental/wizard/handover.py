@@ -34,6 +34,8 @@ class HandoverWizard(models.TransientModel):
     def create(self, vals_list):
         dialogs = super().create(vals_list)
         dialogs.order_id.check_access("write")
+        # Now, and not when somebody else saves something: the products are of who opened it too.
+        dialogs._recompute_recordset(["line_ids"])
         return dialogs
 
     def write(self, vals):

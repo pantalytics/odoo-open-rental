@@ -14,11 +14,6 @@ from .common import DAY, RentalCase
 
 @tagged("post_install", "-at_install")
 class TestOrder(RentalCase):
-    def invoice(self, order):
-        invoice = order._create_invoices()
-        invoice.action_post()
-        return invoice
-
     def test_new_order_has_a_period_and_a_price(self):
         with self.order_form() as form:
             form.partner_id = self.partner
@@ -143,47 +138,6 @@ class TestOrder(RentalCase):
         order.order_line.product_uom_qty = 1
         order.action_confirm()
         self.assertEqual(order.amount_untaxed, 30)
-
-    def test_longer_before_the_invoice(self):
-        order = self.make_order(confirm=True)
-        order.pan_rental_stop = self.start + 6 * DAY
-        self.assertEqual(order.amount_untaxed, 50)
-
-    def test_longer_after_the_invoice(self):
-        order = self.make_order(quantity=2, days=2, confirm=True)
-        self.invoice(order)
-        order.pan_rental_stop = self.start + 3 * DAY
-        line, longer = order.order_line
-        self.assertEqual(line.price_unit, 20)
-        self.assertEqual((longer.price_unit, longer.product_uom_qty), (10, 2))
-        self.assertIn("Drill", longer.name)
-        self.assertEqual(order.amount_untaxed, 60)
-        # Again: the same line, not a second one.
-        order.pan_rental_stop = self.start + 4 * DAY
-        self.assertEqual(order.order_line.mapped("price_unit"), [20, 20])
-        # And back: nothing extra.
-        order.pan_rental_stop = self.start + 2 * DAY
-        self.assertEqual(order.amount_untaxed, 40)
-        # Invoiced as well, then longer: only what is new.
-        order.pan_rental_stop = self.start + 3 * DAY
-        self.invoice(order)
-        order.pan_rental_stop = self.start + 4 * DAY
-        self.assertEqual(order.order_line.mapped("price_unit"), [20, 10, 10])
-        self.assertEqual(self.invoice(order).amount_untaxed, 20)
-
-    def test_shorter_after_the_invoice(self):
-        order = self.make_order(confirm=True)
-        self.invoice(order)
-        order.pan_rental_stop = self.start + DAY
-        self.assertEqual(order.amount_untaxed, 30)
-        self.assertIn("invoiced already", order.message_ids[0].body)
-
-    def test_more_pieces_after_a_longer_rental(self):
-        order = self.make_order(days=2, confirm=True)
-        self.invoice(order)
-        order.pan_rental_stop = self.start + 3 * DAY
-        order.order_line[0].product_uom_qty = 2
-        self.assertEqual(order.amount_untaxed, 60)
 
     def test_locked(self):
         order = self.make_order(confirm=True)

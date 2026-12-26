@@ -228,8 +228,13 @@ class SaleOrder(models.Model):
             for order in self
         ):
             raise UserError(self.env._("Only a quotation can become a rental."))
-        before = {}
+        before, prices = {}, {}
         if rentals and PERIOD & vals.keys():
+            prices = {
+                line: line._pan_get_auto_price()
+                for line in rentals._pan_get_rental_lines()
+                if line._pan_has_manual_price() and line._pan_is_invoiced()
+            }
             before = {
                 order: (order.pan_rental_start, order.pan_rental_stop)
                 for order in rentals
@@ -244,9 +249,11 @@ class SaleOrder(models.Model):
         moved._pan_check_moved(before)
         moved._pan_drop_hold()
         moved._pan_get_rental_lines()._pan_refresh_price()
-        moved._pan_charge_longer()
+        moved._pan_charge_longer(prices)
         if vals.get("state") == "sale":
             self.filtered("pan_is_rental")._pan_check_prices()
+        if "locked" in vals and not vals["locked"]:
+            rentals._pan_get_rental_lines()._pan_settle_price()
         if vals.get("state") == "sale" or moved or "warehouse_id" in vals:
             self._pan_take_free()
         return result
@@ -325,11 +332,15 @@ class SaleOrder(models.Model):
                     )
                 )
 
-    def _pan_charge_longer(self):
+    def _pan_charge_longer(self, before):
         """A longer rental after the invoice: what was invoiced stays, the difference is a line of its own."""
-        for order in self.filtered(lambda o: o.state == "sale"):
-            for line in order._pan_get_rental_lines().filtered("qty_invoiced"):
-                line._pan_charge_longer()
+        for line in self.filtered(lambda o: o.state == "sale")._pan_get_rental_lines():
+            if line.pan_invoiced_price or line._pan_is_invoiced():
+                line._pan_charge_longer(before.get(line, 0.0))
+
+    def _recompute_prices(self):
+        self._pan_get_rental_lines()._pan_settle_price(force=True)
+        return super()._recompute_prices()
 
     def _pan_prepare_cost_line(self, line, kind, name, price_unit, quantity):
         product = self.company_id._pan_get_cost_product()

@@ -128,6 +128,11 @@ class RentalCase(TransactionCase):
         wizard.action_apply()
         return wizard
 
+    def invoice(self, order):
+        invoice = order._create_invoices()
+        invoice.action_post()
+        return invoice
+
     def make_past(self, order, ago=DAY, days=1):
         """An order that was confirmed in time and whose period is over."""
         stop = fields.Datetime.now().replace(microsecond=0) - ago

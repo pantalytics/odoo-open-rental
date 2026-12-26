@@ -10,6 +10,7 @@ from . import guard
 from . import handover
 from . import sale_order
 from . import sale_order_line
+from . import sale_order_line_price
 from . import sale_order_free
 from . import sale_order_handover
 from . import payment_transaction

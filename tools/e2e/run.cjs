@@ -259,7 +259,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         await page.locator(".o_searchview_facet", {hasText: "Rented Product"}).locator(".o_facet_remove").click();
         await s.settle();
         await page.click(".o_searchview_dropdown_toggler");
-        await page.locator(".o_group_by_menu .o_menu_item", {hasText: "Serial Number"}).click();
+        await page.locator(".o_group_by_menu .o_menu_item", {hasText: "Serial Number"}).first().click();
         await page.keyboard.press("Escape");
         await s.settle(700);
         await shot("schedule-pieces-1440", s);

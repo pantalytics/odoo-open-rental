@@ -1,0 +1,92 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import fields, models
+from odoo.exceptions import UserError
+
+
+class RentalHandover(models.Model):
+    """Pieces that went out or came back. Written once; a mistake is undone, which stays visible."""
+
+    _name = "pan.rental.handover"
+    _description = "Pick-up or Return"
+    _order = "date desc, id desc"
+    _rec_name = "order_id"
+
+    order_line_id = fields.Many2one(
+        "sale.order.line",
+        string="Order Line",
+        required=True,
+        readonly=True,
+        index=True,
+        ondelete="cascade",
+    )
+    order_id = fields.Many2one(
+        related="order_line_id.order_id", store=True, index=True, precompute=True
+    )
+    company_id = fields.Many2one(
+        related="order_line_id.company_id", store=True, precompute=True
+    )
+    partner_id = fields.Many2one(related="order_id.partner_id", string="Customer")
+    product_id = fields.Many2one(
+        related="order_line_id.product_id", store=True, precompute=True
+    )
+    kind = fields.Selection(
+        [("pickup", "Pick-up"), ("return", "Return")], required=True, readonly=True
+    )
+    date = fields.Datetime(required=True, readonly=True)
+    quantity = fields.Float(digits="Product Unit", required=True, readonly=True)
+    product_uom_id = fields.Many2one(related="order_line_id.product_uom_id")
+    user_id = fields.Many2one(
+        "res.users",
+        string="By",
+        readonly=True,
+        default=lambda self: self.env.user,
+    )
+    undone = fields.Boolean(readonly=True)
+    undone_by_id = fields.Many2one("res.users", string="Undone By", readonly=True)
+    undone_date = fields.Datetime(readonly=True)
+    late_line_id = fields.Many2one(
+        "sale.order.line", string="Late Costs", readonly=True, ondelete="set null"
+    )
+
+    _check_quantity = models.Constraint(
+        "CHECK(quantity > 0)", "A pick-up or return is of at least one piece."
+    )
+
+    def action_undo(self):
+        """As if it did not happen. Asked for by a button on the line."""
+        for handover in self:
+            handover.order_id.check_access("write")
+            handover.order_id._pan_lock_handover()
+            if handover.undone:
+                raise UserError(self.env._("This was undone already."))
+            line = handover.order_line_id
+            if (
+                handover.kind == "pickup"
+                and line.product_uom_id.compare(line.pan_qty_out, handover.quantity) < 0
+            ):
+                raise UserError(
+                    self.env._(
+                        "%s came back already: undo the return first.",
+                        line.product_id.display_name,
+                    )
+                )
+            handover._pan_undo()
+            handover.order_id._pan_log_handover(handover, undone=True)
+            # What was free again may be promised to somebody else by now.
+            handover.order_id._pan_take_free()
+        return True
+
+    def _pan_undo(self):
+        self.ensure_one()
+        late = self.late_line_id
+        if late:
+            # Invoiced already: Odoo then asks for a credit note.
+            late.product_uom_qty = max(late.product_uom_qty - self.quantity, 0.0)
+        self.sudo().write(
+            {
+                "undone": True,
+                "undone_by_id": self.env.uid,
+                "undone_date": fields.Datetime.now(),
+            }
+        )

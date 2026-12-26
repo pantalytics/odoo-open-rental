@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="product_template_form" model="ir.ui.view">
+        <field name="name">product.template.form.pan.rental</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='options']/span[@name='sale_option']" position="after">
+                <span class="d-inline-flex" invisible="type == 'combo'">
+                    <field name="pan_rent_ok" />
+                    <label for="pan_rent_ok" />
+                </span>
+            </xpath>
+            <xpath expr="//page[@name='general_information']" position="after">
+                <page name="pan_rental" string="Rental" invisible="not pan_rent_ok">
+                    <field name="pan_rental_price_ids" nolabel="1" context="{'default_product_tmpl_id': id}">
+                        <list editable="bottom">
+                            <field name="product_tmpl_id" column_invisible="1" />
+                            <field name="period_id" />
+                            <field name="price" />
+                            <field name="currency_id" column_invisible="1" />
+                            <field name="product_ids" widget="many2many_tags" placeholder="All" options="{'no_create': True}" column_invisible="parent.product_variant_count &lt; 2" groups="product.group_product_variant" />
+                            <field name="pricelist_id" placeholder="All" options="{'no_create': True}" groups="product.group_product_pricelist" />
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Availability" name="pan_free">
+                            <field name="pan_rental_pieces" readonly="product_variant_count != 1 and id" placeholder="Not counted" />
+                            <label for="pan_preparation_hours" />
+                            <div><field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours</div>
+                        </group>
+                        <group string="Late Return" name="pan_late">
+                            <label for="pan_late_price_day" string="Per Day" />
+                            <field name="pan_late_price_day" nolabel="1" />
+                            <label for="pan_late_price_hour" string="Per Hour" />
+                            <field name="pan_late_price_hour" nolabel="1" />
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="product_variant_easy_form" model="ir.ui.view">
+        <field name="name">product.product.easy.form.pan.rental</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_variant_easy_edit_view" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='pricing']" position="after">
+                <group name="pan_rental" string="Rental" invisible="not pan_rent_ok">
+                    <field name="pan_rent_ok" invisible="1" />
+                    <field name="pan_rental_pieces" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="product_template_search" model="ir.ui.view">
+        <field name="name">product.template.search.pan.rental</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view" />
+        <field name="arch" type="xml">
+            <filter name="filter_to_sell" position="after">
+                <filter name="pan_rental" string="Rental" domain="[('pan_rent_ok', '=', True)]" />
+            </filter>
+        </field>
+    </record>
+    <record id="product_template_kanban" model="ir.ui.view">
+        <field name="model">product.template</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban sample="1">
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <main class="pe-2">
+                            <field name="name" class="fw-bold fs-5" />
+                            <field name="default_code" />
+                            <field name="pan_rental_price_text" />
+                            <span t-if="record.pan_rental_pieces.raw_value"><field name="pan_rental_pieces" /> pieces</span>
+                        </main>
+                        <aside>
+                            <field name="image_128" widget="image" options="{'img_class': 'object-fit-contain w-100'}" alt="Product" />
+                        </aside>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="product_template_list" model="ir.ui.view">
+        <field name="model">product.template</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list sample="1">
+                <field name="is_favorite" widget="boolean_favorite" nolabel="1" />
+                <field name="name" />
+                <field name="default_code" optional="show" />
+                <field name="pan_rental_price_text" />
+                <field name="pan_rental_pieces" />
+                <field name="pan_preparation_hours" widget="float_time" optional="hide" />
+                <field name="categ_id" optional="hide" />
+            </list>
+        </field>
+    </record>
+    <record id="product_action" model="ir.actions.act_window">
+        <field name="name">Products</field>
+        <field name="path">rental-products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('pan_rent_ok', '=', True)]</field>
+        <field name="context">{'default_pan_rent_ok': True, 'default_sale_ok': False, 'default_purchase_ok': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add what you rent out</p>
+        </field>
+    </record>
+    <record id="product_action_kanban" model="ir.actions.act_window.view">
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="product_template_kanban" />
+        <field name="act_window_id" ref="product_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="product_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="product_template_list" />
+        <field name="act_window_id" ref="product_action" />
+        <field name="sequence">2</field>
+    </record>
+    <record id="product_action_form" model="ir.actions.act_window.view">
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="product.product_template_only_form_view" />
+        <field name="act_window_id" ref="product_action" />
+        <field name="sequence">3</field>
+    </record>
+</odoo>

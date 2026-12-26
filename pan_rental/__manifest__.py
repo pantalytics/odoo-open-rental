@@ -1,0 +1,32 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+{
+    "name": "Open Rental",
+    "summary": "Rent out goods: prices per period, what is free, pick-up and return, late costs, reports",
+    "version": "19.0.1.0.0",
+    "category": "Sales/Sales",
+    "author": "Pantalytics B.V.",
+    "website": "https://github.com/pantalytics/odoo-open-rental",
+    "license": "LGPL-3",
+    "depends": ["sale_management"],
+    "data": [
+        "security/ir.model.access.csv",
+        "security/pan_rental_security.xml",
+        "data/pan_rental_period.xml",
+        "wizard/handover_views.xml",
+        "report/rental_document.xml",
+        "report/rental_report_views.xml",
+        "views/period_views.xml",
+        "views/product_views.xml",
+        "views/handover_views.xml",
+        "views/sale_order_views.xml",
+        "views/sale_order_line_views.xml",
+        "views/portal_templates.xml",
+        "views/res_config_settings_views.xml",
+        "views/menus.xml",
+    ],
+    "application": True,
+    "installable": True,
+    "post_init_hook": "post_init_hook",
+    "uninstall_hook": "uninstall_hook",
+}

@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="sale_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[1]" position="before">
+                <button name="action_pan_pickup" type="object" string="Pick Up" class="btn-primary" invisible="not pan_can_pickup" data-hotkey="shift+p" />
+                <button name="action_pan_return" type="object" string="Return" class="btn-primary" invisible="not pan_can_return or pan_can_pickup" data-hotkey="shift+r" />
+                <button name="action_pan_return" type="object" string="Return" invisible="not pan_can_return or not pan_can_pickup" data-hotkey="shift+r" />
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="invisible">pan_is_rental</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="after">
+                <field name="pan_rental_status" widget="statusbar" statusbar_visible="draft,sent,pickup,return,returned" invisible="not pan_is_rental" />
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="pan_is_rental" invisible="1" force_save="1" />
+                <field name="pan_can_pickup" invisible="1" />
+                <field name="pan_can_return" invisible="1" />
+                <div class="alert alert-warning" role="alert" invisible="not pan_rental_warning">
+                    <field name="pan_rental_warning" />
+                </div>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_pan_handovers" type="object" class="oe_stat_button" icon="fa-exchange" invisible="not pan_handover_count">
+                    <field name="pan_handover_count" widget="statinfo" string="Pick-ups" />
+                </button>
+            </div>
+            <div name="button_box" position="after">
+                <widget name="web_ribbon" title="Late" bg_color="text-bg-danger" invisible="not pan_is_late" />
+                <field name="pan_is_late" invisible="1" />
+            </div>
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <label for="pan_rental_start" string="Rental Period" invisible="not pan_is_rental" />
+                <div class="o_row" invisible="not pan_is_rental">
+                    <field name="pan_rental_start" widget="daterange" options="{'end_date_field': 'pan_rental_stop', 'always_range': True}" required="pan_is_rental" readonly="state == 'cancel' or locked" />
+                    <field name="pan_rental_stop" invisible="1" required="pan_is_rental" />
+                    <field name="pan_rental_duration" class="text-muted" />
+                </div>
+            </xpath>
+            <!-- The button of Odoo is for who works with pricelists; a rental needs it for a price typed by hand. -->
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <button name="action_update_prices" type="object" string="Update Prices" class="btn-link px-0" icon="fa-refresh" colspan="2"
+                    confirm="This replaces the prices typed by hand." groups="!product.group_product_pricelist"
+                    invisible="not pan_is_rental or not show_update_pricelist or state in ['sale', 'cancel']" />
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="attributes">
+                <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="attributes">
+                <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
+                <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
+                <field name="pan_is_rental" column_invisible="not parent.pan_is_rental" invisible="display_type or not product_id" readonly="state not in ('draft', 'sent')" optional="hide" />
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_delivered']" position="after">
+                <field name="pan_qty_returned" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="show" />
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="before">
+                <field name="pan_rental_price_text" column_invisible="not parent.pan_is_rental" optional="show" />
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='price_unit']" position="before">
+                <field name="pan_rental_price_text" invisible="not pan_rental_price_text" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_list" model="ir.ui.view">
+        <field name="name">sale.order.list.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="pan_is_late or pan_is_short" decoration-muted="state == 'cancel'">
+                <field name="name" readonly="1" decoration-bf="1" />
+                <field name="partner_id" readonly="1" />
+                <field name="pan_rental_start" />
+                <field name="pan_rental_stop" />
+                <field name="user_id" widget="many2one_avatar_user" optional="show" />
+                <field name="company_id" groups="base.group_multi_company" optional="show" />
+                <field name="amount_untaxed" sum="Total" widget="monetary" optional="hide" />
+                <field name="amount_total" sum="Total" widget="monetary" optional="show" />
+                <field name="invoice_status" widget="badge" decoration-success="invoice_status == 'invoiced'" decoration-info="invoice_status == 'to invoice'" optional="hide" />
+                <field name="pan_rental_status" widget="badge" decoration-success="pan_rental_status == 'returned'" decoration-info="pan_rental_status == 'pickup'" decoration-warning="pan_rental_status == 'return'" />
+                <field name="pan_is_late" optional="show" />
+                <field name="pan_is_short" optional="hide" />
+                <field name="state" column_invisible="1" />
+                <field name="currency_id" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_order_kanban" model="ir.ui.view">
+        <field name="name">sale.order.kanban.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" sample="1" quick_create="0">
+                <field name="currency_id" />
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex mb-1">
+                            <field name="partner_id" class="fw-bolder fs-5 me-2" />
+                            <field name="amount_total" widget="monetary" class="fw-bolder ms-auto" />
+                        </div>
+                        <div><field name="pan_rental_start" /> <i class="fa fa-long-arrow-right mx-1" title="to" /> <field name="pan_rental_stop" /></div>
+                        <footer>
+                            <field name="name" class="text-muted" />
+                            <span t-if="record.pan_is_late.raw_value" class="badge text-bg-danger ms-auto me-1">Late</span>
+                            <field name="pan_is_late" invisible="1" />
+                            <field name="pan_rental_status" widget="label_selection" t-attf-class="{{record.pan_is_late.raw_value ? '' : 'ms-auto'}}" options="{'classes': {'draft': 'default', 'pickup': 'info', 'return': 'warning', 'returned': 'success'}}" />
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sale_order_search" model="ir.ui.view">
+        <field name="name">sale.order.search.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Order" filter_domain="['|', '|', ('name', 'ilike', self), ('client_order_ref', 'ilike', self), ('partner_id', 'child_of', self)]" />
+                <field name="partner_id" operator="child_of" />
+                <field name="order_line" string="Product" filter_domain="[('order_line.product_id', 'ilike', self)]" />
+                <field name="user_id" />
+                <filter name="my" string="My Orders" domain="[('user_id', '=', uid)]" />
+                <separator />
+                <filter name="quotations" string="Quotations" domain="[('state', 'in', ('draft', 'sent'))]" />
+                <filter name="to_pickup" string="To Pick Up" domain="[('pan_can_pickup', '=', True)]" />
+                <filter name="to_return" string="To Return" domain="[('pan_can_return', '=', True)]" />
+                <filter name="not_done" string="Open" domain="[('pan_rental_status', 'not in', ('returned', 'cancel'))]" />
+                <separator />
+                <filter name="late" string="Late" domain="[('pan_is_late', '=', True)]" />
+                <filter name="short" string="Short" domain="[('pan_is_short', '=', True)]" />
+                <filter name="to_invoice" string="To Invoice" domain="[('invoice_status', '=', 'to invoice')]" />
+                <separator />
+                <filter name="pickup_today" string="Pick-up Until Today" domain="[('pan_rental_start', '&lt;', 'today +1d')]" />
+                <filter name="return_today" string="Return Until Today" domain="[('pan_rental_stop', '&lt;', 'today +1d')]" />
+                <separator />
+                <filter name="start" string="Pick-up Date" date="pan_rental_start" />
+                <filter name="stop" string="Return Date" date="pan_rental_stop" />
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'pan_rental_status'}" />
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}" />
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}" />
+                    <filter name="group_start" string="Pick-up Date" context="{'group_by': 'pan_rental_start:day'}" />
+                    <filter name="group_stop" string="Return Date" context="{'group_by': 'pan_rental_stop:day'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="sale_order_calendar" model="ir.ui.view">
+        <field name="name">sale.order.calendar.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <calendar date_start="pan_rental_start" date_stop="pan_rental_stop" color="pan_rental_status" mode="month" event_open_popup="True" quick_create="0" create="0">
+                <field name="partner_id" />
+                <field name="pan_rental_status" filters="1" />
+            </calendar>
+        </field>
+    </record>
+
+    <record id="order_action" model="ir.actions.act_window">
+        <field name="name">Rental Orders</field>
+        <field name="path">rental</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,calendar,activity</field>
+        <field name="search_view_id" ref="sale_order_search" />
+        <field name="domain">[('pan_is_rental', '=', True)]</field>
+        <field name="context">{'default_pan_is_rental': True, 'search_default_not_done': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Make the first rental</p>
+        </field>
+    </record>
+    <record id="pickup_action" model="ir.actions.act_window">
+        <field name="name">To Pick Up</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="search_view_id" ref="sale_order_search" />
+        <field name="domain">[('pan_can_pickup', '=', True)]</field>
+        <field name="context">{'default_pan_is_rental': True, 'search_default_pickup_today': 1, 'create': False}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_neutral_face">Nothing to pick up today</p></field>
+    </record>
+    <record id="return_action" model="ir.actions.act_window">
+        <field name="name">To Return</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="search_view_id" ref="sale_order_search" />
+        <field name="domain">[('pan_can_return', '=', True)]</field>
+        <field name="context">{'default_pan_is_rental': True, 'search_default_return_today': 1, 'create': False}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_neutral_face">Nothing comes back today</p></field>
+    </record>
+    <record id="order_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="sale_order_list" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="order_action_kanban" model="ir.actions.act_window.view">
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="sale_order_kanban" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">2</field>
+    </record>
+    <record id="order_action_form" model="ir.actions.act_window.view">
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="sale.view_order_form" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">3</field>
+    </record>
+    <record id="order_action_calendar" model="ir.actions.act_window.view">
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="sale_order_calendar" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">4</field>
+    </record>
+    <record id="pickup_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="sale_order_list" />
+        <field name="act_window_id" ref="pickup_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="pickup_action_kanban" model="ir.actions.act_window.view">
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="sale_order_kanban" />
+        <field name="act_window_id" ref="pickup_action" />
+        <field name="sequence">2</field>
+    </record>
+    <record id="pickup_action_form" model="ir.actions.act_window.view">
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="sale.view_order_form" />
+        <field name="act_window_id" ref="pickup_action" />
+        <field name="sequence">3</field>
+    </record>
+    <record id="pickup_action_calendar" model="ir.actions.act_window.view">
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="sale_order_calendar" />
+        <field name="act_window_id" ref="pickup_action" />
+        <field name="sequence">4</field>
+    </record>
+    <record id="return_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="sale_order_list" />
+        <field name="act_window_id" ref="return_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="return_action_kanban" model="ir.actions.act_window.view">
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="sale_order_kanban" />
+        <field name="act_window_id" ref="return_action" />
+        <field name="sequence">2</field>
+    </record>
+    <record id="return_action_form" model="ir.actions.act_window.view">
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="sale.view_order_form" />
+        <field name="act_window_id" ref="return_action" />
+        <field name="sequence">3</field>
+    </record>
+    <record id="return_action_calendar" model="ir.actions.act_window.view">
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="sale_order_calendar" />
+        <field name="act_window_id" ref="return_action" />
+        <field name="sequence">4</field>
+    </record>
+</odoo>

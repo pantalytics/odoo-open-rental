@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="rental_report_pivot" model="ir.ui.view">
+        <field name="model">pan.rental.report</field>
+        <field name="arch" type="xml">
+            <pivot sample="1">
+                <field name="date" type="col" interval="month" />
+                <field name="product_id" type="row" />
+                <field name="quantity" type="measure" />
+                <field name="price" type="measure" />
+            </pivot>
+        </field>
+    </record>
+    <record id="rental_report_graph" model="ir.ui.view">
+        <field name="model">pan.rental.report</field>
+        <field name="arch" type="xml">
+            <graph type="bar" sample="1">
+                <field name="date" interval="month" />
+                <field name="price" type="measure" />
+            </graph>
+        </field>
+    </record>
+    <record id="rental_report_list" model="ir.ui.view">
+        <field name="model">pan.rental.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date" />
+                <field name="order_id" />
+                <field name="partner_id" />
+                <field name="product_id" />
+                <field name="kind" />
+                <field name="quantity" sum="Total" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="price" sum="Total" />
+            </list>
+        </field>
+    </record>
+    <record id="rental_report_search" model="ir.ui.view">
+        <field name="model">pan.rental.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id" />
+                <field name="categ_id" operator="child_of" />
+                <field name="partner_id" operator="child_of" />
+                <filter name="orders" string="Orders" domain="[('state', '=', 'sale')]" />
+                <filter name="quotations" string="Quotations" domain="[('state', 'in', ('draft', 'sent'))]" />
+                <separator />
+                <filter name="date" string="Day" date="date" />
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}" />
+                    <filter name="group_category" string="Product Category" context="{'group_by': 'categ_id'}" />
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}" />
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}" />
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}" />
+                    <filter name="group_date" string="Month" context="{'group_by': 'date:month'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="rental_report_action" model="ir.actions.act_window">
+        <field name="name">Rental Analysis</field>
+        <field name="res_model">pan.rental.report</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="context">{'search_default_orders': 1}</field>
+    </record>
+</odoo>

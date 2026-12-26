@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="handover_list" model="ir.ui.view">
+        <field name="model">pan.rental.handover</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-muted="undone">
+                <field name="date" />
+                <field name="kind" widget="badge" decoration-info="kind == 'pickup'" decoration-success="kind == 'return'" />
+                <field name="order_id" optional="hide" />
+                <field name="partner_id" optional="hide" />
+                <field name="product_id" />
+                <field name="quantity" />
+                <field name="product_uom_id" groups="uom.group_uom" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="undone" optional="show" />
+                <button name="action_undo" type="object" string="Undo" icon="fa-undo" invisible="undone" confirm="Undo this as if it did not happen?" />
+            </list>
+        </field>
+    </record>
+    <record id="handover_search" model="ir.ui.view">
+        <field name="model">pan.rental.handover</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id" />
+                <field name="product_id" />
+                <filter name="pickups" string="Pick-ups" domain="[('kind', '=', 'pickup')]" />
+                <filter name="returns" string="Returns" domain="[('kind', '=', 'return')]" />
+                <separator />
+                <filter name="date" date="date" />
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}" />
+                    <filter name="group_date" string="Date" context="{'group_by': 'date:day'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="handover_action" model="ir.actions.act_window">
+        <field name="name">Pick-ups and Returns</field>
+        <field name="res_model">pan.rental.handover</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('undone', '=', False)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,240 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from collections import defaultdict
+from datetime import timedelta
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+from odoo.fields import Domain
+from odoo.tools import formatLang
+
+HOLD = timedelta(minutes=30)
+HOLD_PENDING = timedelta(days=7)
+
+
+class SaleOrder(models.Model):
+    """What is free, and that nobody gets what is not."""
+
+    _inherit = "sale.order"
+
+    pan_rental_warning = fields.Text(compute="_compute_pan_free")
+    pan_is_short = fields.Boolean(
+        string="Short",
+        compute="_compute_pan_free",
+        search="_search_pan_is_short",
+        help="Promised, but not enough pieces are free any more.",
+    )
+
+    def _pan_get_warehouse(self):
+        """Where the pieces are counted; nothing without Inventory."""
+        return False
+
+    def _pan_get_needs(self):
+        """What this order has or still gets, per product in its own unit."""
+        self.ensure_one()
+        needs = defaultdict(float)
+        for line in self._pan_get_rental_lines():
+            if line.product_id:
+                needs[line.product_id] += line._pan_in_product_unit(
+                    line.product_uom_qty - line.pan_qty_returned
+                )
+        return {product: need for product, need in needs.items() if need > 0}
+
+    def _pan_get_free(self):
+        """How many are free for each order in its period: ``{order: {product: quantity or None}}``. The order
+        itself does not count. One search for all orders of a company."""
+        result = {order: {} for order in self}
+        todo = self.filtered(
+            lambda order: (
+                order.pan_is_rental
+                and order.pan_rental_start
+                and order.pan_rental_stop
+                and order.pan_rental_stop > order.pan_rental_start
+            )
+        )
+        groups = todo.grouped(
+            lambda order: (
+                order.company_id or self.env.company,
+                order._pan_get_warehouse(),
+            )
+        )
+        for (company, warehouse), orders in groups.items():
+            products = orders._pan_get_rental_lines().product_id._origin
+            pieces = products._pan_get_pieces(company, warehouse)
+            counted = products.filtered(lambda product: pieces[product] is not None)
+            away = {}
+            if counted:
+                preparation = max(counted.sudo().mapped("pan_preparation_hours"))
+                away = counted._pan_get_away(
+                    min(orders.mapped("pan_rental_start"))
+                    - timedelta(hours=preparation),
+                    max(orders.mapped("pan_rental_stop")),
+                    company,
+                    warehouse,
+                )
+            for order in orders:
+                for product in order._pan_get_rental_lines().product_id._origin:
+                    result[order][product] = product._pan_count_free(
+                        pieces[product],
+                        away.get(product, ()),
+                        order.pan_rental_start,
+                        order.pan_rental_stop,
+                        order,
+                    )
+        return result
+
+    def _pan_get_shortages(self):
+        """``{order: [(product, needed, free)]}`` for products that do not fit."""
+        free = self._pan_get_free()
+        result = {}
+        for order in self:
+            result[order] = [
+                (product, need, max(free[order].get(product._origin), 0.0))
+                for product, need in order._pan_get_needs().items()
+                if free[order].get(product._origin) is not None
+                and product.uom_id.compare(need, free[order][product._origin]) > 0
+            ]
+        return result
+
+    def _pan_format_shortage(self, product, need, free):
+        digits = {"dp": "Product Unit"}
+
+        def number(value):
+            return (
+                str(int(value))
+                if value == int(value)
+                else formatLang(self.env, value, **digits)
+            )
+
+        return self.env._(
+            "%(product)s: %(need)s asked, %(free)s free in this period.",
+            product=product.with_context(display_default_code=False).display_name,
+            need=number(need),
+            free=number(free),
+        )
+
+    def _pan_take_free(self):
+        """Refuses when a confirmed order takes more than is free. Nobody else can take of the same products until
+        this transaction is done."""
+        orders = self.filtered(
+            lambda order: order.pan_is_rental and order.state == "sale"
+        )
+        orders._pan_take()
+
+    def _pan_take(self):
+        products = self._pan_get_rental_lines().product_id
+        if not products:
+            return
+        self.env["pan.rental.guard"].sudo()._take(products)
+        problems = [
+            self._pan_format_shortage(*shortage)
+            for shortages in self._pan_get_shortages().values()
+            for shortage in shortages
+        ]
+        if problems:
+            raise UserError("\n".join([self.env._("Not enough free."), *problems]))
+
+    # ----------------------------------------------------------------------------------------------- on screen
+
+    @api.depends(
+        "state",
+        "pan_is_rental",
+        "pan_rental_start",
+        "pan_rental_stop",
+        "company_id",
+        "order_line.product_id",
+        "order_line.product_uom_id",
+        "order_line.product_uom_qty",
+        "order_line.pan_is_rental",
+        "order_line.pan_qty_returned",
+        "order_line.price_unit",
+    )
+    def _compute_pan_free(self):
+        open_orders = self.filtered(
+            lambda order: (
+                order.pan_is_rental
+                and order.state in ("draft", "sent", "sale")
+                and (order.state != "sale" or order._pan_is_waiting())
+            )
+        )
+        shortages = open_orders._pan_get_shortages()
+        for order in self:
+            short = shortages.get(order, [])
+            texts = [order._pan_format_shortage(*shortage) for shortage in short]
+            if order in open_orders and order.state != "sale":
+                for product in (
+                    order._pan_get_rental_lines()
+                    .filtered(
+                        lambda line: (
+                            line.product_id
+                            and not line.price_unit
+                            and not line.pan_rental_price_id
+                        )
+                    )
+                    .product_id
+                ):
+                    texts.append(
+                        self.env._("%s has no rental price.", product.display_name)
+                    )
+            order.pan_rental_warning = "\n".join(texts)
+            order.pan_is_short = bool(short) and order.state == "sale"
+
+    def _pan_is_waiting(self):
+        return any(line._pan_get_waiting() > 0 for line in self._pan_get_rental_lines())
+
+    @api.model
+    def _search_pan_is_short(self, operator, value):
+        if operator != "in":
+            return NotImplemented
+        orders = self.search(
+            [
+                ("pan_can_pickup", "=", True),
+                ("pan_rental_stop", ">", fields.Datetime.now()),
+            ]
+        )
+        return Domain("id", "in", orders.filtered("pan_is_short").ids)
+
+    # ------------------------------------------------------------------------------------------- paying online
+
+    def _pan_hold(self, until=None):
+        """Keeps the goods for a customer who is paying. Refused when they are not free any more."""
+        for order in self.sudo().filtered(
+            lambda o: o.pan_is_rental and o.state in ("draft", "sent")
+        ):
+            now = fields.Datetime.now()
+            order._pan_take()
+            order.pan_hold_until = max(order.pan_hold_until or now, until or now + HOLD)
+
+    def _pan_drop_hold(self):
+        """What is held was checked for the goods and the period of then. Something else is checked again."""
+        self.filtered(
+            lambda order: order.pan_hold_until and order.state in ("draft", "sent")
+        ).pan_hold_until = False
+
+    def _pan_hold_pending(self):
+        """A transfer that is under way: the goods wait for it, not longer than makes sense."""
+        now = fields.Datetime.now()
+        for order in self.filtered("pan_is_rental"):
+            until = max(min(now + HOLD_PENDING, order.pan_rental_start), now + HOLD)
+            if order.state in ("draft", "sent"):
+                order.pan_hold_until = until
+
+    def _pan_confirm_paid(self):
+        """Whether this order can be confirmed; otherwise the salesperson gets a to-do and the customer no error."""
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                self._pan_check_confirm()
+        except UserError as error:
+            self.activity_schedule(
+                "mail.mail_activity_data_todo",
+                summary=self.env._("Paid, but not free any more"),
+                note=str(error),
+                user_id=self.user_id.id or self.team_id.user_id.id or self.env.uid,
+            )
+            return False
+        return True
+
+    def _pan_check_confirm(self):
+        self._pan_take()
+        self._pan_check_prices()

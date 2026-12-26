@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="period_hour" model="pan.rental.period">
+        <field name="name">Hour</field>
+        <field name="unit">hour</field>
+    </record>
+    <record id="period_half_day" model="pan.rental.period">
+        <field name="name">4 Hours</field>
+        <field name="duration">4</field>
+        <field name="unit">hour</field>
+    </record>
+    <record id="period_day" model="pan.rental.period">
+        <field name="name">Day</field>
+        <field name="unit">day</field>
+    </record>
+    <record id="period_night" model="pan.rental.period">
+        <field name="name">Night</field>
+        <field name="unit">day</field>
+        <field name="overnight" eval="True" />
+    </record>
+    <record id="period_week" model="pan.rental.period">
+        <field name="name">Week</field>
+        <field name="unit">week</field>
+    </record>
+    <record id="period_month" model="pan.rental.period">
+        <field name="name">Month</field>
+        <field name="unit">month</field>
+    </record>
+</odoo>

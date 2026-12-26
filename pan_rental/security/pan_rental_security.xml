@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="handover_company_rule" model="ir.rule">
+        <field name="name">Pick-ups and Returns: company</field>
+        <field name="model_id" ref="model_pan_rental_handover" />
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="handover_own_rule" model="ir.rule">
+        <field name="name">Pick-ups and Returns: own orders</field>
+        <field name="model_id" ref="model_pan_rental_handover" />
+        <field name="domain_force">['|', ('order_id.user_id', '=', user.id), ('order_id.user_id', '=', False)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]" />
+    </record>
+    <record id="handover_all_rule" model="ir.rule">
+        <field name="name">Pick-ups and Returns: all orders</field>
+        <field name="model_id" ref="model_pan_rental_handover" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]" />
+    </record>
+    <record id="price_company_rule" model="ir.rule">
+        <field name="name">Rental Price: company</field>
+        <field name="model_id" ref="model_pan_rental_price" />
+        <field name="domain_force">[('product_tmpl_id.company_id', 'in', company_ids + [False])]</field>
+    </record>
+    <record id="report_company_rule" model="ir.rule">
+        <field name="name">Rental Analysis: company</field>
+        <field name="model_id" ref="model_pan_rental_report" />
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="report_own_rule" model="ir.rule">
+        <field name="name">Rental Analysis: own orders</field>
+        <field name="model_id" ref="model_pan_rental_report" />
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', '=', False)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]" />
+    </record>
+    <record id="report_all_rule" model="ir.rule">
+        <field name="name">Rental Analysis: all orders</field>
+        <field name="model_id" ref="model_pan_rental_report" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]" />
+    </record>
+</odoo>

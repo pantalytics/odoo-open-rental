@@ -20,6 +20,11 @@ class ProductProduct(models.Model):
         digits="Product Unit",
         help="How many there are, also those that are away. 0: not counted.",
     )
+    pan_none_left = fields.Boolean(
+        string="None Left",
+        company_dependent=True,
+        help="The last one did not come back. Off: not counted again.",
+    )
 
     # ------------------------------------------------------------------------------------------------- price
 
@@ -77,10 +82,27 @@ class ProductProduct(models.Model):
 
     def _pan_get_pieces(self, company, warehouse=False):
         """How many pieces there are, also those that are away, per product. None: not counted."""
-        return {
-            product: product.with_company(company).sudo().pan_rental_pieces or None
-            for product in self
-        }
+        result = {}
+        for product in self:
+            own = product.with_company(company).sudo()
+            result[product] = own.pan_rental_pieces or (
+                0.0 if own.pan_none_left else None
+            )
+        return result
+
+    def write(self, vals):
+        if vals.get("pan_rental_pieces") and "pan_none_left" not in vals:
+            # New ones: from now on 0 means not counted again.
+            vals = {**vals, "pan_none_left": False}
+        return super().write(vals)
+
+    def _pan_take_off(self, quantity, company):
+        """Pieces that are gone for good; below zero: that are there after all."""
+        self.ensure_one()
+        own = self.with_company(company).sudo()
+        if own.pan_rental_pieces or own.pan_none_left:
+            pieces = own.uom_id.round(max(own.pan_rental_pieces - quantity, 0.0))
+            own.write({"pan_rental_pieces": pieces, "pan_none_left": not pieces})
 
     @api.model
     def _pan_get_away_domain(self, company, warehouse=False):

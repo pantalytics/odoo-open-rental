@@ -40,7 +40,8 @@ class ProductProduct(models.Model):
                            line.pan_rental_start - COALESCE(template.pan_preparation_hours, 0) * interval '1 hour'
                                AS start,
                            line.pan_rental_stop AS stop,
-                           (line.product_uom_qty - COALESCE(line.pan_qty_out, 0) - COALESCE(line.pan_qty_returned, 0))
+                           (line.product_uom_qty - COALESCE(line.pan_qty_out, 0) - COALESCE(line.pan_qty_returned, 0)
+                               - COALESCE(line.pan_qty_lost, 0))
                                * line_unit.factor / unit.factor AS waiting,
                            COALESCE(line.pan_qty_out, 0) * line_unit.factor / unit.factor AS away
                       FROM sale_order_line line

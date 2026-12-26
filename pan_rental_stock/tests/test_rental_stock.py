@@ -3,7 +3,7 @@
 from odoo import fields
 from odoo.addons.pan_rental.tests.common import DAY
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from .common import RentalStockCase
 
@@ -266,3 +266,46 @@ class TestRentalStock(RentalStockCase):
         self.hand_over(order.with_env(self.env), "pickup")
         self.hand_over(order.with_env(self.env), "return")
         self.assertEqual(order.pan_rental_status, "returned")
+
+    def test_not_coming_back(self):
+        order = self.make_order(self.table, 4, confirm=True)
+        self.hand_over(order, "pickup")
+        wizard = Form(
+            self.env["pan.rental.handover.wizard"].with_context(
+                **order.action_pan_return()["context"]
+            )
+        )
+        with wizard.line_ids.edit(0) as row:
+            row.lost = 1
+            self.assertEqual(row.quantity, 3)
+        wizard.save().action_apply()
+        self.assertEqual(order.pan_rental_status, "returned")
+        self.assertEqual(self.on_shelf(self.table), 9)
+        self.assertEqual(self.table.pan_rental_stock_pieces, 9)
+        self.last(order, "lost").action_undo()
+        self.assertEqual(self.table.pan_rental_stock_pieces, 10)
+        self.hand_over(order, "return")
+        self.assertEqual(self.on_shelf(self.table), 10)
+
+    def test_serial_number_that_does_not_come_back(self):
+        order = self.make_order(self.saw, confirm=True)
+        lot = order.order_line.pan_lot_ids
+        self.hand_over(order, "pickup")
+        wizard = Form(
+            self.env["pan.rental.handover.wizard"].with_context(
+                **order.action_pan_return()["context"]
+            )
+        )
+        with wizard.line_ids.edit(0) as row:
+            row.lost = 1
+        wizard.save().action_apply()
+        self.assertEqual(self.last(order, "lost").lot_id, lot)
+        self.assertEqual(self.saw.pan_rental_stock_pieces, 1)
+        self.assertFalse(order.pan_can_return)
+        moves = self.env["stock.move.line"].search([("lot_id", "=", lot.id)])
+        self.assertEqual(moves[-1:].state, "done")
+        self.assertGreaterEqual(len(moves), 2)
+        second = self.make_order(self.saw, confirm=True)
+        self.assertNotIn(lot, second.order_line.pan_lot_ids)
+        with self.assertRaises(UserError):
+            self.make_order(self.saw, confirm=True)

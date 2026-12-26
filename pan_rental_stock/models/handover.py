@@ -34,27 +34,36 @@ class RentalHandover(models.Model):
             self.quantity,
         )
 
-    def _pan_move_back(self):
-        """To the shelf it came from."""
-        self.ensure_one()
+    def _pan_get_own_moves(self):
+        """What moved for the same piece of the same order line."""
         own = self.order_line_id.pan_handover_ids.filtered(
             lambda handover: handover.lot_id == self.lot_id and handover != self
         )
+        return own.move_ids.move_line_ids.filtered(lambda line: line.state == "done")
+
+    def _pan_count_there(self):
+        """How many of them Inventory has at the customer."""
         place = self.company_id._pan_get_rental_location()
-        lines = own.move_ids.move_line_ids.filtered(lambda line: line.state == "done")
-        there = sum(
-            lines.filtered(lambda line: line.location_dest_id == place).mapped(
-                "quantity_product_uom"
-            )
-        ) - sum(
-            lines.filtered(lambda line: line.location_id == place).mapped(
-                "quantity_product_uom"
-            )
+        lines = self._pan_get_own_moves()
+        to_place = lines.filtered(lambda line: line.location_dest_id == place)
+        from_place = lines.filtered(lambda line: line.location_id == place)
+        return sum(to_place.mapped("quantity_product_uom")) - sum(
+            from_place.mapped("quantity_product_uom")
         )
+
+    def _pan_move_back(self):
+        """To the shelf it came from."""
+        self.ensure_one()
+        place = self.company_id._pan_get_rental_location()
+        there, lines = self._pan_count_there(), self._pan_get_own_moves()
         if not self.product_id.is_storable and not there:
             return
         shelf = self._pan_get_shelf()
-        origin = lines.filtered(lambda line: line.location_dest_id == place).location_id
+        origin = lines.filtered(
+            lambda line: (
+                line.location_dest_id == place and line.location_id.usage == "internal"
+            )
+        ).location_id
         if (
             len(origin) == 1
             and origin.active
@@ -72,6 +81,25 @@ class RentalHandover(models.Model):
                 self.company_id
             ).property_stock_inventory
             self._pan_move(lost, shelf, quantity - known)
+
+    def _pan_move_lost(self):
+        """Out of stock. The serial number keeps its history."""
+        self.ensure_one()
+        there = self._pan_count_there()
+        quantity = min(self.quantity, there)
+        if self.product_id.uom_id.compare(quantity, 0) > 0:
+            lost = self.product_id.with_company(self.company_id)
+            self._pan_move(
+                self.company_id._pan_get_rental_location(),
+                lost.property_stock_inventory,
+                quantity,
+            )
+
+    def _pan_take_off(self, sign=1):
+        # What Inventory counts goes out of stock with a move.
+        if self.product_id.is_storable:
+            return None
+        return super()._pan_take_off(sign)
 
     def _pan_undo(self):
         moves = self.move_ids.filtered(lambda move: move.state == "done")

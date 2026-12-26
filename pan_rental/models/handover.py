@@ -31,7 +31,9 @@ class RentalHandover(models.Model):
         related="order_line_id.product_id", store=True, precompute=True
     )
     kind = fields.Selection(
-        [("pickup", "Pick-up"), ("return", "Return")], required=True, readonly=True
+        [("pickup", "Pick-up"), ("return", "Return"), ("lost", "Not Coming Back")],
+        required=True,
+        readonly=True,
     )
     date = fields.Datetime(required=True, readonly=True)
     quantity = fields.Float(digits="Product Unit", required=True, readonly=True)
@@ -46,7 +48,7 @@ class RentalHandover(models.Model):
     undone_by_id = fields.Many2one("res.users", string="Undone By", readonly=True)
     undone_date = fields.Datetime(readonly=True)
     late_line_id = fields.Many2one(
-        "sale.order.line", string="Late Costs", readonly=True, ondelete="set null"
+        "sale.order.line", string="Costs", readonly=True, ondelete="set null"
     )
 
     _check_quantity = models.Constraint(
@@ -98,12 +100,20 @@ class RentalHandover(models.Model):
             },
         }
 
+    def _pan_take_off(self, sign=1):
+        """There are fewer of them from now on; ``-1``: they are there after all."""
+        self.product_id._pan_take_off(sign * self.quantity, self.company_id)
+
     def _pan_undo(self):
         self.ensure_one()
         late = self.late_line_id
         if late:
             # Invoiced already: Odoo then asks for a credit note.
             late.product_uom_qty = max(late.product_uom_qty - self.quantity, 0.0)
+            if not late.product_uom_qty and not late.invoice_lines:
+                late.unlink()
+        if self.kind == "lost":
+            self._pan_take_off(-1)
         self.sudo().write(
             {
                 "undone": True,

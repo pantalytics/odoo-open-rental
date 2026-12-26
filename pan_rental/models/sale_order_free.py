@@ -37,7 +37,7 @@ class SaleOrder(models.Model):
         for line in self._pan_get_rental_lines():
             if line.product_id:
                 needs[line.product_id] += line._pan_in_product_unit(
-                    line.product_uom_qty - line.pan_qty_returned
+                    line._pan_get_kept()
                 )
         return {product: need for product, need in needs.items() if need > 0}
 
@@ -209,6 +209,7 @@ class SaleOrder(models.Model):
         "order_line.product_uom_qty",
         "order_line.pan_is_rental",
         "order_line.pan_qty_returned",
+        "order_line.pan_qty_lost",
         "order_line.price_unit",
     )
     def _compute_pan_free(self):

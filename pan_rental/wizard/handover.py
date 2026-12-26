@@ -26,6 +26,7 @@ class HandoverWizard(models.TransientModel):
         store=True,
         readonly=False,
     )
+    has_lost = fields.Boolean(compute="_compute_has_lost")
     late_time = fields.Char(string="Late", compute="_compute_late")
     late_costs = fields.Monetary(compute="_compute_late")
     charge_late = fields.Boolean(string="Charge Late Costs", default=True)
@@ -61,6 +62,11 @@ class HandoverWizard(models.TransientModel):
                 {"order_line_id": line.id, "there": there, "quantity": there}
             )
         ]
+
+    @api.depends("line_ids.lost")
+    def _compute_has_lost(self):
+        for wizard in self:
+            wizard.has_lost = any(line.lost > 0 for line in wizard.line_ids)
 
     @api.depends("date", "kind", "line_ids.quantity")
     def _compute_late(self):
@@ -108,7 +114,16 @@ class HandoverWizard(models.TransientModel):
                         "Somebody else changed this order in the meantime. Close this and open it again."
                     )
                 )
-        order._pan_hand_over(self.kind, self._get_items(), date, self.charge_late)
+        items, lost = self._get_items(), self.line_ids.filtered("lost")
+        if any(line.lost < 0 for line in lost) or (lost and self.kind != "return"):
+            raise UserError(self.env._("Fill in how many."))
+        if items or not lost:
+            order._pan_hand_over(self.kind, items, date, self.charge_late)
+        for line in lost:
+            handovers = order._pan_hand_over("lost", [line._get_lost_item()], date)
+            handovers.late_line_id = order._pan_charge_lost(
+                line.order_line_id, line.lost, line.lost_price
+            )
         return {"type": "ir.actions.act_window_close"}
 
 
@@ -130,6 +145,31 @@ class HandoverWizardLine(models.TransientModel):
         help="How many there were to pick up or to return when this was opened.",
     )
     quantity = fields.Float(string="Now", digits="Product Unit")
+    lost = fields.Float(
+        string="Not Coming Back",
+        digits="Product Unit",
+        help="Broken, stolen or sold: these do not come back.",
+    )
+    currency_id = fields.Many2one(related="wizard_id.currency_id", related_sudo=False)
+    lost_price = fields.Monetary(
+        string="Price",
+        compute="_compute_lost_price",
+        store=True,
+        readonly=False,
+        help="What the customer pays for each that does not come back. 0: nothing.",
+    )
+
+    @api.depends("order_line_id")
+    def _compute_lost_price(self):
+        for line in self:
+            line.lost_price = line.wizard_id.order_id._pan_get_lost_price(
+                line.product_id
+            )
+
+    @api.onchange("lost")
+    def _onchange_lost(self):
+        """What does not come back does not come back now either."""
+        self.quantity = min(self.quantity, max(self.there - self.lost, 0.0))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -142,6 +182,10 @@ class HandoverWizardLine(models.TransientModel):
         if "order_line_id" in vals:
             self.order_line_id.check_access("read")
         return result
+
+    def _get_lost_item(self):
+        self.ensure_one()
+        return self.order_line_id, self.lost, {}
 
     def _get_quantity(self):
         self.ensure_one()

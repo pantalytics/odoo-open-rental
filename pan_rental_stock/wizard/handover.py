@@ -85,6 +85,10 @@ class HandoverWizardLine(models.TransientModel):
     is_serial = fields.Boolean(compute="_compute_has_lots")
     lot_known = fields.Boolean(compute="_compute_has_lots")
 
+    def _get_lost_item(self):
+        line, quantity, extra = super()._get_lost_item()
+        return line, quantity, {**extra, "lot_id": self.lot_id.id}
+
     @api.depends("order_line_id")
     def _compute_has_lots(self):
         for row in self:

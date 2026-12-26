@@ -26,7 +26,7 @@
             </xpath>
             <div name="button_box" position="inside">
                 <button name="action_pan_handovers" type="object" class="oe_stat_button" icon="fa-exchange" invisible="not pan_handover_count">
-                    <field name="pan_handover_count" widget="statinfo" string="Pick-ups" />
+                    <field name="pan_handover_count" widget="statinfo" string="Pick-ups and Returns" />
                 </button>
             </div>
             <div name="button_box" position="after">
@@ -58,6 +58,7 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='qty_delivered']" position="after">
                 <field name="pan_qty_returned" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="show" />
+                <field name="pan_qty_lost" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="hide" />
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="before">
                 <field name="pan_rental_price_text" column_invisible="not parent.pan_is_rental" optional="show" />

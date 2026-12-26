@@ -57,7 +57,7 @@ class SaleOrder(models.Model):
         self.env.invalidate_all()
 
     def _pan_hand_over(self, kind, items, date=None, charge_late=True):
-        """Writes a pick-up or return.
+        """Writes a pick-up, a return, or what does not come back.
 
         :param items: ``[(order line, quantity, extra values)]``, the quantity in the unit of the product
         :param date: when, not in the future; now by default
@@ -129,6 +129,9 @@ class SaleOrder(models.Model):
                 handovers.filtered(
                     lambda handover, line=line: handover.order_line_id == line
                 ).late_line_id = late
+        if kind == "lost":
+            for handover in handovers:
+                handover._pan_take_off()
         self._pan_log_handover(handovers)
         return handovers
 
@@ -189,25 +192,35 @@ class SaleOrder(models.Model):
             time=customer._pan_format_hours(self._pan_get_late_hours(date)),
         )
         vals = self._pan_prepare_cost_line(line, "late", name, price, quantity)
-        # The line of a late return that was undone is used again.
-        empty = line.pan_cost_ids.filtered(
-            lambda cost: (
-                cost.pan_cost_kind == "late"
-                and not cost.product_uom_qty
-                and not cost.invoice_lines
-            )
-        )[:1]
-        if empty:
-            empty.write(
-                {"name": name, "price_unit": price, "product_uom_qty": quantity}
-            )
-            return empty
         return self.env["sale.order.line"].create([vals])
+
+    def _pan_charge_lost(self, line, quantity, price):
+        """What a customer pays for pieces that do not come back."""
+        if self.currency_id.is_zero(price):
+            return self.env["sale.order.line"]
+        lang = self._get_lang()
+        name = self.with_context(lang=lang).env._(
+            "Not returned: %s",
+            line.product_id.with_context(
+                lang=lang, display_default_code=False
+            ).display_name,
+        )
+        vals = self._pan_prepare_cost_line(line, "lost", name, price, quantity)
+        vals["tax_ids"] = [(6, 0, line.tax_ids.ids)]
+        return self.env["sale.order.line"].create([vals])
+
+    def _pan_get_lost_price(self, product):
+        """What we propose for a piece that does not come back: its sales price."""
+        return product.currency_id._convert(
+            product.lst_price, self.currency_id, self.company_id, fields.Date.today()
+        )
 
     def _pan_log_handover(self, handovers, undone=False):
         titles = {
             ("pickup", False): self.env._("Picked up"),
             ("return", False): self.env._("Returned"),
+            ("lost", False): self.env._("Not coming back"),
+            ("lost", True): self.env._("It comes back after all"),
             ("pickup", True): self.env._("Pick-up undone"),
             ("return", True): self.env._("Return undone"),
         }

@@ -42,6 +42,12 @@ class SaleOrderLine(models.Model):
         store=True,
         min_display_digits="Product Unit",
     )
+    pan_qty_lost = fields.Float(
+        string="Not Coming Back",
+        compute="_compute_pan_qty_returned",
+        store=True,
+        min_display_digits="Product Unit",
+    )
     pan_qty_out = fields.Float(
         string="Away",
         compute="_compute_pan_qty_returned",
@@ -103,8 +109,12 @@ class SaleOrderLine(models.Model):
     def _compute_pan_qty_returned(self):
         for line in self:
             back = line._pan_sum_handovers("return")
-            out = line.product_id.uom_id.round(line._pan_sum_handovers("pickup") - back)
+            lost = line._pan_sum_handovers("lost")
+            out = line.product_id.uom_id.round(
+                line._pan_sum_handovers("pickup") - back - lost
+            )
             line.pan_qty_returned = line._pan_in_line_unit(back)
+            line.pan_qty_lost = line._pan_in_line_unit(lost)
             line.pan_qty_out = line._pan_in_line_unit(out)
 
     def _pan_get_waiting(self):
@@ -119,7 +129,16 @@ class SaleOrderLine(models.Model):
         """How many ever left, also those that are back, in the unit of the product."""
         self.ensure_one()
         return self.product_id.uom_id.round(
-            self._pan_in_product_unit(self.pan_qty_out + self.pan_qty_returned)
+            self._pan_in_product_unit(
+                self.pan_qty_out + self.pan_qty_returned + self.pan_qty_lost
+            )
+        )
+
+    def _pan_get_kept(self):
+        """How many the customer still has or gets, in the unit of the line."""
+        self.ensure_one()
+        return max(
+            self.product_uom_qty - self.pan_qty_returned - self.pan_qty_lost, 0.0
         )
 
     def _pan_get_out(self):
@@ -207,15 +226,29 @@ class SaleOrderLine(models.Model):
         rentals.order_id._pan_drop_hold()
         return lines
 
+    def _check_line_unlink(self):
+        """Costs of a return that did not happen after all are not kept as an empty line."""
+        lines = super()._check_line_unlink()
+        return lines.filtered(
+            lambda line: (
+                line.pan_cost_kind not in ("late", "lost")
+                or line.product_uom_qty
+                or line.invoice_lines
+            )
+        )
+
     def _pan_refuse_counts(self, vals_list):
         """Only a pick-up or return changes what is away."""
         for line, vals in zip(self, vals_list):
             counted = {
                 "qty_delivered": line._pan_sum_handovers("pickup"),
                 "pan_qty_returned": line._pan_sum_handovers("return"),
+                "pan_qty_lost": line._pan_sum_handovers("lost"),
             }
             counted["pan_qty_out"] = (
-                counted["qty_delivered"] - counted["pan_qty_returned"]
+                counted["qty_delivered"]
+                - counted["pan_qty_returned"]
+                - counted["pan_qty_lost"]
             )
             if line.pan_is_rental and any(
                 line.product_uom_id.compare(

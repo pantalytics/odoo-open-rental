@@ -265,3 +265,65 @@ class TestHandover(RentalCase):
             [("order_id", "=", order.id)], limit=1
         ).action_undo()
         self.assertEqual(order.amount_untaxed, 10)
+
+    def lose(self, order, quantity=1, price=None):
+        """In the Return dialog: these do not come back."""
+        wizard = Form(
+            self.env["pan.rental.handover.wizard"].with_context(
+                **order.action_pan_return()["context"]
+            )
+        )
+        with wizard.line_ids.edit(0) as row:
+            row.lost = quantity
+            if price is not None:
+                row.lost_price = price
+        wizard.save().action_apply()
+
+    def test_not_coming_back(self):
+        self.drill.lst_price = 120
+        order = self.make_order(quantity=2, confirm=True)
+        self.hand_over(order, "pickup")
+        self.lose(order)
+        line, lost = order.order_line
+        self.assertEqual((line.pan_qty_returned, line.pan_qty_lost), (1, 1))
+        self.assertEqual(order.pan_rental_status, "returned")
+        self.assertEqual((lost.product_uom_qty, lost.price_unit), (1, 120))
+        self.assertIn("Drill", lost.name)
+        self.assertEqual(self.drill.pan_rental_pieces, 1)
+        self.assertEqual(self.free(self.drill), 1)
+        self.assertEqual(self.free(self.drill, order=order), 1)
+        handover = line.pan_handover_ids.filtered(lambda h: h.kind == "lost")
+        handover.action_undo()
+        self.assertEqual(order.pan_rental_status, "return")
+        self.assertEqual(self.drill.pan_rental_pieces, 2)
+        self.assertEqual(order.order_line, line)
+
+    def test_the_last_one_does_not_come_back(self):
+        """No pieces left is not the same as pieces nobody counts."""
+        ladder = self.make_product("Ladder", {self.day: 1}, pieces=1)
+        order = self.make_order(ladder, confirm=True)
+        self.hand_over(order, "pickup")
+        self.lose(order, price=0)
+        self.assertEqual(len(order.order_line), 1)
+        self.assertEqual(self.free(ladder), 0)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.make_order(ladder, confirm=True)
+        ladder.pan_rental_pieces = 3
+        self.assertEqual(self.free(ladder), 3)
+        ladder.pan_rental_pieces = 0
+        self.assertIsNone(self.free(ladder))
+
+    def test_more_lost_than_there_are(self):
+        order = self.make_order(quantity=2, confirm=True)
+        self.hand_over(order, "pickup")
+        with self.assertRaisesRegex(UserError, "2 are away"):
+            self.lose(order, 3)
+        with self.assertRaises(UserError):
+            self.lose(order, -1)
+
+    def test_not_counted_and_lost(self):
+        product = self.make_product("Rope", {self.day: 1})
+        order = self.make_order(product, confirm=True)
+        self.hand_over(order, "pickup")
+        self.lose(order)
+        self.assertIsNone(self.free(product))

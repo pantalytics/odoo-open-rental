@@ -24,7 +24,9 @@ class SaleOrderLine(models.Model):
     )
     pan_cost_ids = fields.One2many("sale.order.line", "pan_cost_of_id")
     pan_cost_kind = fields.Selection(
-        [("late", "Late"), ("longer", "Longer")], readonly=True, copy=False
+        [("late", "Late"), ("longer", "Longer"), ("lost", "Not Coming Back")],
+        readonly=True,
+        copy=False,
     )
     pan_fixed_price = fields.Float(
         string="Price of the First Period",
@@ -106,13 +108,9 @@ class SaleOrderLine(models.Model):
         """Whether another period no longer changes the price of the line itself: it is invoiced, or a part is back."""
         self.ensure_one()
         return self._pan_is_invoiced() or (
-            self.product_uom_id.compare(self.pan_qty_returned, 0) > 0
+            self.product_uom_id.compare(self.pan_qty_returned + self.pan_qty_lost, 0)
+            > 0
         )
-
-    def _pan_get_kept(self):
-        """How many pieces the customer still has or gets: those pay for a longer rental."""
-        self.ensure_one()
-        return max(self.product_uom_qty - self.pan_qty_returned, 0.0)
 
     def _pan_is_invoiced(self):
         """Also while its credit note can still be thrown away."""

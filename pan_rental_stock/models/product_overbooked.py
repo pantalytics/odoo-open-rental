@@ -57,7 +57,7 @@ class ProductProduct(models.Model):
                       JOIN uom_uom unit ON unit.id = template.uom_id
                       JOIN uom_uom line_unit ON line_unit.id = line.product_uom_id
                      WHERE line.id IN %(lines)s
-                       AND line.product_uom_qty > COALESCE(line.pan_qty_returned, 0)
+                       AND line.product_uom_qty > COALESCE(line.pan_qty_returned, 0) + COALESCE(line.pan_qty_lost, 0)
                 ), lots AS (
                     SELECT uses.*, rel.lot_id
                       FROM uses JOIN pan_rental_line_lot_rel rel ON rel.line_id = uses.id

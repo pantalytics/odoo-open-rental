@@ -26,6 +26,7 @@
                     <group>
                         <group string="Availability" name="pan_free">
                             <field name="pan_rental_pieces" readonly="product_variant_count != 1 and id" placeholder="Not counted" />
+                            <field name="pan_none_left" invisible="not pan_none_left" />
                             <label for="pan_preparation_hours" />
                             <div><field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours</div>
                         </group>
@@ -49,6 +50,7 @@
                 <group name="pan_rental" string="Rental" invisible="not pan_rent_ok">
                     <field name="pan_rent_ok" invisible="1" />
                     <field name="pan_rental_pieces" />
+                    <field name="pan_none_left" invisible="not pan_none_left" />
                 </group>
             </xpath>
         </field>

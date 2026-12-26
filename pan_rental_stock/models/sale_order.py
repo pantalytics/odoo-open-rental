@@ -113,9 +113,11 @@ class SaleOrder(models.Model):
         for handover in handovers:
             if kind == "pickup":
                 handover._pan_move_out()
+            elif kind == "lost":
+                handover._pan_move_lost()
             else:
                 handover._pan_move_back()
-        if kind == "return":
+        if kind != "pickup":
             for line in handovers.order_line_id.filtered("pan_has_lots"):
                 if line._pan_get_waiting() > 0:
                     line._pan_set_lots(line.pan_lot_ids - line._pan_get_lots_back())
@@ -127,7 +129,7 @@ class SaleOrder(models.Model):
         for line, quantity, extra in items:
             lot = Lot.browse(extra.get("lot_id"))
             product = line.product_id
-            if kind == "return":
+            if kind != "pickup":
                 out = line._pan_get_lots_out()
                 seen[line, lot] += quantity
                 if lot and lot not in out and Lot not in out:

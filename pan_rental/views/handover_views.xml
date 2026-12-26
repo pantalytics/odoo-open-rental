@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <list create="0" edit="0" delete="0" decoration-muted="undone">
                 <field name="date" />
-                <field name="kind" widget="badge" decoration-info="kind == 'pickup'" decoration-success="kind == 'return'" />
+                <field name="kind" widget="badge" decoration-info="kind == 'pickup'" decoration-success="kind == 'return'" decoration-danger="kind == 'lost'" />
                 <field name="order_id" optional="hide" />
                 <field name="partner_id" optional="hide" />
                 <field name="product_id" />
@@ -25,6 +25,7 @@
                 <field name="product_id" />
                 <filter name="pickups" string="Pick-ups" domain="[('kind', '=', 'pickup')]" />
                 <filter name="returns" string="Returns" domain="[('kind', '=', 'return')]" />
+                <filter name="lost" string="Not Coming Back" domain="[('kind', '=', 'lost')]" />
                 <separator />
                 <filter name="date" date="date" />
                 <group>

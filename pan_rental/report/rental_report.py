@@ -36,7 +36,12 @@ class RentalReport(models.Model):
         readonly=True,
     )
     kind = fields.Selection(
-        [("rental", "Rental"), ("late", "Late Costs"), ("longer", "Longer")],
+        [
+            ("rental", "Rental"),
+            ("late", "Late Costs"),
+            ("longer", "Longer"),
+            ("lost", "Not Coming Back"),
+        ],
         readonly=True,
     )
     quantity = fields.Float(string="Piece Days", digits="Product Unit", readonly=True)

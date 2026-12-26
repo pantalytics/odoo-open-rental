@@ -7,6 +7,7 @@
                 <field name="order_id" invisible="1" force_save="1" />
                 <field name="kind" invisible="1" force_save="1" />
                 <field name="currency_id" invisible="1" />
+                <field name="has_lost" invisible="1" />
                 <group>
                     <group>
                         <field name="partner_id" />
@@ -22,8 +23,11 @@
                     <list editable="bottom" create="0" delete="0" no_open="1">
                         <field name="order_line_id" column_invisible="1" force_save="1" />
                         <field name="product_id" readonly="1" />
-                        <field name="there" readonly="1" force_save="1" />
-                        <field name="quantity" />
+                        <field name="there" readonly="1" force_save="1" width="65px" />
+                        <field name="quantity" width="65px" />
+                        <field name="lost" column_invisible="parent.kind != 'return'" width="80px" />
+                        <field name="currency_id" column_invisible="1" />
+                        <field name="lost_price" column_invisible="not parent.has_lost" invisible="not lost" width="80px" />
                         <field name="product_uom_id" groups="uom.group_uom" readonly="1" />
                     </list>
                 </field>

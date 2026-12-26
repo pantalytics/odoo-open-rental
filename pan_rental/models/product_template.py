@@ -20,6 +20,9 @@ class ProductTemplate(models.Model):
         digits="Product Unit",
         help="How many there are, also those that are away. 0: not counted.",
     )
+    pan_none_left = fields.Boolean(
+        related="product_variant_ids.pan_none_left", readonly=False
+    )
     pan_preparation_hours = fields.Float(
         string="Preparation Time",
         default=lambda self: self.env.company.pan_preparation_hours,

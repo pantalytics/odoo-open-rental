@@ -143,6 +143,25 @@ class SaleOrderLine(models.Model):
             fiscal_position=line.order_id.fiscal_position_id,
         )
 
+    def _pan_has_new_price(self):
+        """The line was made when the product had no price, and now it has one."""
+        self.ensure_one()
+        currency = self.currency_id or self.env.company.currency_id
+        return bool(
+            self.pan_is_rental
+            and not self.price_unit
+            and self.pan_rental_price_id
+            and not self._pan_has_manual_price()
+            and not self._pan_is_fixed()
+            and not currency.is_zero(self._pan_get_auto_price())
+        )
+
+    def _pan_format_new_price(self):
+        return self.env._(
+            "%s has a price now. Update the prices.",
+            self.product_id.with_context(display_default_code=False).display_name,
+        )
+
     def _pan_refresh_price(self):
         """The server's price on lines without a price typed by hand and without an invoice."""
         self.filtered(lambda line: not line.order_id.locked)._compute_price_unit()

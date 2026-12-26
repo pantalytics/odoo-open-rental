@@ -256,7 +256,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     await check("E24", "By serial number: a row per piece, also the one that is free", async () => {
         await s.go("odoo/action-pan_rental_schedule.schedule_action");
         await page.waitForSelector(".o_pan_gantt_grid");
-        await page.locator(".o_searchview_facet", {hasText: "Rented Product"}).locator(".o_facet_remove").click();
+        await page.locator(".o_searchview_facet", {hasText: "Product"}).locator(".o_facet_remove").click();
         await s.settle();
         await page.click(".o_searchview_dropdown_toggler");
         await page.locator(".o_group_by_menu .o_menu_item", {hasText: "Serial Number"}).first().click();
@@ -326,15 +326,14 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     await check("E16", "Another period in the cart: the price follows", async () => {
         await v.go("shop/cart");
         await v.page.fill("#pan_rent_stop", input(1, 10));
-        await v.page.click(".o_pan_rent_change");
         await v.page.waitForFunction(() => document.querySelector("#shop_cart")?.innerText.includes("20.00"));
         return clean(v);
     });
     await check("E17", "A period that ends before it starts is refused, and the cart stays", async () => {
         await v.page.fill("#pan_rent_stop", input(-1, 10));
-        await v.page.click(".o_pan_rent_change");
-        await v.settle();
-        const said = await state(v);
+        await v.page.locator("a[name=website_sale_main_button]:visible").first().click();
+        await v.settle(800);
+        const said = `${await state(v)} ${v.page.url().endsWith("/shop/cart") ? "" : v.page.url()}`;
         await v.go("shop/cart");
         return said.includes("after the pick-up") && (await v.page.inputValue("#pan_rent_stop")) === input(1, 10) || said;
     });
@@ -387,6 +386,17 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         await shot("cart-390", p);
         return same([first, await narrow(p)], [true, true]);
     });
+    await check("E25", "On a phone: another date and straight to checkout, that is the period they pay for", async () => {
+        await p.page.fill("#pan_rent_stop", input(0, 13));
+        await p.page.locator("a[name=website_sale_main_button]:visible").first().click();
+        await p.page.waitForURL((url) => !url.pathname.endsWith("/shop/cart"));
+        await p.settle();
+        await shot("web-address-390", p);
+        const period = p.page.locator(".o_pan_order_period");
+        const [seen, said] = [await period.isVisible(), await period.innerText()];
+        await p.go("shop/cart");
+        return same([seen, said.includes("1:00"), await p.page.inputValue("#pan_rent_stop")], [true, true, input(0, 13)]) || said;
+    });
     await check("E21", "The last one is gone before they pay: the cart says so, checkout does not go on", async () => {
         await order(bike, 1, utc(0, 9), utc(0, 18));
         await p.go("shop/checkout");
@@ -404,7 +414,60 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         await shot("schedule-390", n);
         return clean(n);
     });
+    const tap = async (screen, name) => {
+        const button = screen.page.locator(".o_statusbar_buttons button:visible", {hasText: new RegExp(`^\\s*${name}\\s*$`)});
+        if (!(await button.count())) {
+            await screen.page.locator(".o_statusbar_buttons .dropdown-toggle:visible, .o_statusbar_buttons button.o-dropdown:visible").first().click();
+        }
+        await screen.page.locator("button:visible", {hasText: new RegExp(`^\\s*${name}\\s*$`)}).first().click();
+        await screen.dialog().waitFor();
+        await screen.settle(500);
+    };
+    await check("E26", "On a phone: 200 chairs out, 190 back and 10 that do not come back", async () => {
+        const now = Date.now();
+        const party = await product("Party chair", {day: 1}, {list_price: 25});
+        await stock(party.variant, 200);
+        const id = await order(party, 200, stamp(new Date(now)), stamp(new Date(now + 24 * 3600000)));
+        await n.go(`odoo/action-pan_rental.order_action/${id}`);
+        const visible = async (name) => {
+            const box = await n.dialog().locator(`.o_data_row [name=${name}]`).first().boundingBox();
+            return Boolean(box) && box.x >= 0 && box.x + box.width <= 391;
+        };
+        await tap(n, "Pick Up");
+        await shot("pickup-390", n);
+        const seen = [await visible("quantity")];
+        await n.dialog().locator("footer button:visible", {hasText: "Pick Up"}).click();
+        await n.page.waitForSelector(".modal", {state: "detached"});
+        await n.settle(500);
+        await tap(n, "Return");
+        seen.push(await visible("quantity"), await visible("lost"));
+        await n.dialog().locator(".o_data_row [name=lost]").first().click();
+        await n.dialog().locator(".o_data_row [name=lost] input").fill("10");
+        await n.page.keyboard.press("Tab");
+        await n.settle(500);
+        await shot("return-390", n);
+        await n.dialog().locator("footer button:visible", {hasText: "Return"}).click();
+        await n.page.waitForSelector(".modal", {state: "detached"});
+        await n.settle(500);
+        const got = await read(id, "pan_rental_status", "amount_untaxed");
+        const [shelved] = await admin.call("product.product", "read", [[party.variant], ["free_qty"]]);
+        return same([...seen, got.pan_rental_status, got.amount_untaxed, shelved.free_qty], [true, true, true, "returned", 450, 190]);
+    });
     const a = await open("admin");
+    await check("E27", "An administrator confirms what is not free, after a dialog that says so", async () => {
+        const id = await order(chair, 170, utc(1, 10), utc(3, 10), false);
+        await a.go(`odoo/action-pan_rental.order_action/${id}`);
+        await a.page.locator(".o_statusbar_buttons button", {hasText: /^\s*Confirm\s*$/}).first().click();
+        await a.dialog().locator("button", {hasText: "Confirm Anyway"}).waitFor();
+        const said = await a.dialog().innerText();
+        await shot("confirm-anyway-1440", a);
+        await a.dialog().locator("button", {hasText: "Confirm Anyway"}).click();
+        await a.page.waitForSelector(".modal", {state: "detached"});
+        await a.settle(500);
+        const got = await read(id, "state", "pan_is_short");
+        const log = await a.page.locator(".o-mail-Chatter").innerText();
+        return (got.state === "sale" && got.pan_is_short && said.includes("120") && log.includes("Confirmed although") && clean(a)) || [got, said];
+    });
     await check("E23", "Settings", async () => {
         await a.go("odoo/action-pan_rental.settings_action");
         await a.page.locator(".app_settings_block:visible h2", {hasText: "Rental"}).first().waitFor();

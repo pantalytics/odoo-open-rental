@@ -388,6 +388,11 @@ class SaleOrder(models.Model):
 
     # ------------------------------------------------------------------------------------------------ prices
 
+    def action_pan_new_prices(self):
+        """Prices that came after the order; one typed by hand stays."""
+        lines = self._pan_get_rental_lines()
+        lines.filtered(lambda line: line._pan_has_new_price())._pan_refresh_price()
+
     def _pan_check_prices(self):
         for order in self:
             if not any(
@@ -404,6 +409,8 @@ class SaleOrder(models.Model):
                         line.product_id.display_name,
                     )
                 )
+            if line._pan_has_new_price():
+                raise UserError(line._pan_format_new_price())
 
     def _pan_charge_longer(self, before):
         """A longer rental after the invoice: what was invoiced stays, the difference is a line of its own."""

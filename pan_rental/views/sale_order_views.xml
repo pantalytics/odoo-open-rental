@@ -23,6 +23,8 @@
                 <div class="alert alert-warning" role="alert" invisible="not pan_rental_warning">
                     <field name="pan_rental_warning" class="mb-0" />
                     <field name="pan_none_product_id" invisible="1" />
+                    <field name="pan_has_new_price" invisible="1" />
+                    <button name="action_pan_new_prices" type="object" string="Update Prices" class="btn-link p-0" invisible="not pan_has_new_price" />
                     <button name="action_pan_set_pieces" type="object" string="Set Quantity" class="btn-link p-0" invisible="not pan_none_product_id" />
                 </div>
             </xpath>

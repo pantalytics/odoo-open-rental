@@ -19,6 +19,7 @@ class SaleOrder(models.Model):
     _inherit = "sale.order"
 
     pan_rental_warning = fields.Text(compute="_compute_pan_free")
+    pan_has_new_price = fields.Boolean(compute="_compute_pan_free")
     pan_none_product_id = fields.Many2one(
         "product.product",
         compute="_compute_pan_free",
@@ -243,6 +244,7 @@ class SaleOrder(models.Model):
             )
         )
         shortages = open_orders._pan_get_shortages()
+        self.pan_has_new_price = False
         for order in self:
             short = shortages.get(order, [])
             texts = [order._pan_format_shortage(*shortage) for shortage in short]
@@ -265,6 +267,11 @@ class SaleOrder(models.Model):
                     texts.append(
                         self.env._("%s has no rental price.", product.display_name)
                     )
+                new = order._pan_get_rental_lines().filtered(
+                    lambda line: line._pan_has_new_price()
+                )
+                texts += dict.fromkeys(line._pan_format_new_price() for line in new)
+                order.pan_has_new_price = bool(new)
             order.pan_none_product_id = not problem and next(
                 (
                     product._origin

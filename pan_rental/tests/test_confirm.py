@@ -250,3 +250,36 @@ class TestConfirm(RentalCase):
             lambda handover: handover.kind == "return"
         ).action_undo()
         self.assertEqual(len(order.order_line), 1)
+
+    def test_the_price_came_later(self):
+        """The product had no price when somebody typed it on the order: not confirmed for nothing."""
+        tent = self.make_product("Tent", {})
+        order = self.make_order(tent, days=1)
+        with (
+            self.assertRaisesRegex(UserError, "no rental price"),
+            self.env.cr.savepoint(),
+        ):
+            order.action_confirm()
+        self.env["pan.rental.price"].create(
+            {
+                "product_tmpl_id": tent.product_tmpl_id.id,
+                "period_id": self.day.id,
+                "price": 60,
+            }
+        )
+        self.env.invalidate_all()
+        self.assertEqual(
+            order.pan_rental_warning, "Tent has a price now. Update the prices."
+        )
+        with (
+            self.assertRaisesRegex(UserError, "Update the prices"),
+            self.env.cr.savepoint(),
+        ):
+            order.action_confirm()
+        order.action_pan_new_prices()
+        self.assertEqual(order.amount_untaxed, 60)
+        self.assertFalse(order.pan_rental_warning)
+        order.order_line.price_unit = 0
+        self.assertFalse(order.pan_has_new_price)
+        order.action_confirm()
+        self.assertEqual(order.amount_untaxed, 0)

@@ -130,7 +130,10 @@ class TestSchedule(RentalCase):
         self.assertEqual(
             (line.pan_schedule_color, line.pan_schedule_warning), (2, False)
         )
+        order = self.make_order(self.chair, confirm=True)
+        line = order.order_line
         self.make_past(order)
+        self.hand_over(order, "pickup")
         self.assertEqual(
             (line.pan_schedule_color, line.pan_schedule_warning), (1, True)
         )

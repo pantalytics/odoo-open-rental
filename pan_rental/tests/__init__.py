@@ -4,6 +4,7 @@ from . import test_tools
 from . import test_price
 from . import test_confirm
 from . import test_deposit
+from . import test_deposit_down
 from . import test_deposit_once
 from . import test_deposit_refund
 from . import test_free

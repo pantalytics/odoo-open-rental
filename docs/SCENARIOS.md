@@ -94,6 +94,35 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | S11 | T | Undo a pick-up or a return | Stock as before | must | unit |
 | S12 | T | Sells and rents the same product on one order | The sale gives a delivery, the rental none | must | unit |
 
+| S13 | T | Presses Pick Up | The number is there; the list has only pieces that are free until the return, best first, one tap | must | unit, random, E28 |
+| S14 | T | The chosen saw is broken or gone | Another free one is filled in | must | unit |
+| S15 | T | Scans the number | The number typed or scanned finds that piece, not one that is promised; the camera button is there on a phone | | unit, E29; not with a real camera |
+| S16 | T | A saw in repair | Not offered, refused by name, one fewer for today | must | unit |
+| S17 | T | 2,000 pieces of one product, 200 orders | The list and the dialog within a second | | 0.2 s |
+
+## Deposit
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| D01 | T | A saw with a deposit of 50 | A line of its own, no discount, no period price | must | unit, E28 |
+| D02 | T | No Deposit Account chosen | Refused, says what is missing and where | must | unit |
+| D03 | T | Posts the invoice | On the liability account, no tax, not in the sales figures | must | unit, random |
+| D04 | T | All back | Refund Deposit: a credit note for all of it; held is 0 | must | unit |
+| D05 | T | Damage of 20 | 30 goes back, 20 is income with its tax | must | unit, E31 |
+| D06 | P | 190 of 200 back, later the rest | Two refunds, to the cent the whole | must | unit, random |
+| D07 | T | Two colleagues press it at once, or one presses twice | One credit note | must | unit, both |
+| D08 | T | Late, or a piece lost | Taken off the deposit; more than that is an invoice | must | unit |
+| D09 | T | Undoes the return | Not refundable any more; after a refund the deposit is asked again | must | unit, random |
+| D10 | T | Cancels an order that is invoiced | The whole deposit can go back | must | unit, random |
+| D11 | P | Fewer chairs, more chairs, a longer period | The deposit follows the pieces, not the days | must | unit, random |
+| D12 | T | The invoice is not paid | The credit note is taken off what is open; nothing held | must | unit |
+| D13 | T | Somebody credits the whole invoice by hand | Nothing to refund any more | must | unit, random |
+| D14 | T | Two companies, another currency | Each its own account; the amount of the invoice | must | unit, random |
+| D15 | T | A salesperson, somebody without sales rights | Makes the draft, cannot post it; refused | must | unit |
+| D16 | B | On the website | Per piece on the page, beside the price in the cart, not to be changed there | must | http, E33 |
+| D17 | B | A coupon for 10% | Not on the deposit | must | unit |
+| D18 | B | Paid online, the money back through the provider | Odoo's own Refund on the payment | | todo: no real provider |
+
 ## Schedule
 
 | Id | Who | What | Expected | Must | How |

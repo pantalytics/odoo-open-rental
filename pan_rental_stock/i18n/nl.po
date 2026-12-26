@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 16:33+0000\n"
-"PO-Revision-Date: 2026-12-26 16:33+0000\n"
+"POT-Creation-Date: 2026-12-26 18:16+0000\n"
+"PO-Revision-Date: 2026-12-26 18:16+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -79,6 +79,11 @@ msgid "At Customers"
 msgstr "Bij klanten"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_stock_lot__pan_pickup_line_id
+msgid "Can Be Picked Up For"
+msgstr "Op te halen voor"
+
+#. module: pan_rental_stock
 #: model:ir.model,name:pan_rental_stock.model_res_company
 msgid "Companies"
 msgstr "Bedrijven"
@@ -99,6 +104,7 @@ msgstr "Configuratie-instellingen"
 #: model:ir.model.fields,field_description:pan_rental_stock.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order__display_name
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order_line__display_name
+#: model:ir.model.fields,field_description:pan_rental_stock.field_stock_lot__display_name
 #: model:ir.model.fields,field_description:pan_rental_stock.field_stock_move__display_name
 msgid "Display Name"
 msgstr "Schermnaam"
@@ -126,6 +132,7 @@ msgstr "Heeft serienummers"
 #: model:ir.model.fields,field_description:pan_rental_stock.field_res_config_settings__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order_line__id
+#: model:ir.model.fields,field_description:pan_rental_stock.field_stock_lot__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_stock_move__id
 msgid "ID"
 msgstr ""
@@ -148,9 +155,20 @@ msgid "Location of Rented Goods"
 msgstr "Locatie van verhuurde spullen"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__lot_ids
+msgid "Lot"
+msgstr "Partij"
+
+#. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard_line__lot_known
 msgid "Lot Known"
 msgstr "Serienummer bekend"
+
+#. module: pan_rental_stock
+#: model:ir.model,name:pan_rental_stock.model_stock_lot
+#: model_terms:ir.ui.view,arch_db:pan_rental_stock.handover_wizard_form
+msgid "Lot/Serial"
+msgstr "Partij/serie"
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover__lot_id
@@ -178,6 +196,11 @@ msgstr "Aanwezig"
 #: model:ir.model.fields,help:pan_rental_stock.field_product_template__pan_rental_stock_pieces
 msgid "On hand, and at customers."
 msgstr "Aanwezig, en bij klanten."
+
+#. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__only_serials
+msgid "Only Serials"
+msgstr ""
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order_line__pan_has_lots

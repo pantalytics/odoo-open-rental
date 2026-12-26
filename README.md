@@ -17,6 +17,8 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_rental_schedule` | The timeline, a row per product or piece | `pan_web_gantt` of [Open Planning](https://github.com/pantalytics/odoo-open-planning) |
 | `pan_website_rental` | Renting on the website | eCommerce |
 | `pan_website_rental_stock` | The website with Inventory | the two above it |
+| `pan_rental_repair` | A piece in repair is not rented out | Repairs |
+| `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
 
 All LGPL-3. Every module but the first installs itself when what it needs is there.
 
@@ -28,11 +30,14 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Pick-up and return** in two clicks, in parts when needed, with Undo.
 - **Late**: the costs are shown at the return and become a line on the order.
 - **Not coming back**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
+- **Deposit** per piece: a line of its own, booked as money you hold. Refund Deposit makes the credit note, whole or less
+  what is kept for damage, late or lost.
+- **Serial numbers**: Pick Up offers the pieces that are free until the return.
 - **Longer or shorter** after the invoice: a line with the difference.
 - **Schedule**: drag an order to another day, or draw a new one.
 - **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
 
-Not there: deposits, kits, delivery planning. The whole list is at the end of the decisions in
+Not there: kits, delivery planning. The whole list is at the end of the decisions in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Installing
@@ -42,6 +47,7 @@ Not there: deposits, kits, delivery planning. The whole list is at the end of th
 2. Put the folders on `addons_path`, next to Odoo's own.
 3. Restart Odoo, choose Update Apps List, and install Open Rental.
 4. On a product tick Rental and fill in the prices. Without Inventory also how many there are.
+5. For deposits, choose the Deposit Account in the settings of Rental: a liability account that allows reconciliation.
 
 Who may sell may rent out; a sales administrator sets up. For the website, publish a delivery method: Odoo asks for one.
 To let customers pick up at the shop, install Odoo's own Click & Collect (`website_sale_collect`), part of Community.

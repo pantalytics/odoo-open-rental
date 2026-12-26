@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 16:33+0000\n"
-"PO-Revision-Date: 2026-12-26 16:33+0000\n"
+"POT-Creation-Date: 2026-12-26 18:16+0000\n"
+"PO-Revision-Date: 2026-12-26 18:16+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,12 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "%s cannot be rented online now. Please contact us."
+msgstr "%s kan nu niet online gehuurd worden. Neem contact met ons op."
 
 #. module: pan_website_rental
 #. odoo-python
@@ -54,6 +60,16 @@ msgstr "Bedrijven"
 #: model:ir.model,name:pan_website_rental.model_res_config_settings
 msgid "Config Settings"
 msgstr "Configuratie-instellingen"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.total
+msgid "Deposit"
+msgstr "Borg"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
+msgid "Deposit per piece:"
+msgstr "Borg per stuk:"
 
 #. module: pan_website_rental
 #: model:ir.model.fields,field_description:pan_website_rental.field_product_product__display_name

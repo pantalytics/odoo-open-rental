@@ -23,10 +23,12 @@ in parts), a bike hirer (by the hour, on a website, paid at once). [SCENARIOS.md
 | `pan_rental_stock` | The goods move: serial numbers, what is on the shelf, the place At Customers | `pan_rental`, `sale_stock` |
 | `pan_rental_schedule` | The timeline, a row per product or per piece | `pan_rental`, `pan_web_gantt` |
 | `pan_website_rental` | Renting on the website | `pan_rental`, `website_sale` |
+| `pan_rental_repair` | A piece in repair is not free | `pan_rental_stock`, `repair` |
+| `pan_rental_loyalty` | A coupon does not count a deposit | `pan_rental`, `sale_loyalty` |
 
 All LGPL-3, our own code. OCA's `sale_rental` and `rental_base` were not used: they rent through a separate service
 product per item, which a hasty user does not find. `pan_rental_stock` installs itself with Inventory,
-`pan_rental_schedule` with the timeline.
+`pan_rental_schedule` with the timeline, the last two with Repairs and with Coupons.
 
 ## Decisions
 
@@ -100,7 +102,43 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 30. **Quantities of a pick-up and return** are in the unit of the product, whatever the order was made in. Money on a part of
     a dozen follows Odoo's two decimals: two pieces are 0.17.
 
-Not there: a deposit per product, kits, several periods on one order, delivery planning, reminders by mail, damage registration,
+### Deposit
+
+31. **A deposit is money held, not income.** An amount per piece on the product, a line of its own on the quotation, the
+    order, the website and the invoice: no period, no pricelist, no discount. It is booked on the **Deposit Account** of
+    the company, a liability account that somebody chooses once in Settings. Nothing is guessed: without one a product
+    gets no deposit, and an order with one is not confirmed or invoiced, with the name of what is missing. No tax,
+    unless somebody sets it on the product Deposit. Choose an account that allows reconciliation: Odoo then matches what
+    came in with what went back, and shows an exchange difference as such.
+32. **How many.** The deposit line is for the pieces the customer has or still gets, plus those already refunded, and never
+    less than is invoiced. So fewer pieces before the invoice is less deposit, and after it a refund. A longer period
+    changes nothing. A sale has no deposit. Taken off a quotation by hand it stays off; Update Prices puts it back.
+33. **Refund Deposit** is there once a piece is back, lost, or the order is cancelled, and its deposit is on a posted invoice.
+    It makes one draft credit note, Odoo's own: the deposit, less late costs and pieces that do not come back when those are not
+    invoiced yet, less what is kept for damage. When the costs are more than the deposit it is an invoice for the rest. What
+    is kept is an amount with tax, never more than the deposit, and income on the product Rental Costs.
+34. **Never twice.** What can go back is counted from the invoices and credit notes themselves, a draft included, one refund
+    at a time. A draft that is cancelled or deleted gives it free again. Undoing a return after the refund asks the deposit
+    again. Parts are rounded so that the last one takes exactly what is left. The same when the whole invoice is credited
+    with Odoo's own button.
+35. **Who.** A salesperson makes the draft, Billing posts it. Deposit Held is what is paid and not back, by posted invoices. An
+    unpaid invoice is settled with the credit note first. Another currency: the amount on the invoice, never recalculated.
+36. **Paid online**, the deposit is part of the total: paid at once, no amount blocked on a card. It is held in the books
+    when the invoice is posted, so turn on Automatic Invoice in the shop. The money goes back by hand: Refund on the
+    payment when the provider can do that, or by bank. Refund Deposit never pays by itself.
+37. **Reports**: deposits are not in the sales, invoice and rental analysis; what is kept is. They are in the total of the order,
+    so a down payment in percent counts them too. Coupons and free delivery from an amount do not.
+
+### Serial numbers at the counter
+
+38. **Pick Up offers pieces that are free until the return**: on the shelf, not away, not promised to another order in that
+    time, not in repair. First those chosen for this line, then never rented, then back the longest; pieces of another line of the
+    same order last. One chosen piece that is gone is replaced by the best of the others in the dialog. Another piece is
+    one tap, or the camera on a phone; a scanner types into the same field.
+39. **In repair** is a repair order of ours, confirmed or under repair. Nobody knows when it is done, so the piece counts as
+    away for 24 hours more, as what is late: not for today, still for next month. A repair of something a customer owns takes nothing.
+
+Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
 ## Coming from Enterprise

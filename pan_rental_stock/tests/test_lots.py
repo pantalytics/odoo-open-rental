@@ -30,6 +30,54 @@ class TestLots(RentalStockCase):
         with self.assertRaises(UserError):
             third.action_confirm()
 
+    def test_the_same_piece_again(self):
+        """The other saw is with somebody else; the one that came back goes out a second time."""
+        self.make_order(self.saw, confirm=True).order_line.pan_lot_ids = self.b
+        order = self.make_order(self.saw, confirm=True)
+        line = order.order_line
+        self.wizard(order, "pickup").save().action_apply()
+        self.wizard(order, "return").save().action_apply()
+        self.assertEqual(line.pan_lot_ids, self.a)
+        line.product_uom_qty = 2
+        self.assertEqual(line.pan_lot_ids, self.a)
+        self.assertFalse(order.pan_is_short)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.make_order(self.saw, confirm=True)
+        wizard = self.wizard(order, "pickup")
+        self.assertEqual(wizard.line_ids._records[0]["lot_id"], self.a.id)
+        wizard.save().action_apply()
+        self.assertEqual(line._pan_get_lots("return"), (self.a.id,))
+        self.assertEqual(line._pan_get_lots("pickup"), ())
+
+    def test_one_came_back_before_the_other_left(self):
+        order = self.make_order(self.saw, 2, confirm=True)
+        line = order.order_line
+        wizard = self.wizard(order, "pickup")
+        with wizard.line_ids.edit(1) as row:
+            row.quantity = 0
+        wizard.save().action_apply()
+        self.wizard(order, "return").save().action_apply()
+        self.assertEqual(line.pan_lot_ids, self.b)
+        self.assertEqual(line._pan_get_lots("pickup"), (self.b.id,))
+        self.wizard(order, "pickup").save().action_apply()
+        self.assertEqual(line.pan_lot_ids, self.a | self.b)
+
+    def test_names_in_order(self):
+        """In both dialogs, whatever was chosen first."""
+        order = self.make_order(self.saw, 2, confirm=True)
+        order.order_line._pan_set_lots(self.b | self.a)
+        for kind in ("pickup", "return"):
+            wizard = self.wizard(order, kind)
+            self.assertEqual(
+                [row["lot_id"] for row in wizard.line_ids._records],
+                [self.a.id, self.b.id],
+            )
+            wizard = wizard.save()
+            if kind == "pickup":
+                rows = wizard.line_ids
+                rows[0].lot_id, rows[1].lot_id = self.b, self.a
+            wizard.action_apply()
+
     def test_two_of_a_dozen(self):
         lots = self.env["stock.lot"].create(
             [{"name": f"SAW-{n}", "product_id": self.saw.id} for n in range(10)]

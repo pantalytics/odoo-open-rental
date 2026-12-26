@@ -102,10 +102,16 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         if kind == "return":
             return tuple(lot.id for lot in self._pan_get_lots_out() if lot)
-        taken = self.pan_handover_ids.filtered(
-            lambda handover: handover.kind == "pickup" and not handover.undone
-        ).lot_id
-        return tuple((self.pan_lot_ids._origin - taken._origin).ids)
+        if self._pan_get_waiting() <= 0:
+            return ()
+        out = self._pan_get_lots("return")
+        return tuple(lot for lot in self.pan_lot_ids._origin.ids if lot not in out)
+
+    def _pan_get_lots_back(self):
+        """What this customer had and brought back."""
+        self.ensure_one()
+        had = self.pan_handover_ids.filtered(lambda handover: not handover.undone)
+        return had.lot_id - had.lot_id.browse(self._pan_get_lots("return"))
 
     def write(self, vals):
         if "pan_lot_ids" not in vals:

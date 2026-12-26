@@ -36,7 +36,7 @@ class SaleOrder(models.Model):
         :param chosen: ``{line: lots}`` that somebody asked for just now: refused when one is not free
         """
         result = super()._pan_choose_pieces()
-        chosen = chosen or {}
+        chosen = dict(chosen or {})
         for order in self:
             lines = order._pan_get_rental_lines().filtered("pan_has_lots")
             if not lines:
@@ -47,14 +47,11 @@ class SaleOrder(models.Model):
                 pieces, away = uses[product]
                 free = product._pan_get_free_lots(pieces, away, start, stop, order)
                 left = product._pan_sort_lots(free, start, stop)
+                # What the customer has. A piece that came back can go out again.
                 taken = {
-                    line: line.pan_handover_ids.filtered(
-                        lambda handover: (
-                            handover.kind == "pickup" and not handover.undone
-                        )
-                    ).lot_id
-                    for line in own
+                    line: left.browse(line._pan_get_lots("return")) for line in own
                 }
+                back = {line: line._pan_get_lots_back() for line in own}
                 left -= left.browse().union(*taken.values())
                 for line in own:
                     asked = chosen.get(line, left.browse())
@@ -62,7 +59,8 @@ class SaleOrder(models.Model):
                     if refused:
                         order._pan_refuse_lot(refused[0], away, start, stop)
                     need = round(line._pan_get_waiting())
-                    kept = (asked | (line.pan_lot_ids & left)) - taken[line]
+                    kept = asked | ((line.pan_lot_ids & left) - back[line])
+                    kept -= taken[line]
                     if len(asked - taken[line]) > need:
                         raise UserError(
                             self.env._(
@@ -73,15 +71,19 @@ class SaleOrder(models.Model):
                         )
                     kept = kept[:need]
                     left -= kept
-                    taken[line] |= kept
+                    chosen[line] = kept
                 # First everybody's own choice, then the rest.
                 for line in own:
-                    need = round(line._pan_in_product_unit(line.product_uom_qty)) - len(
-                        taken[line]
-                    )
-                    more = left[: max(need, 0)]
+                    need = round(line._pan_get_waiting())
+                    more = left[: max(need - len(chosen[line]), 0)]
                     left -= more
-                    line._pan_set_lots(taken[line] | more)
+                    line._pan_set_lots(
+                        taken[line]
+                        | chosen[line]
+                        | more
+                        # Nothing to come: what it was stays visible.
+                        | (left.browse() if need > 0 else back[line])
+                    )
         return result
 
     def _pan_refuse_lot(self, lot, away, start, stop):
@@ -113,6 +115,10 @@ class SaleOrder(models.Model):
                 handover._pan_move_out()
             else:
                 handover._pan_move_back()
+        if kind == "return":
+            for line in handovers.order_line_id.filtered("pan_has_lots"):
+                if line._pan_get_waiting() > 0:
+                    line._pan_set_lots(line.pan_lot_ids - line._pan_get_lots_back())
         return handovers
 
     def _pan_check_lots(self, kind, items):
@@ -172,11 +178,13 @@ class SaleOrder(models.Model):
             for lot in lots:
                 if lot.id in pieces.lots and lot.id not in free:
                     self._pan_refuse_lot(lot, away, start, stop)
-            taken = line.pan_handover_ids.filtered(
-                lambda handover: handover.kind == "pickup" and not handover.undone
-            ).lot_id
-            rest = line.pan_lot_ids - taken - lots
-            need = round(line._pan_in_product_unit(line.product_uom_qty)) - len(
-                taken | lots
+            out = lots.browse(line._pan_get_lots("return"))
+            back = line._pan_get_lots_back()
+            rest = line.pan_lot_ids - out - lots - back
+            need = round(line._pan_get_waiting()) - len(lots)
+            line._pan_set_lots(
+                out
+                | lots
+                | rest[: max(need, 0)]
+                | (lots.browse() if need > 0 else back)
             )
-            line._pan_set_lots(taken | lots | rest[: max(need, 0)])

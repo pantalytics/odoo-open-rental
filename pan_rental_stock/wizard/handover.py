@@ -17,7 +17,9 @@ class HandoverWizard(models.TransientModel):
     def _prepare_lines(self, line, there):
         """A row for every serial number or batch."""
         if self.kind == "return":
-            rows = list(line._pan_get_lots_out().items())
+            rows = sorted(
+                line._pan_get_lots_out().items(), key=lambda row: row[0].name or ""
+            )
         elif line.product_id.is_storable and line.product_id.tracking != "none":
             rows = self._get_rows(line, there)
         else:
@@ -40,7 +42,7 @@ class HandoverWizard(models.TransientModel):
         left = there
         rows = []
         if line.product_id.tracking == "serial":
-            chosen = Lot.browse(line._pan_get_lots("pickup"))
+            chosen = Lot.browse(line._pan_get_lots("pickup")).sorted("name")
             for index in range(round(left)):
                 rows.append((chosen[index : index + 1], 1.0))
         else:

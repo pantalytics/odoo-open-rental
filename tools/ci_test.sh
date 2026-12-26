@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install the modules of this repository in fresh databases, run their tests,
-# rent something, and take the modules off again. Twice:
+# rent something, run random days beside a second bookkeeping (with Inventory),
+# and take the modules off again. Twice:
 #   alone   pan_rental only, so without Inventory, Website and the timeline
 #   with    everything here, with Inventory, the website and the timeline
 #
@@ -12,6 +13,7 @@
 #   against the Postgres in DB_HOST/DB_USER/DB_PASSWORD (default localhost,
 #   odoo, odoo).
 # RUNS="alone": only that one.
+# RANDOM_STEPS / RANDOM_SEED: how long and which random run (300, 1).
 # ODOO_IMAGE / PG_IMAGE override the images (e.g. a registry mirror).
 # CI_NAME: the name its containers and network start with.
 set -euo pipefail
@@ -90,6 +92,12 @@ run() {
   for module in ${ours//,/ }; do
     grep -qE "odoo\.addons\.$module\.tests\..*Starting " "$log" || fail "no test of $module ran."
   done
+  if [[ ",$ours," == *",pan_rental_stock,"* ]]; then
+    { echo "SEED, STEPS = ${RANDOM_SEED:-1}, ${RANDOM_STEPS:-300}"; cat "$here"/tools/random_run/*.py; } \
+      | odoo "$db" shell --no-http --log-level=error >"$log" 2>&1 || { tail -40 "$log"; fail "the random run stopped."; }
+    grep "^RANDOM RUN:" "$log" || { tail -40 "$log"; fail "the random run did not finish."; }
+    grep -q "^RANDOM RUN:.* 0 differences" "$log" || { grep "^DIFFERENCE" "$log" | head -20; fail "the random run found differences."; }
+  fi
   odoo "$db" shell --no-http --log-level=info <"$here/tools/ci_uninstall.py" >"$log" 2>&1 \
     || { tail -40 "$log"; fail "uninstall stopped."; }
   bad="$(grep -E " (WARNING|ERROR|CRITICAL) |LEFT BEHIND|NOT CLEAN|Traceback|Error:" "$log" || true)"

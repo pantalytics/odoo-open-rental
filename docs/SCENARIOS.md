@@ -7,7 +7,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 - `todo`: not run yet; other words say what was looked at
 - `unit`: an Odoo test; `http`: an Odoo test over HTTP
 - `both`: an Odoo test with two transactions at the same moment
-- `E01`: the check with that number in tools/e2e/run.cjs, in a browser
+- `E01`: the check with that number in tools/e2e/run.cjs, in a browser; `F01`: in tools/e2e/first.cjs, on an empty database
+- `random`: tools/random_run, random days beside a second bookkeeping
 - `✗`: does not do what is expected, with the reason
 
 ## Prices
@@ -26,6 +27,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | A10 | T | An old screen saves a price of the old period | The server's price for the new period | must | unit |
 | A11 | T | Confirms a product without any price | Refused, with the name of the product | must | unit |
 | A12 | T | Prices with tax included, a customer without tax | As Odoo does with sales prices | | unit |
+| A13 | T | A price is added after the quotation was made | Says so, one click takes it over; not confirmed for nothing | must | unit, F04 |
+| A14 | B | A weekend at one price | 3 nights, from 12:00 to 10:00; any day of the week | | unit |
 
 ## Orders and what is free
 
@@ -47,6 +50,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | O14 | T | A salesperson who sees own orders only | Counts everybody's orders, shows none of them | must | unit |
 | O15 | T | Uses a quotation template | Lines are rented, with prices of the period | | unit |
 | O16 | T | Two companies in one database | Each counts its own | must | unit |
+| O17 | P | Not enough free, extra chairs are hired in | An administrator confirms anyway, the order is Short; a salesperson cannot | must | unit, E27 |
+| O18 | T | Forgot to fill in how many there are | "There are none", with a button to fill it in | must | unit |
+| O19 | T | A period in the past | Says so before Confirm | | unit |
+| O20 | T | Rents a product nobody follows in stock from two warehouses | Counted for the whole company, Short finds it | must | unit, random |
 
 ## Pick-up and return
 
@@ -64,6 +71,11 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | R10 | T | Cancels with the drill away | Refused, says why | must | unit |
 | R11 | T | Lets the customer sign for what was taken | A page with period, pieces, serial numbers | | unit |
 | R12 | T | What has to go out and come back today | A list for each, late ones first | must | unit, E07 |
+| R13 | P | 190 of 200 back, 10 are broken | Not Coming Back: a line at the sales price, 10 fewer chairs, Undo restores | must | unit, E26 |
+| R14 | T | Undoes a return while the drill is promised again | Done, and says whose order is short | must | unit |
+| R15 | T | Undoes the pick-up of a drill that is back and with the next customer | Refused | must | unit, random |
+| R16 | T | Inside the margin / after it | Orange, due / red, late | | unit |
+| R17 | T | Hundreds of days of all of this, in any order | Money, stock and what is free add up | must | random |
 
 ## Stock and serial numbers
 
@@ -91,6 +103,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | G03 | T | Drags an order to another day | Period and price follow; refused when not free, and it goes back | must | unit, E10 |
 | G04 | T | Drags over free days | A new order for that product and those days | must | unit |
 | G05 | T | Late or short | A warning sign | must | unit |
+| G06 | T | A colleague moved the bar in the meantime | Not moved over it, the screen refreshes | must | unit |
+| G07 | T | A late drill | The bar runs on to now | | unit |
 
 ## Website
 
@@ -104,6 +118,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W06 | B | Buys a helmet with it | Both in one cart | | http, E18 |
 | W07 | B | Paid, and in between the bike was gone | No error page; a to-do for the salesperson | must | unit |
 | W08 | B | On a phone | Works at 390 wide | must | E20 |
+| W09 | B | Changes the dates in the cart and presses Checkout at once, on a phone | The new dates are paid | must | E25 |
+| W10 | B | Signs the quotation online, and it is gone | No error; a to-do for the salesperson | must | unit |
 
 ## Around it
 
@@ -112,5 +128,5 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | X01 | T | Uninstalls | Nothing of ours stays; orders stay as sales orders with their amounts | must | tools/ci_test.sh |
 | X02 | T | Works in Dutch | Everything translated | | looked at the counter's screens, not the website and the mails |
 | X03 | T | Asks what the drills earned per month | A report by day, product, category | | unit |
-| X04 | T | 500 products, 5,000 orders, asks what is free | Within a second | | 0.1 s; the filter Short 6 s |
+| X04 | T | 500 products, 5,000 orders, asks what is free | Within a second | | 0.03 s; the filter Short 0.7 s |
 | X05 | T | Comes from Enterprise | Every column has a place or a reason | must | [DESIGN](DESIGN.md#coming-from-enterprise) |

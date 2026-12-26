@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:10+0000\n"
-"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"POT-Creation-Date: 2026-12-26 16:33+0000\n"
+"PO-Revision-Date: 2026-12-26 16:33+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,17 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid ", %s free"
+msgstr ", %s vrij"
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Agreed Return"
+msgstr "Afgesproken retour"
 
 #. module: pan_rental_schedule
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
@@ -54,6 +65,11 @@ msgid "Late or Short"
 msgstr "Te laat of tekort"
 
 #. module: pan_rental_schedule
+#: model:ir.model.fields,help:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Of pieces that are late: their bar runs on to now."
+msgstr "Van stuks die te laat zijn: hun balk loopt door tot nu."
+
+#. module: pan_rental_schedule
 #: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_color
 msgid "Pan Schedule Color"
 msgstr ""
@@ -62,6 +78,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
 msgid "Pick-up"
 msgstr "Ophalen"
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_quantity
+msgid "Pieces"
+msgstr "Stuks"
 
 #. module: pan_rental_schedule
 #: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_price
@@ -80,11 +101,6 @@ msgid "Rental Schedule"
 msgstr "Verhuurplanning"
 
 #. module: pan_rental_schedule
-#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_product_id
-msgid "Rented Product"
-msgstr "Verhuurd product"
-
-#. module: pan_rental_schedule
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
 msgid "Return"
 msgstr "Retour"
@@ -99,9 +115,4 @@ msgstr "Verkooporderregel"
 #: model:ir.ui.menu,name:pan_rental_schedule.menu_schedule
 msgid "Schedule"
 msgstr "Planning"
-
-#. module: pan_rental_schedule
-#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_gantt
-msgid "order_partner_id,order_id"
-msgstr ""
 

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:10+0000\n"
-"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"POT-Creation-Date: 2026-12-26 16:33+0000\n"
+"PO-Revision-Date: 2026-12-26 16:33+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -32,11 +32,6 @@ msgstr "%s is alleen te huur. Verwijder het en voeg het opnieuw toe met een peri
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
 msgid "Available"
 msgstr "Beschikbaar"
-
-#. module: pan_website_rental
-#: model_terms:ir.ui.view,arch_db:pan_website_rental.cart_lines
-msgid "Change Period"
-msgstr "Periode wijzigen"
 
 #. module: pan_website_rental
 #. odoo-python
@@ -95,6 +90,11 @@ msgid "ID"
 msgstr ""
 
 #. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "Install Odoo's Click & Collect: customers choose it as the delivery"
+msgstr "Installeer Click & Collect van Odoo: klanten kiezen het als levering"
+
+#. module: pan_website_rental
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_mon
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_mon
 msgid "Monday"
@@ -121,6 +121,11 @@ msgstr "Maar %s beschikbaar in deze periode."
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.period_fields
 msgid "Pick-up"
 msgstr "Ophalen"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "Pick-up at the Shop"
+msgstr "Ophalen in de winkel"
 
 #. module: pan_website_rental
 #: model:ir.model,name:pan_website_rental.model_product_template

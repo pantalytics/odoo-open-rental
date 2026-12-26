@@ -6,14 +6,25 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:10+0000\n"
-"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"POT-Creation-Date: 2026-12-26 16:33+0000\n"
+"PO-Revision-Date: 2026-12-26 16:33+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid ", %s free"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Agreed Return"
+msgstr ""
 
 #. module: pan_rental_schedule
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
@@ -53,6 +64,11 @@ msgid "Late or Short"
 msgstr ""
 
 #. module: pan_rental_schedule
+#: model:ir.model.fields,help:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Of pieces that are late: their bar runs on to now."
+msgstr ""
+
+#. module: pan_rental_schedule
 #: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_color
 msgid "Pan Schedule Color"
 msgstr ""
@@ -60,6 +76,11 @@ msgstr ""
 #. module: pan_rental_schedule
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
 msgid "Pick-up"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_quantity
+msgid "Pieces"
 msgstr ""
 
 #. module: pan_rental_schedule
@@ -79,11 +100,6 @@ msgid "Rental Schedule"
 msgstr ""
 
 #. module: pan_rental_schedule
-#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_product_id
-msgid "Rented Product"
-msgstr ""
-
-#. module: pan_rental_schedule
 #: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
 msgid "Return"
 msgstr ""
@@ -97,10 +113,5 @@ msgstr ""
 #: model:ir.actions.act_window,name:pan_rental_schedule.schedule_action
 #: model:ir.ui.menu,name:pan_rental_schedule.menu_schedule
 msgid "Schedule"
-msgstr ""
-
-#. module: pan_rental_schedule
-#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_gantt
-msgid "order_partner_id,order_id"
 msgstr ""
 

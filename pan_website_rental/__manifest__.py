@@ -3,7 +3,7 @@
 {
     "name": "Open Rental: Website",
     "summary": "Rent on the website: pick a period, see the price and what is free, pay",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Website/Website",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-rental",

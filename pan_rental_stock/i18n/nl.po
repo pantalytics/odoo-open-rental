@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:10+0000\n"
-"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"POT-Creation-Date: 2026-12-26 16:33+0000\n"
+"PO-Revision-Date: 2026-12-26 16:33+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,14 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_rental_stock
+#. odoo-python
+#: code:addons/pan_rental_stock/models/res_company.py:0
+msgid ""
+"%(location)s is in the warehouse %(warehouse)s. Rented goods are not on the "
+"shelf: choose a location outside every warehouse."
+msgstr "%(location)s ligt in het magazijn %(warehouse)s. Verhuurde goederen liggen niet op de plank: kies een locatie buiten elk magazijn."
 
 #. module: pan_rental_stock
 #. odoo-python
@@ -96,10 +104,16 @@ msgid "Display Name"
 msgstr "Schermnaam"
 
 #. module: pan_rental_stock
+#. odoo-python
+#: code:addons/pan_rental_stock/models/product.py:0
+msgid "From now on stock says how many there are. Put the %s pieces in stock."
+msgstr "Vanaf nu zegt de voorraad hoeveel er zijn. Zet de %s stuks op voorraad."
+
+#. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__has_lots
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard_line__has_lots
 msgid "Has Lots"
-msgstr ""
+msgstr "Heeft serienummers"
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_account_move_line__id
@@ -119,7 +133,7 @@ msgstr ""
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard_line__is_serial
 msgid "Is Serial"
-msgstr ""
+msgstr "Heeft serienummer"
 
 #. module: pan_rental_stock
 #: model:ir.model,name:pan_rental_stock.model_account_move_line
@@ -136,7 +150,7 @@ msgstr "Locatie van verhuurde spullen"
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard_line__lot_known
 msgid "Lot Known"
-msgstr ""
+msgstr "Serienummer bekend"
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover__lot_id
@@ -193,6 +207,12 @@ msgid "Pieces"
 msgstr "Stuks"
 
 #. module: pan_rental_stock
+#. odoo-python
+#: code:addons/pan_rental_stock/models/product.py:0
+msgid "Pieces for Rent"
+msgstr "Stuks voor verhuur"
+
+#. module: pan_rental_stock
 #: model_terms:ir.ui.view,arch_db:pan_rental_stock.product_template_list
 msgid "Pieces in Stock and Away"
 msgstr "Stuks op voorraad en weg"
@@ -229,9 +249,19 @@ msgid "Serial Numbers"
 msgstr "Serienummers"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order_line__pan_lot_out_ids
+msgid "Serial Numbers Away"
+msgstr "Serienummers die weg zijn"
+
+#. module: pan_rental_stock
 #: model:ir.model,name:pan_rental_stock.model_stock_move
 msgid "Stock Move"
 msgstr "Voorraadverplaatsing"
+
+#. module: pan_rental_stock
+#: model:ir.model.fields,help:pan_rental_stock.field_sale_order_line__pan_lot_out_ids
+msgid "Which pieces the customer has now."
+msgstr "Welke stuks de klant nu heeft."
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,help:pan_rental_stock.field_sale_order_line__pan_lot_ids

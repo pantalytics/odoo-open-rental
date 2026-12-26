@@ -35,7 +35,7 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 3. **Which price wins.** A price has a period (1 day, 1 week) and may name variants and a pricelist. The order's pricelist
    goes before prices without one, a named variant before prices for all. Of what is left the cheapest total wins, counted
    in whole periods: 9 days at 10 a day or 50 a week is 90, not 2 weeks at 100. Periods are not mixed. The line says which.
-   Ordinary sales discounts of a pricelist do not touch a rental price.
+   Percentage and discount rules of a pricelist do not touch a rental price.
 4. **Days are on the clock**: a day ends at the same time the next day, also when the clock changes; a month on the same
    date. An hour is an hour. The clock is the company's (`Time Zone` in the settings), whoever looks.
 5. **Overnight periods** count nights, from the pick-up time to the return time the next day.
@@ -45,24 +45,28 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
    their start minus the preparation time to their end. Returned earlier is free earlier. Too late is away for another 24
    hours. A quotation keeps nothing.
 8. **Never the same piece twice.** Confirm, and every later change that takes more, is refused when it does not fit, also
-   for two people at the same second. No button to do it anyway: who hires extra pieces adds them to the product.
-   A product without a number of pieces is not counted.
+   for two people at the same second. A sales administrator can confirm it anyway, after a question: that is written on the
+   order and it is Short. Never on the website or by a payment, and a serial number never goes out twice.
+   A product without a number of pieces is not counted. Set to zero, there are none.
 9. **Paying online holds the goods**: 30 minutes from the moment of paying, until the start (7 days at most) while a bank transfer
    is under way. Not free any more: the customer is told before paying. Paid and still not free: the order stays a
-   quotation and the salesperson gets a to-do; nobody sees an error page.
+   quotation and the salesperson gets a to-do; nobody sees an error page. The same when the customer signs online.
 10. **Pick-up and return are records**, not numbers to type: who, when, how many, which serial numbers. A mistake is
     undone, which stays visible. A screen that was opened before somebody else picked up is refused.
 11. **Late costs** are per piece: whole days at the day price and hours at the hour price, hours never more than a day.
     Nothing within the margin of the company. Shown before the return is saved; the user can leave them out. They become a line
-    on the order.
+    on the order. Until the margin is over an order is due (orange), after it late (red).
 12. **Longer after the invoice**: what is invoiced keeps its price, the difference becomes a line of its own. Shorter
-    after the invoice changes no amount; the order says so.
+    after the invoice changes no amount; the order says so. The same once a part is back: only the pieces that are still away or
+    still to come pay for the longer period.
 13. **Cancel** is refused once something was picked up: return or undo first. An order with a pick-up on it stays. Copy
-    gives a quotation without pick-ups and late costs, with the period moved to the future and prices of today.
+    gives a quotation without pick-ups and late costs, with the period moved to the future and prices of today. An order whose product got its first price afterwards is
+    confirmed after Update Prices, not for nothing.
 14. **Stock** (with Inventory): the goods stay the company's. A pick-up moves them to the location At Customers, a
     return back to the warehouse. No sales delivery is made. What is not on the shelf cannot be picked up.
 15. **Pieces with a serial number** are chosen by Odoo when the order is confirmed and can be changed until the pick-up. One
-    piece covers the whole period: when only parts of two pieces are free it is refused. Another piece at the counter is allowed when it is not promised.
+    piece covers the whole period: when only parts of two pieces are free it is refused. Another piece at the counter is allowed when it is not promised. A piece
+    that came back can go out again on the same order while others are still to be picked up.
 16. **Selling a piece that is promised** is not blocked. Planned deliveries count as away; what does not fit any more
     is marked Short on the order and has a filter.
 17. **Website:** the customer picks a period, sees the price and whether it is free, and the server checks both again
@@ -73,18 +77,30 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 ### Decided while building
 
 19. **Pick-up before the start** is allowed when the goods are free until then. The price stays.
-20. **Counted as away late**: a piece that is not back counts as away for 24 hours more, each time it is looked at. Late starts at
-    the minute of the return; the margin is only about the costs, which count in whole minutes and started hours.
+20. **Counted as away late**: a piece that is not back counts as away for 24 hours more, each time it is looked at. Late costs
+    count from the minute of the return, in whole minutes and started hours, once the margin is over.
 21. **Found again**: a return of goods that Inventory no longer had at customers (somebody counted them away) comes back as an
     inventory gain, so that a return is never refused. Moves carry the time of saving; the date of the return is on our record.
 22. **No cost of goods** on a rental invoice: the goods are still the company's. Purchases that are on their way do not count as free.
-23. **The schedule**: copying a bar makes a new order. A search for a product shows its row, also when it is free.
+23. **The schedule**: copying a bar makes a new order. A search for a product shows its row, also when it is free. A late bar
+    runs on to now. A bar that somebody else moved in the meantime is not moved over: the screen refreshes.
 24. **Website**: the shop's clock counts, not the visitor's. Closed days are about the day of pick-up and of return. Three years
     ahead at most. A rental needs a delivery method, as all goods do in Odoo. Carts that are merged at sign-in take the period of the
     cart they come in. Order Again leaves rentals out. Something that is rented and sold can be in one cart both ways.
-25. **A cart keeps nothing** until the customer pays, and a change to the cart drops what was held.
+25. **A cart keeps nothing** until the customer pays, and a change to the cart drops what was held. The period in the cart is
+    saved by itself. Carts are not among the rental orders.
+26. **Not coming back** is said at the return, per line. The piece goes off the count, or out of stock with Inventory, and
+    becomes a line at the sales price that can be changed. Undo puts it back and takes the line off.
+27. **An undone return** may leave somebody else short, because it did happen: the user is told whose order. The pick-up of a
+    piece that came back cannot be undone, the return first.
+28. **Weekend** is a period of 3 nights, pick-up from 12:00 and return at 10:00. It does not know which day it is: from
+    Tuesday it costs the same.
+29. **Prices, periods and hand-overs are written by the app only.** Who may sell cannot change a count of what was picked up,
+    a price rule or somebody else's order, also not outside the screens.
+30. **Quantities of a pick-up and return** are in the unit of the product, whatever the order was made in. Money on a part of
+    a dozen follows Odoo's two decimals: two pieces are 0.17.
 
-Not there: deposits, kits, several periods on one order, delivery planning, reminders by mail, damage registration,
+Not there: a deposit per product, kits, several periods on one order, delivery planning, reminders by mail, damage registration,
 several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
 ## Coming from Enterprise

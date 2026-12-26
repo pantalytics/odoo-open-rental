@@ -24,8 +24,10 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 
 - **Prices** per hour, day, night, week, month or a period of your own, per variant and per pricelist. The cheapest wins.
 - **What is free** is on the order before it is confirmed. What does not fit is refused, also when two people confirm at once.
+  A sales administrator can confirm it anyway; the order is then marked Short.
 - **Pick-up and return** in two clicks, in parts when needed, with Undo.
 - **Late**: the costs are shown at the return and become a line on the order.
+- **Not coming back**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
 - **Longer or shorter** after the invoice: a line with the difference.
 - **Schedule**: drag an order to another day, or draw a new one.
 - **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
@@ -42,6 +44,9 @@ Not there: deposits, kits, delivery planning. The whole list is at the end of th
 4. On a product tick Rental and fill in the prices. Without Inventory also how many there are.
 
 Who may sell may rent out; a sales administrator sets up. For the website, publish a delivery method: Odoo asks for one.
+To let customers pick up at the shop, install Odoo's own Click & Collect (`website_sale_collect`), part of Community.
+
+The schedule needs `pan_web_gantt` 19.0.1.2.0 or later.
 
 ## Licence
 

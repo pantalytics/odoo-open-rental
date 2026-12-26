@@ -7,9 +7,13 @@ stock = "pan_lot_ids" in env["sale.order.line"]
 values = {"name": "CI Drill", "type": "consu", "pan_rent_ok": True, "taxes_id": False}
 if stock:
     values["is_storable"] = True
+env.company.pan_deposit_account_id = env["account.account"].create(
+    {"name": "Deposits", "code": "219988", "account_type": "liability_current"}
+)
 drill = env["product.product"].create(
     {
         **values,
+        "pan_deposit": 25,
         "pan_rental_price_ids": [
             (0, 0, {"period_id": env.ref("pan_rental.period_day").id, "price": 10})
         ],
@@ -32,14 +36,16 @@ order = env["sale.order"].create(
 order.action_confirm()
 action = order.action_pan_pickup()
 env[action["res_model"]].with_context(**action["context"]).create({}).action_apply()
-line = order.order_line
-assert line.qty_delivered == 2 and order.amount_untaxed == 40, (
+line = order.order_line.filtered(lambda line: not line.pan_cost_of_id)
+# A deposit of 50 is on the order, and stays there.
+assert line.qty_delivered == 2 and order.amount_untaxed == 90, (
     line.qty_delivered,
     order.amount_untaxed,
 )
 order_id, line_id = order.id, line.id
+order._create_invoices().action_post()
 quotation = order.copy()
-quotation_id = quotation.id
+quotation_id, drill_id = quotation.id, drill.id
 env.cr.commit()
 
 env["ir.module.module"].search(
@@ -66,12 +72,12 @@ for query in (
         left += found
 order = env["sale.order"].browse(order_id)
 line = env["sale.order.line"].browse(line_id)
-if order.state != "sale" or order.amount_untaxed != 40:
+if order.state != "sale" or order.amount_untaxed != 90:
     print("NOT CLEAN: the order is now", order.state, order.amount_untaxed)
     left += 1
 env.cr.execute(
-    "SELECT order_id, qty_delivered_method, qty_delivered FROM sale_order_line WHERE order_id IN %s ORDER BY order_id",
-    [(order_id, quotation_id)],
+    "SELECT order_id, qty_delivered_method, qty_delivered FROM sale_order_line WHERE order_id IN %s AND product_id = %s ORDER BY order_id",
+    [(order_id, quotation_id), drill_id],
 )
 found = env.cr.fetchall()
 if found != [
@@ -88,6 +94,6 @@ if env.cr.fetchone()[0]:
     left += 1
 # The order still works: a note and an invoice.
 order.message_post(body="After")
-order.order_line.product_uom_qty = 3
+line.product_uom_qty = 3
 env.cr.close()
 print("UNINSTALLED" if not left else "NOT CLEAN")

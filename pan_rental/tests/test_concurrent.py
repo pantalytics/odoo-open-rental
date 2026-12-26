@@ -156,3 +156,62 @@ class TestConcurrent(BaseCase):
         with self.transaction() as cr:
             line = self.env(cr)["sale.order"].browse(order_id).order_line
             self.assertEqual(line.qty_delivered, 1)
+
+    def test_the_same_refund(self):
+        """Refund Deposit pressed twice: one credit note."""
+        order_id, product_id = self.ids[0][0], self.ids[1]
+        with self.transaction() as cr:
+            env = self.env(cr)
+            company = env.company
+            before = company.pan_deposit_account_id.id, company.pan_deposit_product_id
+            account = env["account.account"].create(
+                {
+                    "name": "Concurrent deposits",
+                    "code": "219987",
+                    "account_type": "liability_current",
+                }
+            )
+            made = [account.id]
+            self.addCleanup(self.clean_deposit, before[0], bool(before[1]), made)
+            company.pan_deposit_account_id = account
+            env["product.product"].browse(product_id).pan_deposit = 20
+            order = env["sale.order"].browse(order_id)
+            order.order_line._pan_make_deposit()
+            order.action_confirm()
+            order._create_invoices().action_post()
+            order._pan_hand_over("pickup", [(order._pan_get_rental_lines(), 1, {})])
+            order._pan_hand_over("return", [(order._pan_get_rental_lines(), 1, {})])
+            self.assertTrue(order.pan_has_refund)
+
+        def refund(env):
+            env["sale.order"].browse(order_id)._pan_refund_deposit()
+            return True
+
+        results = self.both(refund, refund)
+        self.assertEqual(
+            sorted(type(result).__name__ for result in results), ["UserError", "bool"]
+        )
+        with self.transaction() as cr:
+            moves = self.env(cr)["sale.order"].browse(order_id).invoice_ids
+            self.assertEqual(
+                sorted(moves.mapped("move_type")), ["out_invoice", "out_refund"]
+            )
+
+    def clean_deposit(self, account, had_product, made):
+        with self.transaction() as cr:
+            env = self.env(cr)
+            company = env.company
+            moves = env["sale.order"].browse(self.ids[0]).invoice_ids.ids
+            for table, column in (
+                ("mail_message", "model = 'account.move' AND res_id"),
+                ("account_move", "id"),
+            ):
+                cr.execute(f"DELETE FROM {table} WHERE {column} = ANY(%s)", [moves])
+            cr.execute("DELETE FROM sale_order WHERE id = ANY(%s)", [self.ids[0]])
+            env.invalidate_all()
+            product = company.pan_deposit_product_id
+            company.pan_deposit_account_id = account
+            if not had_product:
+                company.pan_deposit_product_id = False
+                product.product_tmpl_id.unlink()
+            env["account.account"].browse(made).unlink()

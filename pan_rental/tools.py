@@ -3,12 +3,23 @@
 """Time and counting, without a database."""
 
 import math
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 from dateutil.relativedelta import relativedelta
 from pytz import timezone
 
 SECOND = 1 / 3600
+
+
+class Use(NamedTuple):
+    """Pieces that are away: from when until when, how many, for which order, and which pieces when known."""
+
+    start: datetime
+    stop: datetime
+    quantity: float
+    order: object
+    lots: tuple = ()
 
 
 def to_wall(moment, tz):

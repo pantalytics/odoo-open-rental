@@ -1,0 +1,201 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo.addons.pan_rental.tests.common import DAY
+from odoo.exceptions import UserError
+from odoo.tests import Form, tagged
+
+from .common import RentalStockCase
+
+
+@tagged("post_install", "-at_install")
+class TestLots(RentalStockCase):
+    def wizard(self, order, kind):
+        action = (
+            order.action_pan_pickup() if kind == "pickup" else order.action_pan_return()
+        )
+        return Form(self.env[action["res_model"]].with_context(**action["context"]))
+
+    def test_chosen_when_confirmed(self):
+        first = self.make_order(self.saw)
+        self.assertFalse(first.order_line.pan_lot_ids)
+        first.action_confirm()
+        second = self.make_order(self.saw, confirm=True)
+        self.assertEqual(len(first.order_line.pan_lot_ids), 1)
+        self.assertEqual(
+            first.order_line.pan_lot_ids | second.order_line.pan_lot_ids,
+            self.a | self.b,
+        )
+        third = self.make_order(self.saw)
+        with self.assertRaises(UserError):
+            third.action_confirm()
+
+    def test_best_fit(self):
+        """The saw that comes back just before, so that the other one stays free for long."""
+        first = self.make_order(self.saw, days=2, confirm=True)
+        used = first.order_line.pan_lot_ids
+        second = self.make_order(self.saw, start=self.start + 2 * DAY, confirm=True)
+        self.assertEqual(second.order_line.pan_lot_ids, used)
+
+    def test_one_piece_for_the_whole_period(self):
+        first = self.make_order(self.saw, days=2, confirm=True)
+        second = self.make_order(
+            self.saw, start=self.start + 3 * DAY, days=2, confirm=True
+        )
+        second.order_line.pan_lot_ids = (self.a | self.b) - first.order_line.pan_lot_ids
+        order = self.make_order(self.saw, days=5)
+        self.assertIn("1 asked, 0 free", order.pan_rental_warning)
+        with self.assertRaises(UserError):
+            order.action_confirm()
+
+    def test_choose_another(self):
+        first = self.make_order(self.saw, confirm=True)
+        other = (self.a | self.b) - first.order_line.pan_lot_ids
+        first.order_line.pan_lot_ids = other
+        self.assertEqual(first.order_line.pan_lot_ids, other)
+        # Added to it, which is what a hasty user does: the new one wins.
+        first.order_line.pan_lot_ids = self.a | self.b
+        self.assertEqual(first.order_line.pan_lot_ids, (self.a | self.b) - other)
+        # Taken away: there has to be one.
+        first.order_line.pan_lot_ids = False
+        self.assertEqual(len(first.order_line.pan_lot_ids), 1)
+
+    def test_choose_what_is_promised(self):
+        first = self.make_order(self.saw, confirm=True)
+        second = self.make_order(self.saw, confirm=True)
+        with self.assertRaisesRegex(UserError, first.name):
+            second.order_line.pan_lot_ids = first.order_line.pan_lot_ids
+
+    def test_more_and_less(self):
+        order = self.make_order(self.saw, confirm=True)
+        kept = order.order_line.pan_lot_ids
+        order.order_line.product_uom_qty = 2
+        self.assertEqual(order.order_line.pan_lot_ids, self.a | self.b)
+        order.order_line.product_uom_qty = 1
+        self.assertEqual(len(order.order_line.pan_lot_ids), 1)
+        self.assertTrue(kept)
+
+    def test_period_moves_to_where_the_piece_is_taken(self):
+        first = self.make_order(self.saw, confirm=True)
+        second = self.make_order(self.saw, start=self.start + 10 * DAY, confirm=True)
+        second.order_line.pan_lot_ids = first.order_line.pan_lot_ids
+        first.write(
+            {
+                "pan_rental_start": self.start + 10 * DAY,
+                "pan_rental_stop": self.start + 13 * DAY,
+            }
+        )
+        self.assertFalse(first.order_line.pan_lot_ids & second.order_line.pan_lot_ids)
+
+    def test_there_and_back(self):
+        order = self.make_order(self.saw, 2, confirm=True)
+        form = self.wizard(order, "pickup")
+        self.assertEqual(len(form.line_ids), 2)
+        form.save().action_apply()
+        self.assertEqual(order.order_line.pan_handover_ids.lot_id, self.a | self.b)
+        self.assertEqual(self.on_shelf(self.saw), 0)
+        # One of the two comes back.
+        form = self.wizard(order, "return")
+        with form.line_ids.edit(0) as row:
+            lot = row.lot_id
+            row.quantity = 0
+        form.save().action_apply()
+        self.assertEqual(self.on_shelf(self.saw, lot), 0)
+        self.assertEqual(self.on_shelf(self.saw), 1)
+        self.wizard(order, "return").save().action_apply()
+        self.assertEqual(order.pan_rental_status, "returned")
+        self.assertEqual(self.on_shelf(self.saw, lot), 1)
+
+    def test_another_at_the_counter(self):
+        order = self.make_order(self.saw, confirm=True)
+        other = (self.a | self.b) - order.order_line.pan_lot_ids
+        form = self.wizard(order, "pickup")
+        with form.line_ids.edit(0) as row:
+            row.lot_id = other
+        form.save().action_apply()
+        self.assertEqual(order.order_line.pan_lot_ids, other)
+        self.assertEqual(self.on_shelf(self.saw, other), 0)
+
+    def test_the_promised_one_at_the_counter(self):
+        first = self.make_order(self.saw, confirm=True)
+        second = self.make_order(self.saw, confirm=True)
+        form = self.wizard(first, "pickup")
+        with form.line_ids.edit(0) as row:
+            row.lot_id = second.order_line.pan_lot_ids
+        with self.assertRaisesRegex(UserError, second.name):
+            form.save().action_apply()
+
+    def test_the_same_twice(self):
+        order = self.make_order(self.saw, 2, confirm=True)
+        form = self.wizard(order, "pickup")
+        with form.line_ids.edit(0) as row:
+            row.lot_id = self.a
+        with form.line_ids.edit(1) as row:
+            row.lot_id = self.a
+        with self.assertRaises(UserError):
+            form.save().action_apply()
+
+    def test_no_or_wrong_number(self):
+        order = self.make_order(self.saw, confirm=True)
+        with self.assertRaisesRegex(UserError, "Which serial number"):
+            order._pan_hand_over("pickup", [(order.order_line, 1, {})])
+        foreign = self.env["stock.lot"].create(
+            {"name": "X", "product_id": self.table.id}
+        )
+        with self.assertRaisesRegex(UserError, "is not a Saw"):
+            order._pan_hand_over(
+                "pickup", [(order.order_line, 1, {"lot_id": foreign.id})]
+            )
+
+    def test_return_what_was_not_taken(self):
+        order = self.make_order(self.saw, confirm=True)
+        self.wizard(order, "pickup").save().action_apply()
+        other = (self.a | self.b) - order.order_line.pan_lot_ids
+        with self.assertRaisesRegex(UserError, "not taken along"):
+            order._pan_hand_over(
+                "return", [(order.order_line, 1, {"lot_id": other.id})]
+            )
+
+    def test_batch(self):
+        paint = self.make_product(
+            "Cushion", {self.day: 1}, is_storable=True, tracking="lot"
+        )
+        red, blue = self.env["stock.lot"].create(
+            [{"name": name, "product_id": paint.id} for name in ("RED", "BLUE")]
+        )
+        self.put(paint, 5, red)
+        self.put(paint, 5, blue)
+        order = self.make_order(paint, 7, confirm=True)
+        form = self.wizard(order, "pickup")
+        self.assertEqual(len(form.line_ids), 2)
+        form.save().action_apply()
+        self.assertEqual(self.on_shelf(paint), 3)
+        self.wizard(order, "return").save().action_apply()
+        self.assertEqual(self.on_shelf(paint, red), 5)
+        self.assertEqual(self.on_shelf(paint, blue), 5)
+
+    def test_undo(self):
+        order = self.make_order(self.saw, confirm=True)
+        self.wizard(order, "pickup").save().action_apply()
+        lot = order.order_line.pan_lot_ids
+        order.order_line.pan_handover_ids.action_undo()
+        self.assertEqual(self.on_shelf(self.saw, lot), 1)
+        self.assertEqual(self.at_customers(self.saw), 0)
+        self.wizard(order, "pickup").save().action_apply()
+        self.assertEqual(order.order_line.pan_lot_ids, lot)
+
+    def test_copy_and_draft(self):
+        order = self.make_order(self.saw, confirm=True)
+        self.assertFalse(order.copy().order_line.pan_lot_ids)
+        order.action_cancel()
+        other = self.make_order(self.saw, 2, confirm=True)
+        order.action_draft()
+        with self.assertRaises(UserError):
+            order.action_confirm()
+        self.assertTrue(other)
+
+    def test_document_names_the_pieces(self):
+        order = self.make_order(self.saw, confirm=True)
+        html = self.env["ir.actions.report"]._render_qweb_html(
+            "pan_rental.report_rental", order.ids
+        )[0]
+        self.assertIn(order.order_line.pan_lot_ids.name, html.decode())

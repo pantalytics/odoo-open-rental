@@ -133,6 +133,10 @@ class SaleOrder(models.Model):
         ]
         if problems:
             raise UserError("\n".join([self.env._("Not enough free."), *problems]))
+        self._pan_choose_pieces()
+
+    def _pan_choose_pieces(self):
+        """Which pieces, for goods that are followed one by one. There are enough of them by now."""
 
     # ----------------------------------------------------------------------------------------------- on screen
 

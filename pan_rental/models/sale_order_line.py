@@ -117,6 +117,10 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         return self.product_uom_id.round(self.product_uom_qty - self.qty_delivered)
 
+    def _pan_get_lots(self, kind):
+        """The ids of the pieces that can still be picked up or returned, for goods that are followed one by one."""
+        return ()
+
     def _pan_in_product_unit(self, quantity):
         self.ensure_one()
         return self.product_uom_id._compute_quantity(

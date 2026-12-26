@@ -90,7 +90,9 @@ class SaleOrder(models.Model):
                         "count": line.product_uom_id.round(max(there, 0)),
                     }
                 )
-        if kind == "return":
+        if kind == "pickup":
+            self._pan_check_early(asked, now)
+        else:
             for line in asked:
                 first = min(
                     line.pan_handover_ids.filtered(
@@ -127,6 +129,35 @@ class SaleOrder(models.Model):
                 ).late_line_id = late
         self._pan_log_handover(handovers)
         return handovers
+
+    def _pan_check_early(self, asked, now):
+        """Taken along before the period starts: somebody else may have them until then."""
+        if now >= self.pan_rental_start or now >= self.pan_rental_stop:
+            return
+        needs = {}
+        for line, quantity in asked.items():
+            needs[line.product_id] = needs.get(line.product_id, 0.0) + (
+                line._pan_in_product_unit(quantity + line.pan_qty_out)
+            )
+        products = self.env["product.product"].union(*needs)
+        self.env["pan.rental.guard"].sudo()._take(products)
+        free = products._pan_get_free(
+            now,
+            self.pan_rental_stop,
+            self.company_id,
+            self._pan_get_warehouse(),
+            order=self,
+        )
+        problems = [
+            self._pan_format_shortage(product, need, max(free[product], 0.0))
+            for product, need in needs.items()
+            if free[product] is not None
+            and product.uom_id.compare(need, free[product]) > 0
+        ]
+        if problems:
+            raise UserError(
+                "\n".join([self.env._("Not free before the period starts."), *problems])
+            )
 
     def _pan_get_late_hours(self, date):
         """How late a return on ``date`` is, nothing within the margin."""

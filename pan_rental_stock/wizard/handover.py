@@ -1,0 +1,100 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import api, fields, models
+from odoo.fields import Command
+
+
+class HandoverWizard(models.TransientModel):
+    _inherit = "pan.rental.handover.wizard"
+
+    has_lots = fields.Boolean(compute="_compute_has_lots")
+
+    @api.depends("line_ids.has_lots")
+    def _compute_has_lots(self):
+        for wizard in self:
+            wizard.has_lots = any(wizard.line_ids.mapped("has_lots"))
+
+    def _prepare_lines(self, line, there):
+        """A row for every serial number or batch."""
+        if self.kind == "return":
+            rows = list(line._pan_get_lots_out().items())
+        elif line.product_id.is_storable and line.product_id.tracking != "none":
+            rows = self._get_rows(line, there)
+        else:
+            return super()._prepare_lines(line, there)
+        return [
+            Command.create(
+                {
+                    "order_line_id": line.id,
+                    "there": quantity,
+                    "quantity": quantity,
+                    "lot_id": lot.id,
+                }
+            )
+            for lot, quantity in rows
+        ]
+
+    def _get_rows(self, line, there):
+        Lot = self.env["stock.lot"]
+        unit = line.product_id.uom_id
+        left = line._pan_in_product_unit(there)
+        rows = []
+        if line.product_id.tracking == "serial":
+            chosen = Lot.browse(line._pan_get_lots("pickup"))
+            for index in range(round(left)):
+                rows.append((chosen[index : index + 1], 1.0))
+        else:
+            for quant in (
+                self.env["stock.quant"]
+                .sudo()
+                ._gather(line.product_id, self.order_id.warehouse_id.lot_stock_id)
+            ):
+                part = min(left, quant.quantity)
+                if unit.compare(part, 0) > 0 and quant.lot_id:
+                    if rows and rows[-1][0] == quant.lot_id:
+                        rows[-1] = quant.lot_id, rows[-1][1] + part
+                    else:
+                        rows.append((quant.lot_id, part))
+                    left -= part
+            if unit.compare(left, 0) > 0:
+                rows.append((Lot, left))
+        return [
+            (lot, unit._compute_quantity(quantity, line.product_uom_id, round=False))
+            for lot, quantity in rows
+        ]
+
+    def _get_items(self):
+        return [
+            (line, quantity, {**extra, "lot_id": row.lot_id.id})
+            for row, (line, quantity, extra) in zip(
+                self.line_ids.filtered(lambda row: row._get_quantity()),
+                super()._get_items(),
+                strict=True,
+            )
+        ]
+
+
+class HandoverWizardLine(models.TransientModel):
+    _inherit = "pan.rental.handover.wizard.line"
+
+    lot_id = fields.Many2one(
+        "stock.lot",
+        string="Lot/Serial Number",
+        domain="[('product_id', '=', product_id)]",
+    )
+    has_lots = fields.Boolean(compute="_compute_has_lots")
+    is_serial = fields.Boolean(compute="_compute_has_lots")
+    lot_known = fields.Boolean(compute="_compute_has_lots")
+
+    @api.depends("order_line_id")
+    def _compute_has_lots(self):
+        for row in self:
+            product = row.order_line_id.product_id
+            row.has_lots = bool(row.lot_id) or (
+                product.is_storable and product.tracking != "none"
+            )
+            row.is_serial = product.is_storable and product.tracking == "serial"
+            # On a return it is what the customer has.
+            row.lot_known = row.wizard_id.kind == "return" and bool(
+                [lot for lot in row.order_line_id._pan_get_lots_out() if lot]
+            )

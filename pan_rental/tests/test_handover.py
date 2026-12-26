@@ -180,6 +180,13 @@ class TestHandover(RentalCase):
         with self.assertRaises(UserError):
             order.order_line.product_id = self.chair
 
+    def test_too_early(self):
+        """Tomorrow's drills are on the shelf, but somebody else has them the days before."""
+        self.make_order(quantity=2, confirm=True)
+        order = self.make_order(start=self.start + 5 * DAY, confirm=True)
+        with self.assertRaisesRegex(UserError, "before the period"):
+            self.hand_over(order, "pickup")
+
     def test_nobody_writes_them_by_hand(self):
         order = self.make_order(confirm=True)
         self.hand_over(order, "pickup")

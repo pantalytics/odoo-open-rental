@@ -3,11 +3,10 @@
 from datetime import timedelta
 
 from odoo import fields
+from odoo.addons.payment.tests.common import PaymentCommon
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
-
-from odoo.addons.payment.tests.common import PaymentCommon
 
 from .common import RentalCase
 

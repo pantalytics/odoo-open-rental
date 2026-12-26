@@ -5,7 +5,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.fields import Domain
 
-from ..tools import count_periods, late_costs, most_at_once
+from ..tools import Use, count_periods, late_costs, most_at_once
 
 # A piece that is not back in time is not promised to anybody for this long.
 LATE_AWAY = timedelta(hours=24)
@@ -100,7 +100,7 @@ class ProductProduct(models.Model):
 
     def _pan_get_away(self, start, stop, company, warehouse=False):
         """What takes pieces between ``start`` and ``stop``, of every order in the company:
-        ``{product: [(from, until, quantity in the product's unit, order)]}``."""
+        ``{product: [Use]}``, in the unit of the product."""
         away = {product: [] for product in self}
         if not self:
             return away
@@ -124,7 +124,13 @@ class ProductProduct(models.Model):
             waiting = line.product_uom_qty - line.qty_delivered
             if waiting > 0 and line.pan_rental_stop > start:
                 away[product].append(
-                    (begin, line.pan_rental_stop, to_unit(waiting), line.order_id)
+                    Use(
+                        begin,
+                        line.pan_rental_stop,
+                        to_unit(waiting),
+                        line.order_id,
+                        line._pan_get_lots("pickup"),
+                    )
                 )
             if line.pan_qty_out > 0:
                 until = line.pan_rental_stop
@@ -132,7 +138,13 @@ class ProductProduct(models.Model):
                     until = now + LATE_AWAY
                 # Taken along before the period starts counts from then.
                 away[product].append(
-                    (min(begin, now), until, to_unit(line.pan_qty_out), line.order_id)
+                    Use(
+                        min(begin, now),
+                        until,
+                        to_unit(line.pan_qty_out),
+                        line.order_id,
+                        line._pan_get_lots("return"),
+                    )
                 )
         return away
 
@@ -156,11 +168,16 @@ class ProductProduct(models.Model):
             for product in self
         }
 
+    @staticmethod
+    def _pan_drop_own(away, order):
+        """Without what the order has that is asking."""
+        asking = order._origin if order else None
+        return [use for use in away if not asking or use.order != asking]
+
     def _pan_count_free(self, pieces, away, start, stop, order=None):
         self.ensure_one()
         if pieces is None:
             return None
         begin = start - timedelta(hours=self.sudo().pan_preparation_hours)
-        asking = order._origin.id if order else 0
-        uses = [use[:3] for use in away if use[3].id != asking]
+        uses = [use[:3] for use in self._pan_drop_own(away, order)]
         return pieces - most_at_once(uses, begin, stop)

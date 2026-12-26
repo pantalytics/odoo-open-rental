@@ -87,13 +87,13 @@ class HandoverWizard(models.TransientModel):
         date = min(self.date, fields.Datetime.now())
         if self.date > fields.Datetime.now():
             raise UserError(self.env._("The date is in the future."))
-        for line in self.line_ids:
+        for order_line, lines in self.line_ids.grouped("order_line_id").items():
             there = (
-                line.order_line_id._pan_get_waiting()
+                order_line._pan_get_waiting()
                 if self.kind == "pickup"
-                else line.order_line_id.pan_qty_out
+                else order_line.pan_qty_out
             )
-            if line.order_line_id.product_uom_id.compare(line.there, there):
+            if order_line.product_uom_id.compare(sum(lines.mapped("there")), there):
                 raise UserError(
                     self.env._(
                         "Somebody else changed this order in the meantime. Close this and open it again."

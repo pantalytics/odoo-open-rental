@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="sale_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.pan.rental.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="pan_rental.sale_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='pan_rental_price_text']" position="before">
+                <field name="pan_has_lots" column_invisible="1" />
+                <field name="pan_lot_ids" widget="many2many_tags" options="{'no_create': True}" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_has_lots" readonly="parent.pan_rental_status == 'returned' or parent.locked" optional="show" />
+            </xpath>
+        </field>
+    </record>
+    <record id="rental_line_list" model="ir.ui.view">
+        <field name="name">sale.order.line.list.pan.rental.stock</field>
+        <field name="model">sale.order.line</field>
+        <field name="inherit_id" ref="pan_rental.rental_line_list" />
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="pan_lot_ids" widget="many2many_tags" optional="show" />
+            </field>
+        </field>
+    </record>
+    <record id="rental_line_search" model="ir.ui.view">
+        <field name="name">sale.order.line.search.pan.rental.stock</field>
+        <field name="model">sale.order.line</field>
+        <field name="inherit_id" ref="pan_rental.rental_line_search" />
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="pan_lot_ids" />
+            </field>
+            <filter name="group_product" position="after">
+                <filter name="group_lot" string="Serial Number" context="{'group_by': 'pan_lot_ids'}" />
+            </filter>
+        </field>
+    </record>
+    <record id="sale_order_search" model="ir.ui.view">
+        <field name="name">sale.order.search.pan.rental.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="pan_rental.sale_order_search" />
+        <field name="arch" type="xml">
+            <field name="user_id" position="before">
+                <field name="order_line" string="Serial Number" filter_domain="[('order_line.pan_lot_ids', 'ilike', self)]" />
+            </field>
+        </field>
+    </record>
+</odoo>

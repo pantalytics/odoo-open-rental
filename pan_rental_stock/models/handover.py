@@ -17,10 +17,6 @@ class RentalHandover(models.Model):
         text = super()._pan_describe()
         return f"{text} ({self.lot_id.name})" if self.lot_id else text
 
-    def _pan_get_quantity(self):
-        """In the unit of the product."""
-        return self.order_line_id._pan_in_product_unit(self.quantity)
-
     def _pan_get_shelf(self):
         warehouse = self.order_id.warehouse_id
         if not warehouse:
@@ -35,7 +31,7 @@ class RentalHandover(models.Model):
         self._pan_move(
             self._pan_get_shelf(),
             self.company_id._pan_get_rental_location(),
-            self._pan_get_quantity(),
+            self.quantity,
         )
 
     def _pan_move_back(self):
@@ -66,7 +62,7 @@ class RentalHandover(models.Model):
         ):
             shelf = origin
         unit = self.product_id.uom_id
-        quantity = self._pan_get_quantity()
+        quantity = self.quantity
         known = max(min(quantity, there), 0.0)
         if unit.compare(known, 0) > 0:
             self._pan_move(place, shelf, known)

@@ -59,7 +59,7 @@ class SaleOrder(models.Model):
     def _pan_hand_over(self, kind, items, date=None, charge_late=True):
         """Writes a pick-up or return.
 
-        :param items: ``[(order line, quantity, extra values)]``, the quantity in the unit of the line
+        :param items: ``[(order line, quantity, extra values)]``, the quantity in the unit of the product
         :param date: when, not in the future; now by default
         """
         self.ensure_one()
@@ -78,8 +78,8 @@ class SaleOrder(models.Model):
         if not items or any(quantity <= 0 for __, quantity, ___ in items):
             raise UserError(self.env._("Fill in how many."))
         for line, quantity in asked.items():
-            there = line._pan_get_waiting() if kind == "pickup" else line.pan_qty_out
-            if line.product_uom_id.compare(quantity, there) > 0:
+            there = line._pan_get_open(kind)
+            if line.product_id.uom_id.compare(quantity, there) > 0:
                 text = (
                     self.env._("%(product)s: %(count)s to pick up.")
                     if kind == "pickup"
@@ -89,9 +89,7 @@ class SaleOrder(models.Model):
                     text
                     % {
                         "product": line.product_id.display_name,
-                        "count": format_quantity(
-                            self.env, line.product_uom_id.round(max(there, 0))
-                        ),
+                        "count": format_quantity(self.env, max(there, 0)),
                     }
                 )
         if kind == "pickup":
@@ -141,7 +139,7 @@ class SaleOrder(models.Model):
         needs = {}
         for line, quantity in asked.items():
             needs[line.product_id] = needs.get(line.product_id, 0.0) + (
-                line._pan_in_product_unit(quantity + line.pan_qty_out)
+                quantity + line._pan_get_out()
             )
         products = self.env["product.product"].union(*needs)
         self.env["pan.rental.guard"].sudo()._take(products)
@@ -172,11 +170,10 @@ class SaleOrder(models.Model):
         return hours if hours > max(self.company_id.pan_late_margin_hours, 0.0) else 0.0
 
     def _pan_get_late_price(self, line, date):
-        """Per unit of the line."""
-        price = line.product_id._pan_get_late_costs(
+        """Per piece."""
+        return line.product_id._pan_get_late_costs(
             self._pan_get_late_hours(date), self.currency_id, self.company_id
         )
-        return line.product_id.uom_id._compute_price(price, line.product_uom_id)
 
     def _pan_charge_late(self, line, quantity, date):
         price = self._pan_get_late_price(line, date)

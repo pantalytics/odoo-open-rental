@@ -2,8 +2,8 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import fields
 from odoo.addons.pan_rental.tests.common import DAY
-from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests import new_test_user, tagged
 
 from .common import RentalStockCase
 
@@ -212,6 +212,51 @@ class TestRentalStock(RentalStockCase):
         order.action_confirm()
         self.hand_over(order, "pickup")
         self.assertEqual(self.on_shelf(self.table), 0)
+
+    def test_five_of_a_dozen(self):
+        self.put(self.table, 2)
+        order = self.make_order(self.table, 1)
+        order.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
+        order.action_confirm()
+        self.hand_over(order, "pickup", 5)
+        self.assertEqual(self.on_shelf(self.table), 7)
+        self.assertEqual(self.table.pan_rental_stock_pieces, 12)
+        self.hand_over(order, "pickup")
+        self.assertEqual(self.on_shelf(self.table), 0)
+        self.hand_over(order, "return")
+        self.assertEqual(self.on_shelf(self.table), 12)
+        self.assertEqual(order.pan_rental_status, "returned")
+
+    def test_billing_user(self):
+        """Who only makes invoices may not read serial numbers, and still writes the lines of a normal order."""
+        user = new_test_user(
+            self.env,
+            "billing",
+            groups="base.group_user,account.group_account_invoice",
+            company_id=self.company.id,
+            company_ids=[(6, 0, self.company.ids)],
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": self.napkin.id})],
+            }
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        order.order_line.with_user(user).write({"name": "Napkins"})
+        self.assertEqual(order.order_line.name, "Napkins")
+
+    def test_location_inside_a_warehouse(self):
+        place = self.company._pan_get_rental_location()
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.company.pan_rental_location_id = self.shelf
+        order = self.make_order(self.table, 4, confirm=True)
+        self.hand_over(order, "pickup")
+        # Moved later, on the location itself.
+        place.location_id = self.shelf
+        self.env.invalidate_all()
+        self.assertEqual(self.table.pan_rental_stock_pieces, 10)
 
     def test_salesperson(self):
         user = self.salesman("counter")

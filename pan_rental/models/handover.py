@@ -35,7 +35,7 @@ class RentalHandover(models.Model):
     )
     date = fields.Datetime(required=True, readonly=True)
     quantity = fields.Float(digits="Product Unit", required=True, readonly=True)
-    product_uom_id = fields.Many2one(related="order_line_id.product_uom_id")
+    product_uom_id = fields.Many2one(related="product_id.uom_id")
     user_id = fields.Many2one(
         "res.users",
         string="By",
@@ -63,7 +63,10 @@ class RentalHandover(models.Model):
             line = handover.order_line_id
             if (
                 handover.kind == "pickup"
-                and line.product_uom_id.compare(line.pan_qty_out, handover.quantity) < 0
+                and line.product_id.uom_id.compare(
+                    line._pan_get_out(), handover.quantity
+                )
+                < 0
             ):
                 raise UserError(
                     self.env._(

@@ -37,7 +37,7 @@ class HandoverWizard(models.TransientModel):
     def _get_rows(self, line, there):
         Lot = self.env["stock.lot"]
         unit = line.product_id.uom_id
-        left = line._pan_in_product_unit(there)
+        left = there
         rows = []
         if line.product_id.tracking == "serial":
             chosen = Lot.browse(line._pan_get_lots("pickup"))
@@ -58,10 +58,7 @@ class HandoverWizard(models.TransientModel):
                     left -= part
             if unit.compare(left, 0) > 0:
                 rows.append((Lot, left))
-        return [
-            (lot, unit._compute_quantity(quantity, line.product_uom_id, round=False))
-            for lot, quantity in rows
-        ]
+        return rows
 
     def _get_items(self):
         return [

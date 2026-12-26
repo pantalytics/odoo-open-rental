@@ -50,11 +50,7 @@ class HandoverWizard(models.TransientModel):
         for wizard in self:
             commands = [Command.clear()]
             for line in wizard.order_id._pan_get_rental_lines():
-                there = (
-                    line._pan_get_waiting()
-                    if wizard.kind == "pickup"
-                    else line.pan_qty_out
-                )
+                there = line._pan_get_open(wizard.kind)
                 if there > 0:
                     commands += wizard._prepare_lines(line, there)
             wizard.line_ids = commands
@@ -104,12 +100,9 @@ class HandoverWizard(models.TransientModel):
         if self.date > fields.Datetime.now():
             raise UserError(self.env._("The date is in the future."))
         for order_line, lines in self.line_ids.grouped("order_line_id").items():
-            there = (
-                order_line._pan_get_waiting()
-                if self.kind == "pickup"
-                else order_line.pan_qty_out
-            )
-            if order_line.product_uom_id.compare(sum(lines.mapped("there")), there):
+            there = order_line._pan_get_open(self.kind)
+            unit = order_line.product_id.uom_id
+            if unit.compare(sum(lines.mapped("there")), there):
                 raise UserError(
                     self.env._(
                         "Somebody else changed this order in the meantime. Close this and open it again."
@@ -129,7 +122,7 @@ class HandoverWizardLine(models.TransientModel):
     order_line_id = fields.Many2one("sale.order.line", required=True)
     product_id = fields.Many2one(related="order_line_id.product_id", related_sudo=False)
     product_uom_id = fields.Many2one(
-        related="order_line_id.product_uom_id", related_sudo=False
+        related="order_line_id.product_id.uom_id", related_sudo=False
     )
     there = fields.Float(
         string="Open",

@@ -275,7 +275,7 @@ class SaleOrder(models.Model):
             if order.state == "cancel":
                 raise UserError(self.env._("%s is cancelled.", order.name))
             if before[order][0] != order.pan_rental_start and any(
-                line.qty_delivered > 0 for line in order._pan_get_rental_lines()
+                line._pan_get_picked() > 0 for line in order._pan_get_rental_lines()
             ):
                 raise UserError(
                     self.env._(
@@ -316,7 +316,9 @@ class SaleOrder(models.Model):
 
     def _action_cancel(self):
         for order in self.filtered("pan_is_rental"):
-            if any(line.qty_delivered > 0 for line in order._pan_get_rental_lines()):
+            if any(
+                line._pan_get_picked() > 0 for line in order._pan_get_rental_lines()
+            ):
                 raise UserError(
                     self.env._(
                         "%s was picked up, so it cannot be cancelled. Undo the pick-up if it did not happen, "

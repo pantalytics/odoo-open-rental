@@ -23,7 +23,7 @@ class TestPayment(PaymentCommon, RentalCase):
             partner_id=order.partner_id.id,
         )
         if state:
-            getattr(tx, f"_set_{state}")()
+            getattr(tx, f"_set_{state}")(*(["Refused"] if state == "error" else []))
             tx._post_process()
         return tx
 
@@ -63,6 +63,18 @@ class TestPayment(PaymentCommon, RentalCase):
     def test_payment_failed(self):
         order = self.make_order(quantity=2)
         self.pay(order, "canceled")
+        self.assertFalse(order.pan_hold_until)
+
+    @mute_logger("odoo.addons.payment.models.payment_transaction")
+    def test_second_payment_failed(self):
+        """A transfer is under way, and a card is refused: the goods still wait for the transfer."""
+        order = self.make_order(quantity=2)
+        first = self.pay(order, "pending")
+        until = order.pan_hold_until
+        self.pay(order, "error")
+        self.assertEqual(order.pan_hold_until, until)
+        first._set_canceled()
+        first._post_process()
         self.assertFalse(order.pan_hold_until)
 
     @mute_logger("odoo.addons.payment.models.payment_transaction")

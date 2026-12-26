@@ -71,6 +71,10 @@ class ProductProduct(models.Model):
             if warehouse
             else [("location_id.warehouse_id", "!=", False)]
         )
+        # What customers have is counted from the orders, also when somebody moved its location into a warehouse.
+        rented = company.sudo().pan_rental_location_id
+        if rented:
+            location += ["!", ("location_id", "child_of", rented.id)]
         lots = {product: set() for product in stored}
         counts = dict.fromkeys(stored, 0.0)
         for product, lot, quantity in (
@@ -101,7 +105,7 @@ class ProductProduct(models.Model):
             )
             & lines._pan_get_warehouse_domain(warehouse)
         ):
-            counts[line.product_id] += line._pan_in_product_unit(line.pan_qty_out)
+            counts[line.product_id] += line._pan_get_out()
             lots[line.product_id].update(line._pan_get_lots("return"))
         for product in stored:
             pieces[product] = Pieces(counts[product])

@@ -128,6 +128,12 @@ class RentalCase(TransactionCase):
         wizard.action_apply()
         return wizard
 
+    def free(self, product, start=None, days=3, order=None):
+        start = start or self.start
+        return product._pan_get_free(
+            start, start + timedelta(days=days), self.company, order=order
+        )[product]
+
     def invoice(self, order):
         invoice = order._create_invoices()
         invoice.action_post()

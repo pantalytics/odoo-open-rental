@@ -119,17 +119,16 @@ class ProductProduct(models.Model):
         )
         for line in self.env["sale.order.line"].sudo().search(domain):
             product = line.product_id.with_env(self.env)
-            to_unit = line._pan_in_product_unit
             begin = line.pan_rental_start - timedelta(
                 hours=line.product_id.pan_preparation_hours
             )
-            waiting = line.product_uom_qty - line.qty_delivered
+            waiting = line._pan_get_waiting()
             if waiting > 0 and line.pan_rental_stop > start:
                 away[product].append(
                     Use(
                         begin,
                         line.pan_rental_stop,
-                        to_unit(waiting),
+                        waiting,
                         line.order_id,
                         line._pan_get_lots("pickup"),
                     )
@@ -143,7 +142,7 @@ class ProductProduct(models.Model):
                     Use(
                         min(begin, now),
                         until,
-                        to_unit(line.pan_qty_out),
+                        line._pan_get_out(),
                         line.order_id,
                         line._pan_get_lots("return"),
                     )

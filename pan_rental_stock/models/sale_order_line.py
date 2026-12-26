@@ -66,7 +66,7 @@ class SaleOrderLine(models.Model):
         )
 
     def _pan_get_lots_out(self):
-        """What the customer has, in the unit of the line: ``{lot: quantity}``, an empty lot for goods without."""
+        """What the customer has, in the unit of the product: ``{lot: quantity}``, an empty lot for goods without."""
         self.ensure_one()
         out = defaultdict(float)
         for handover in self.pan_handover_ids:
@@ -76,7 +76,7 @@ class SaleOrderLine(models.Model):
         return {
             lot: quantity
             for lot, quantity in out.items()
-            if self.product_uom_id.compare(quantity, 0) > 0
+            if self.product_id.uom_id.compare(quantity, 0) > 0
         }
 
     @api.model
@@ -108,17 +108,18 @@ class SaleOrderLine(models.Model):
         return tuple((self.pan_lot_ids._origin - taken._origin).ids)
 
     def write(self, vals):
+        if "pan_lot_ids" not in vals:
+            return super().write(vals)
         before = {line: line.pan_lot_ids for line in self}
         result = super().write(vals)
-        if "pan_lot_ids" in vals:
-            for line in self.filtered(
-                lambda line: line.pan_is_rental and line.state == "sale"
-            ):
-                chosen = line.pan_lot_ids - before[line]
-                if chosen or line.pan_lot_ids != before[line]:
-                    self.env["pan.rental.guard"].sudo()._take(line.product_id)
-                    line.order_id._pan_choose_pieces({line: chosen})
-            self.order_id._pan_drop_hold()
+        for line in self.filtered(
+            lambda line: line.pan_is_rental and line.state == "sale"
+        ):
+            chosen = line.pan_lot_ids - before[line]
+            if chosen or line.pan_lot_ids != before[line]:
+                self.env["pan.rental.guard"].sudo()._take(line.product_id)
+                line.order_id._pan_choose_pieces({line: chosen})
+        self.order_id._pan_drop_hold()
         return result
 
     def _pan_set_lots(self, lots):

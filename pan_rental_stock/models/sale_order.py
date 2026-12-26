@@ -61,7 +61,7 @@ class SaleOrder(models.Model):
                     refused = asked - left - taken[line]
                     if refused:
                         order._pan_refuse_lot(refused[0], away, start, stop)
-                    need = round(line._pan_in_product_unit(line._pan_get_waiting()))
+                    need = round(line._pan_get_waiting())
                     kept = (asked | (line.pan_lot_ids & left)) - taken[line]
                     if len(asked - taken[line]) > need:
                         raise UserError(
@@ -131,7 +131,7 @@ class SaleOrder(models.Model):
                 if (
                     lot
                     and lot in out
-                    and line.product_uom_id.compare(seen[line, lot], out[lot]) > 0
+                    and product.uom_id.compare(seen[line, lot], out[lot]) > 0
                 ):
                     raise UserError(
                         self.env._("%(lot)s was not taken along.", lot=lot.name)
@@ -141,7 +141,7 @@ class SaleOrder(models.Model):
             if product.is_storable and product.tracking != "none":
                 line._pan_check_lot(lot)
             if product.is_storable and product.tracking == "serial":
-                if line.product_uom_id.compare(line._pan_in_product_unit(quantity), 1):
+                if product.uom_id.compare(quantity, 1):
                     raise UserError(self.env._("%s is one piece.", lot.name))
         if kind == "pickup":
             self._pan_check_promised(items)

@@ -195,6 +195,37 @@ class TestHandover(RentalCase):
         with self.assertRaises(UserError):
             order.order_line.product_id = self.chair
 
+    def test_five_of_a_dozen(self):
+        self.chair.write({"pan_late_price_day": 3})
+        order = self.make_order(self.chair, 1)
+        order.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
+        order.action_confirm()
+        self.make_past(order, ago=timedelta(hours=23, minutes=59))
+        line = order.order_line
+        wizard = Form(
+            self.env["pan.rental.handover.wizard"].with_context(
+                **order.action_pan_pickup()["context"]
+            )
+        )
+        row = wizard.save().line_ids
+        self.assertEqual((row.there, row.product_uom_id), (12, self.chair.uom_id))
+        self.hand_over(order, "pickup", 5, date=order.pan_rental_start)
+        self.assertEqual((line._pan_get_out(), line._pan_get_waiting()), (5, 7))
+        self.assertEqual(line.qty_delivered, 0.42)
+        self.assertEqual(
+            self.free(self.chair, order.pan_rental_stop - timedelta(hours=1), days=1),
+            188,
+        )
+        with self.assertRaisesRegex(UserError, "7 to pick up"):
+            order._pan_hand_over("pickup", [(line, 8, {})])
+        self.hand_over(order, "return")
+        late = order.order_line - line
+        self.assertEqual((late.product_uom_qty, late.price_unit), (5, 3))
+        self.hand_over(order, "pickup")
+        self.hand_over(order, "return")
+        self.assertEqual((line.qty_delivered, line.pan_qty_returned), (1, 1))
+        self.assertEqual((line.pan_qty_out, order.pan_rental_status), (0, "returned"))
+
     def test_too_early(self):
         """Tomorrow's drills are on the shelf, but somebody else has them the days before."""
         self.make_order(quantity=2, confirm=True)

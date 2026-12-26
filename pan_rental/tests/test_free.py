@@ -11,12 +11,6 @@ from .common import DAY, RentalCase
 
 @tagged("post_install", "-at_install")
 class TestFree(RentalCase):
-    def free(self, product, start=None, days=3, order=None):
-        start = start or self.start
-        return product._pan_get_free(
-            start, start + timedelta(days=days), self.company, order=order
-        )[product]
-
     def test_said_before_confirming(self):
         self.make_order(self.chair, 80, confirm=True)
         order = self.make_order(self.chair, 150)

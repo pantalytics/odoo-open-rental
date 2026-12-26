@@ -20,7 +20,16 @@ class PaymentTransaction(models.Model):
             if tx.state == "pending":
                 tx.sale_order_ids._pan_hold_pending()
             elif tx.state in ("cancel", "error"):
-                tx.sale_order_ids.filtered("pan_hold_until").pan_hold_until = False
+                for order in tx.sale_order_ids.filtered("pan_hold_until"):
+                    # Another payment for it may be under way, or be done and waiting to be handled.
+                    if not order.sudo().transaction_ids.filtered(
+                        lambda other, tx=tx: (
+                            other != tx
+                            and other.operation != "refund"
+                            and other.state not in ("cancel", "error")
+                        )
+                    ):
+                        order.pan_hold_until = False
         return super()._post_process()
 
     def _check_amount_and_confirm_order(self):

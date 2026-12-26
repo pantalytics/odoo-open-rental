@@ -30,6 +30,27 @@ class TestLots(RentalStockCase):
         with self.assertRaises(UserError):
             third.action_confirm()
 
+    def test_two_of_a_dozen(self):
+        lots = self.env["stock.lot"].create(
+            [{"name": f"SAW-{n}", "product_id": self.saw.id} for n in range(10)]
+        )
+        for lot in lots:
+            self.put(self.saw, 1, lot)
+        order = self.make_order(self.saw)
+        order.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
+        order.action_confirm()
+        self.assertEqual(len(order.order_line.pan_lot_ids), 12)
+        wizard = self.wizard(order, "pickup")
+        self.assertEqual(len(wizard.line_ids), 12)
+        for index in range(2, 12):
+            with wizard.line_ids.edit(index) as row:
+                row.quantity = 0
+        wizard.save().action_apply()
+        self.assertEqual(order.order_line._pan_get_out(), 2)
+        self.wizard(order, "pickup").save().action_apply()
+        self.wizard(order, "return").save().action_apply()
+        self.assertEqual(order.pan_rental_status, "returned")
+
     def test_taken_along_before_its_period(self):
         now = fields.Datetime.now()
         order = self.make_order(self.saw, start=now + 5 * DAY, days=1, confirm=True)

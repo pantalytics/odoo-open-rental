@@ -1,6 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 
 from .common import RentalCase
@@ -81,6 +81,22 @@ class TestRights(RentalCase):
         for record in (dialog, dialog.line_ids):
             with self.assertRaises(AccessError):
                 record.with_user(second).read(["display_name"])
+
+    def test_nobody_writes_what_is_away(self):
+        order = self.make_order(quantity=2, confirm=True)
+        self.hand_over(order, "pickup", 1)
+        line = order.order_line.with_user(
+            self.salesman("clerk", "sales_team.group_sale_salesman_all_leads")
+        )
+        for name in ("qty_delivered", "pan_qty_out", "pan_qty_returned"):
+            with self.assertRaises(UserError):
+                line.write({name: 2})
+            with self.assertRaises(UserError):
+                self.env["sale.order.line"].with_user(line.env.user).create(
+                    {"order_id": order.id, "product_id": self.chair.id, name: 1}
+                )
+        # A screen that sends back what is there.
+        line.write({"qty_delivered": 1})
 
     def test_prices_are_for_managers(self):
         user = self.salesman("sells")

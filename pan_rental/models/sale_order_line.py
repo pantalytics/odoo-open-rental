@@ -40,13 +40,13 @@ class SaleOrderLine(models.Model):
         string="Returned",
         compute="_compute_pan_qty_returned",
         store=True,
-        digits="Product Unit",
+        min_display_digits="Product Unit",
     )
     pan_qty_out = fields.Float(
         string="Away",
         compute="_compute_pan_qty_returned",
         store=True,
-        digits="Product Unit",
+        min_display_digits="Product Unit",
     )
 
     # ----------------------------------------------------------------------------------------------- compute
@@ -69,7 +69,10 @@ class SaleOrderLine(models.Model):
                 line.qty_delivered_method = "pan_rental"
 
     @api.depends(
-        "pan_handover_ids.quantity", "pan_handover_ids.kind", "pan_handover_ids.undone"
+        "product_uom_id",
+        "pan_handover_ids.quantity",
+        "pan_handover_ids.kind",
+        "pan_handover_ids.undone",
     )
     def _compute_qty_delivered(self):
         super()._compute_qty_delivered()
@@ -78,10 +81,13 @@ class SaleOrderLine(models.Model):
         quantities = super()._prepare_qty_delivered()
         for line in self:
             if line.qty_delivered_method == "pan_rental":
-                quantities[line] = line._pan_sum_handovers("pickup")
+                quantities[line] = line._pan_in_line_unit(
+                    line._pan_sum_handovers("pickup")
+                )
         return quantities
 
     def _pan_sum_handovers(self, kind):
+        """In the unit of the product."""
         return sum(
             self.pan_handover_ids.filtered(
                 lambda handover: handover.kind == kind and not handover.undone
@@ -89,17 +95,41 @@ class SaleOrderLine(models.Model):
         )
 
     @api.depends(
-        "pan_handover_ids.quantity", "pan_handover_ids.kind", "pan_handover_ids.undone"
+        "product_uom_id",
+        "pan_handover_ids.quantity",
+        "pan_handover_ids.kind",
+        "pan_handover_ids.undone",
     )
     def _compute_pan_qty_returned(self):
         for line in self:
-            line.pan_qty_returned = line._pan_sum_handovers("return")
-            line.pan_qty_out = line._pan_sum_handovers("pickup") - line.pan_qty_returned
+            back = line._pan_sum_handovers("return")
+            out = line.product_id.uom_id.round(line._pan_sum_handovers("pickup") - back)
+            line.pan_qty_returned = line._pan_in_line_unit(back)
+            line.pan_qty_out = line._pan_in_line_unit(out)
 
     def _pan_get_waiting(self):
-        """How many still have to be picked up."""
+        """How many still have to be picked up, in the unit of the product: that is what goes over the counter, also
+        when the order is for a dozen."""
         self.ensure_one()
-        return self.product_uom_id.round(self.product_uom_qty - self.qty_delivered)
+        return self.product_id.uom_id.round(
+            self._pan_in_product_unit(self.product_uom_qty) - self._pan_get_picked()
+        )
+
+    def _pan_get_picked(self):
+        """How many ever left, also those that are back, in the unit of the product."""
+        self.ensure_one()
+        return self.product_id.uom_id.round(
+            self._pan_in_product_unit(self.pan_qty_out + self.pan_qty_returned)
+        )
+
+    def _pan_get_out(self):
+        """How many the customer has, in the unit of the product."""
+        self.ensure_one()
+        return self.product_id.uom_id.round(self._pan_in_product_unit(self.pan_qty_out))
+
+    def _pan_get_open(self, kind):
+        """How many there are to pick up or to return."""
+        return self._pan_get_waiting() if kind == "pickup" else self._pan_get_out()
 
     def _pan_get_lots(self, kind):
         """The ids of the pieces that can still be picked up or returned, for goods that are followed one by one."""
@@ -109,6 +139,12 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         return self.product_uom_id._compute_quantity(
             quantity, self.product_id.uom_id, round=False
+        )
+
+    def _pan_in_line_unit(self, quantity):
+        self.ensure_one()
+        return self.product_id.uom_id._compute_quantity(
+            quantity, self.product_uom_id, round=False
         )
 
     # ------------------------------------------------------------------------------------------ on a timeline
@@ -152,6 +188,7 @@ class SaleOrderLine(models.Model):
             ._pan_get_promised()
         )
         lines = super().create(vals_list)
+        lines._pan_refuse_counts(vals_list)
         rentals = lines.filtered("pan_is_rental")
         for line, vals in zip(lines, vals_list):
             if (
@@ -170,6 +207,27 @@ class SaleOrderLine(models.Model):
         rentals.order_id._pan_drop_hold()
         return lines
 
+    def _pan_refuse_counts(self, vals_list):
+        """Only a pick-up or return changes what is away."""
+        for line, vals in zip(self, vals_list):
+            counted = {
+                "qty_delivered": line._pan_sum_handovers("pickup"),
+                "pan_qty_returned": line._pan_sum_handovers("return"),
+            }
+            counted["pan_qty_out"] = (
+                counted["qty_delivered"] - counted["pan_qty_returned"]
+            )
+            if line.pan_is_rental and any(
+                line.product_uom_id.compare(
+                    vals[name] or 0.0, line._pan_in_line_unit(count)
+                )
+                for name, count in counted.items()
+                if name in vals
+            ):
+                raise UserError(
+                    self.env._("Use Pick Up and Return to say what is away.")
+                )
+
     def write(self, vals):
         period = {
             name: vals[name]
@@ -183,6 +241,7 @@ class SaleOrderLine(models.Model):
         if not vals:
             return True
         rentals = self.filtered("pan_is_rental")
+        rentals._pan_refuse_counts([vals] * len(rentals))
         guessed = self.browse()
         if (
             rentals
@@ -200,7 +259,9 @@ class SaleOrderLine(models.Model):
             }
         if "pan_is_rental" in vals and any(
             line.pan_is_rental != bool(vals["pan_is_rental"])
-            and (line.state != "draft" and line.state != "sent" or line.qty_delivered)
+            and (
+                line.state != "draft" and line.state != "sent" or line._pan_get_picked()
+            )
             for line in self
         ):
             raise UserError(
@@ -208,19 +269,14 @@ class SaleOrderLine(models.Model):
             )
         if "product_uom_qty" in vals:
             for line in rentals:
-                if (
-                    line.product_uom_id.compare(
-                        vals["product_uom_qty"], line.qty_delivered
-                    )
-                    < 0
-                ):
+                picked, unit = line._pan_get_picked(), line.product_id.uom_id
+                asked = line._pan_in_product_unit(vals["product_uom_qty"])
+                if unit.compare(asked, picked) < 0:
                     raise UserError(
                         self.env._(
                             "%(product)s: %(quantity)s are picked up, the order cannot be for less.",
                             product=line.product_id.display_name,
-                            quantity=format_quantity(
-                                self.env, line.product_uom_id.round(line.qty_delivered)
-                            ),
+                            quantity=format_quantity(self.env, picked),
                         )
                     )
         promised = (

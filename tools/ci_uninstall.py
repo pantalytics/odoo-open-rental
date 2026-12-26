@@ -38,6 +38,8 @@ assert line.qty_delivered == 2 and order.amount_untaxed == 40, (
     order.amount_untaxed,
 )
 order_id, line_id = order.id, line.id
+quotation = order.copy()
+quotation_id = quotation.id
 env.cr.commit()
 
 env["ir.module.module"].search(
@@ -66,6 +68,23 @@ order = env["sale.order"].browse(order_id)
 line = env["sale.order.line"].browse(line_id)
 if order.state != "sale" or order.amount_untaxed != 40:
     print("NOT CLEAN: the order is now", order.state, order.amount_untaxed)
+    left += 1
+env.cr.execute(
+    "SELECT order_id, qty_delivered_method, qty_delivered FROM sale_order_line WHERE order_id IN %s ORDER BY order_id",
+    [(order_id, quotation_id)],
+)
+found = env.cr.fetchall()
+if found != [
+    (order_id, "manual", 2),
+    (quotation_id, "stock_move" if stock else "manual", 0),
+]:
+    print("NOT CLEAN: delivered is now", found)
+    left += 1
+env.cr.execute(
+    "SELECT count(*) FROM sale_order_line WHERE qty_delivered_method IS NULL AND display_type IS NULL"
+)
+if env.cr.fetchone()[0]:
+    print("NOT CLEAN: lines without a way to count what was delivered")
     left += 1
 # The order still works: a note and an invoice.
 order.message_post(body="After")

@@ -33,12 +33,12 @@ class TestSchedule(RentalCase):
         self.assertEqual(
             [record["id"] for record in data["records"]], order.order_line.ids
         )
-        self.assertEqual(data["info"][self.drill.id]["note"], "2.0 pieces")
+        self.assertEqual(data["info"][self.drill.id]["note"], "2 pieces")
 
     def test_one_product_when_looking_for_it(self):
         self.make_order(self.drill)
         data = self.load(domain=[("product_id", "ilike", "drill")])
-        self.assertIsNone(data["rows"])
+        self.assertEqual([row["id"] for row in data["rows"]], [self.drill.id])
 
     def test_drag(self):
         order = self.make_order(self.drill, 2, confirm=True)

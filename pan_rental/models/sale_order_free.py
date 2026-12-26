@@ -158,12 +158,43 @@ class SaleOrder(models.Model):
             for product, need, free in shortages
             if not order._pan_was_promised(promised or {}, product, need)
         ]
-        if problems:
+        if problems and not self._pan_may_be_short():
             raise UserError("\n".join([self.env._("Not enough free."), *problems]))
         self._pan_choose_pieces()
 
     def _pan_choose_pieces(self):
-        """Which pieces, for goods that are followed one by one. There are enough of them by now."""
+        """Which pieces, for goods that are followed one by one. As many as are free."""
+
+    def _pan_may_be_short(self):
+        """Whether somebody who may do that said yes to it."""
+        return False
+
+    def _pan_get_others(self, product):
+        """Who has the pieces of a product in the period of this order: other orders, and what leaves for good is an
+        empty one."""
+        self.ensure_one()
+        begin = self.pan_rental_start - timedelta(
+            hours=product.sudo().pan_preparation_hours
+        )
+        away = product._pan_get_away(
+            begin, self.pan_rental_stop, self.company_id, self._pan_get_warehouse()
+        )[product]
+        return self.browse().union(
+            *(
+                use.order
+                for use in product._pan_drop_own(away, self)
+                if use.start < self.pan_rental_stop and use.stop > begin
+            )
+        )
+
+    def _pan_get_short_others(self, product):
+        """Orders that wait for a product and are short of it while this order has it."""
+        self.ensure_one()
+        others = self.sudo()._pan_get_others(product).filtered("pan_can_pickup")
+        shortages = others._pan_get_shortages()
+        return others.filtered(
+            lambda order: product in [short[0] for short in shortages[order]]
+        )
 
     # ----------------------------------------------------------------------------------------------- on screen
 
@@ -192,7 +223,11 @@ class SaleOrder(models.Model):
         for order in self:
             short = shortages.get(order, [])
             texts = [order._pan_format_shortage(*shortage) for shortage in short]
-            if order in open_orders and order.state != "sale":
+            problem = order in open_orders and order._pan_get_period_problem()
+            if problem:
+                # Whether it is free, and what it costs, is of no use before the dates are right.
+                texts = [problem]
+            elif order in open_orders and order.state != "sale":
                 for product in (
                     order._pan_get_rental_lines()
                     .filtered(
@@ -209,6 +244,20 @@ class SaleOrder(models.Model):
                     )
             order.pan_rental_warning = "\n".join(texts)
             order.pan_is_short = bool(short) and order.state == "sale"
+
+    def _pan_get_period_problem(self):
+        """What is wrong with the period of a quotation, or an empty text."""
+        self.ensure_one()
+        start, stop = self.pan_rental_start, self.pan_rental_stop
+        if self.state == "sale" or not start or not stop:
+            return ""
+        if stop <= start:
+            return self.env._("The return is before the pick-up.")
+        # Somebody at the counter takes some time to fill in an order that starts now.
+        margin = max(self.company_id._pan_get_late_margin(), timedelta(hours=1))
+        if start < fields.Datetime.now() - margin:
+            return self.env._("The pick-up is in the past.")
+        return ""
 
     def _pan_is_waiting(self):
         return any(line._pan_get_waiting() > 0 for line in self._pan_get_rental_lines())
@@ -270,23 +319,3 @@ class SaleOrder(models.Model):
             until = max(min(now + HOLD_PENDING, order.pan_rental_start), now + HOLD)
             if order.state in ("draft", "sent"):
                 order.pan_hold_until = until
-
-    def _pan_confirm_paid(self):
-        """Whether this order can be confirmed; otherwise the salesperson gets a to-do and the customer no error."""
-        self.ensure_one()
-        try:
-            with self.env.cr.savepoint():
-                self._pan_check_confirm()
-        except UserError as error:
-            self.activity_schedule(
-                "mail.mail_activity_data_todo",
-                summary=self.env._("Paid, but not free any more"),
-                note=str(error),
-                user_id=self.user_id.id or self.team_id.user_id.id or self.env.uid,
-            )
-            return False
-        return True
-
-    def _pan_check_confirm(self):
-        self._pan_take()
-        self._pan_check_prices()

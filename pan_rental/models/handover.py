@@ -55,6 +55,7 @@ class RentalHandover(models.Model):
 
     def action_undo(self):
         """As if it did not happen. Asked for by a button on the line."""
+        short = self.env["sale.order"]
         for handover in self:
             handover.order_id.check_access("write")
             handover.order_id._pan_lock_handover()
@@ -79,7 +80,23 @@ class RentalHandover(models.Model):
             line._pan_settle_price()
             # What was free again may be promised to somebody else by now. It did happen: this order is short then.
             handover.order_id._pan_take(refuse=False)
-        return True
+            if handover.kind == "return":
+                short |= handover.order_id._pan_get_short_others(line.product_id)
+        if not short:
+            return True
+        names = ", ".join(short.mapped("name"))
+        for order in self.order_id:
+            order.message_post(body=self.env._("Short because of this: %s", names))
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "type": "warning",
+                "message": self.env._("Not enough free any more for %s.", names),
+                "sticky": True,
+                "next": {"type": "ir.actions.client", "tag": "soft_reload"},
+            },
+        }
 
     def _pan_undo(self):
         self.ensure_one()

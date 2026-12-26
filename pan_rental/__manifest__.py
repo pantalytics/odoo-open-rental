@@ -14,6 +14,7 @@
         "security/pan_rental_security.xml",
         "data/pan_rental_period.xml",
         "wizard/handover_views.xml",
+        "wizard/confirm_views.xml",
         "report/rental_document.xml",
         "report/rental_report_views.xml",
         "views/period_views.xml",

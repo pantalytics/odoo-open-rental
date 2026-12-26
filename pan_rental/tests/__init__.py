@@ -2,6 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from . import test_tools
 from . import test_price
+from . import test_confirm
 from . import test_free
 from . import test_order
 from . import test_longer

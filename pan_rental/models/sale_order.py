@@ -43,6 +43,18 @@ class SaleOrder(models.Model):
     pan_rental_duration = fields.Char(
         string="Duration", compute="_compute_pan_rental_duration"
     )
+    pan_is_due = fields.Boolean(
+        string="Due",
+        compute="_compute_pan_is_late",
+        search="_search_pan_is_due",
+        help="The moment has passed, and the margin of the company not yet.",
+    )
+    pan_is_cart = fields.Boolean(
+        string="Cart",
+        compute="_compute_pan_is_cart",
+        search="_search_pan_is_cart",
+        help="Somebody is still choosing on the website.",
+    )
     pan_rental_status = fields.Selection(
         STATUS,
         string="Rental Status",
@@ -59,7 +71,10 @@ class SaleOrder(models.Model):
     pan_can_pickup = fields.Boolean(compute="_compute_pan_rental_status", store=True)
     pan_can_return = fields.Boolean(compute="_compute_pan_rental_status", store=True)
     pan_is_late = fields.Boolean(
-        string="Late", compute="_compute_pan_is_late", search="_search_pan_is_late"
+        string="Late",
+        compute="_compute_pan_is_late",
+        search="_search_pan_is_late",
+        help="Not picked up or returned in time, also not within the margin of the company.",
     )
     pan_hold_until = fields.Datetime(
         string="Held Until",
@@ -163,8 +178,13 @@ class SaleOrder(models.Model):
             elif order.state != "sale":
                 order.pan_rental_status = order.state
             else:
+                picked = any(line._pan_get_picked() > 0 for line in lines)
                 order.pan_rental_status = (
-                    "pickup" if waiting else "return" if out else "returned"
+                    "pickup"
+                    if waiting or not picked
+                    else "return"
+                    if out
+                    else "returned"
                 )
             order.pan_next_action_date = (
                 order.pan_rental_start
@@ -175,32 +195,67 @@ class SaleOrder(models.Model):
             )
 
     @api.depends(
-        "pan_can_pickup", "pan_can_return", "pan_rental_start", "pan_rental_stop"
+        "pan_can_pickup",
+        "pan_can_return",
+        "pan_rental_start",
+        "pan_rental_stop",
+        "company_id.pan_late_margin_hours",
     )
     def _compute_pan_is_late(self):
+        """The moment has passed: due within the margin of the company, late after it."""
         now = fields.Datetime.now()
         for order in self:
-            order.pan_is_late = bool(
-                (order.pan_can_pickup and order.pan_rental_start < now)
-                or (order.pan_can_return and order.pan_rental_stop < now)
+            moments = [
+                moment
+                for open_, moment in (
+                    (order.pan_can_pickup, order.pan_rental_start),
+                    (order.pan_can_return, order.pan_rental_stop),
+                )
+                if open_ and moment < now
+            ]
+            margin = order.company_id._pan_get_late_margin()
+            order.pan_is_late = any(moment < now - margin for moment in moments)
+            order.pan_is_due = bool(moments) and not order.pan_is_late
+
+    @api.model
+    def _pan_get_passed_domain(self, get_moment):
+        """Open orders whose moment was before ``get_moment(company)``."""
+        companies = self.env["res.company"].sudo().search([])
+        return Domain.OR(
+            Domain("company_id", "=", company.id)
+            & (
+                Domain("pan_can_pickup", "=", True)
+                & Domain("pan_rental_start", "<", get_moment(company))
+                | Domain("pan_can_return", "=", True)
+                & Domain("pan_rental_stop", "<", get_moment(company))
             )
+            for company in companies
+        )
 
     @api.model
     def _search_pan_is_late(self, operator, value):
         if operator != "in":
             return NotImplemented
         now = fields.Datetime.now()
-        return Domain(
-            [
-                "|",
-                "&",
-                ("pan_can_pickup", "=", True),
-                ("pan_rental_start", "<", now),
-                "&",
-                ("pan_can_return", "=", True),
-                ("pan_rental_stop", "<", now),
-            ]
+        return self._pan_get_passed_domain(
+            lambda company: now - company._pan_get_late_margin()
         )
+
+    @api.model
+    def _search_pan_is_due(self, operator, value):
+        if operator != "in":
+            return NotImplemented
+        now = fields.Datetime.now()
+        return self._pan_get_passed_domain(
+            lambda company: now
+        ) & ~self._search_pan_is_late("in", [True])
+
+    def _compute_pan_is_cart(self):
+        self.pan_is_cart = False
+
+    @api.model
+    def _search_pan_is_cart(self, operator, value):
+        return NotImplemented if operator != "in" else Domain.FALSE
 
     @api.onchange("pan_rental_start")
     def _onchange_pan_rental_start(self):
@@ -301,12 +356,15 @@ class SaleOrder(models.Model):
                 continue
             start, stop = order.pan_rental_start, order.pan_rental_stop
             if start < now:
-                # The same time on the clock, on the first day to come.
-                days = timedelta(days=(now - start).days + 1)
+                # The same time on the clock, on the first day to come. A clock that was set back can take a day more.
+                days = (now - start).days
                 tz = order.company_id._pan_get_rental_tz()
-                start, stop = (
-                    to_utc(to_wall(moment, tz) + days, tz) for moment in (start, stop)
-                )
+                period = to_wall(start, tz), to_wall(stop, tz)
+                while start < now:
+                    days += 1
+                    start, stop = (
+                        to_utc(wall + timedelta(days=days), tz) for wall in period
+                    )
             vals.update(pan_rental_start=start, pan_rental_stop=stop)
         return vals_list
 
@@ -331,6 +389,13 @@ class SaleOrder(models.Model):
     # ------------------------------------------------------------------------------------------------ prices
 
     def _pan_check_prices(self):
+        for order in self:
+            if not any(
+                line.product_uom_qty > 0 for line in order._pan_get_rental_lines()
+            ):
+                raise UserError(
+                    self.env._("%s: add what is rented out first.", order.name)
+                )
         for line in self._pan_get_rental_lines():
             if not line.price_unit and not line.pan_rental_price_id:
                 raise UserError(

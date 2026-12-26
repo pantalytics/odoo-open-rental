@@ -111,7 +111,11 @@ class TestHandover(RentalCase):
 
     def test_undo_a_return_that_is_promised_again(self):
         order, handover = self.promised_twice("return")
-        handover.action_undo()
+        other = self.env["sale.order"].search([("company_id", "=", self.company.id)])
+        other -= order
+        action = handover.action_undo()
+        self.assertIn(other.name, action["params"]["message"])
+        self.assertTrue(other.pan_is_short)
         self.assertEqual(order.order_line.pan_qty_out, 2)
         self.assertEqual(order.pan_rental_status, "return")
 

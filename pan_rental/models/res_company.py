@@ -1,5 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
 from odoo import fields, models
 from odoo.addons.base.models.res_partner import _tz_get
 
@@ -42,6 +44,10 @@ class ResCompany(models.Model):
             or self.env.ref("base.user_admin").sudo().tz
             or "UTC"
         )
+
+    def _pan_get_late_margin(self):
+        """How long after its moment a pick-up or return is not late yet."""
+        return timedelta(hours=max(self.sudo().pan_late_margin_hours, 0.0))
 
     def _pan_get_cost_product(self):
         """The service product of our cost lines, made the first time it is needed."""

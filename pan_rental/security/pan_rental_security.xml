@@ -27,6 +27,16 @@
         <field name="model_id" ref="model_pan_rental_handover_wizard_line" />
         <field name="domain_force">[('create_uid', '=', user.id)]</field>
     </record>
+    <record id="confirm_own_rule" model="ir.rule">
+        <field name="name">Confirm anyway: who opened it</field>
+        <field name="model_id" ref="model_pan_rental_confirm" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+    <record id="confirm_line_own_rule" model="ir.rule">
+        <field name="name">Confirm anyway, products: who opened it</field>
+        <field name="model_id" ref="model_pan_rental_confirm_line" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
     <record id="price_company_rule" model="ir.rule">
         <field name="name">Rental Price: company</field>
         <field name="model_id" ref="model_pan_rental_price" />

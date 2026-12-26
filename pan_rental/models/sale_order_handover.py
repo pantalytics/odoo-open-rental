@@ -167,7 +167,8 @@ class SaleOrder(models.Model):
         if not self.pan_rental_stop:
             return 0.0
         hours = (date - self.pan_rental_stop).total_seconds() / 3600
-        return hours if hours > max(self.company_id.pan_late_margin_hours, 0.0) else 0.0
+        margin = self.company_id._pan_get_late_margin().total_seconds() / 3600
+        return hours if hours > margin else 0.0
 
     def _pan_get_late_price(self, line, date):
         """Per piece."""

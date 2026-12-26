@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="confirm_form" model="ir.ui.view">
+        <field name="model">pan.rental.confirm</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="order_id" invisible="1" />
+                <field name="line_ids" nolabel="1" readonly="1">
+                    <list no_open="1">
+                        <field name="product_id" />
+                        <field name="asked" />
+                        <field name="free" />
+                        <field name="short" decoration-danger="1" />
+                        <field name="order_ids" widget="many2many_tags" />
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm Anyway" class="btn-primary" data-hotkey="q" />
+                    <button string="Discard" special="cancel" class="btn-secondary" data-hotkey="x" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

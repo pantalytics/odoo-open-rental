@@ -17,7 +17,8 @@
         <field name="inherit_id" ref="pan_rental.rental_line_list" />
         <field name="arch" type="xml">
             <field name="product_id" position="after">
-                <field name="pan_lot_ids" widget="many2many_tags" optional="show" />
+                <field name="pan_lot_out_ids" widget="many2many_tags" optional="show" />
+                <field name="pan_lot_ids" widget="many2many_tags" optional="hide" />
             </field>
         </field>
     </record>

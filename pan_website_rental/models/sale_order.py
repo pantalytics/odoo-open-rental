@@ -1,14 +1,26 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo import models
+from odoo import api, models
 from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
 
 
 class SaleOrder(models.Model):
     """The cart. One period for all that is rented, and what is bought beside it."""
 
     _inherit = "sale.order"
+
+    @api.depends("website_id", "state")
+    def _compute_pan_is_cart(self):
+        for order in self:
+            order.pan_is_cart = bool(order.website_id) and order.state == "draft"
+
+    @api.model
+    def _search_pan_is_cart(self, operator, value):
+        if operator != "in":
+            return NotImplemented
+        return Domain("website_id", "!=", False) & Domain("state", "=", "draft")
 
     # ------------------------------------------------------------------------------------------------ period
 

@@ -148,28 +148,81 @@ export class Rent extends Period {
     }
 }
 
+/** How long the period of the cart rests before it is saved: a date is typed in parts. */
+const REST = 1500;
+
 export class RentPeriod extends Period {
     static selector = ".o_pan_rent_period";
     dynamicContent = {
         "#pan_rent_start": { "t-on-change": this.onStart },
         "#pan_rent_stop": { "t-on-change": this.onStop },
-        ".o_pan_rent_change": { "t-on-click.prevent": this.locked(this.onChange, true) },
+        _root: { "t-on-focusout": this.onLeave },
+        _document: { "t-on-click": this.onCheckout },
     };
+
+    setup() {
+        super.setup();
+        this.saved = this.period;
+        this.saving = null;
+        this.saveLater = this.debounced(() => this.save(), REST);
+    }
+
+    get period() {
+        return `${this.startEl.value} ${this.stopEl.value}`;
+    }
 
     onPeriod() {
         this.say("");
-        this.el.querySelector(".o_pan_rent_change").classList.remove("d-none");
+        this.saveLater();
     }
 
-    async onChange() {
-        const { problem } = await this.waitFor(
-            rpc("/shop/rent/period", { start: this.startEl.value, stop: this.stopEl.value })
-        );
-        if (problem) {
-            this.say(problem, true);
-        } else {
-            window.location.reload();
+    onLeave(ev) {
+        if (!this.el.contains(ev.relatedTarget)) {
+            this.save();
         }
+    }
+
+    /** Nobody pays for a period that is not the one on the screen. */
+    async onCheckout(ev) {
+        const link = ev.target.closest?.('a[href^="/shop/checkout"], a[name="website_sale_main_button"]');
+        if (!link || (this.period === this.saved && !this.saving)) {
+            return;
+        }
+        ev.preventDefault();
+        if (await this.waitFor(this.save(link.href))) {
+            window.location = link.href;
+        }
+    }
+
+    /** One at a time; whether the cart has the period on the screen. */
+    async save(next) {
+        this.next = next || this.next;
+        this.saving = this.saving || this.send().finally(() => (this.saving = null));
+        return this.saving;
+    }
+
+    async send() {
+        while (this.period !== this.saved) {
+            const asked = this.period;
+            const { problem } = await rpc("/shop/rent/period", {
+                start: this.startEl.value,
+                stop: this.stopEl.value,
+            });
+            if (asked !== this.period) {
+                continue;
+            }
+            if (problem) {
+                this.next = null;
+                this.say(problem, true);
+                return false;
+            }
+            this.saved = asked;
+            if (!this.next) {
+                // Other prices, and perhaps other lines.
+                window.location.reload();
+            }
+        }
+        return true;
     }
 }
 

@@ -17,7 +17,7 @@
         <div class="o_pan_rent o_not_editable border rounded p-3 mb-4" data-free.translate="Available">
             <div t-if="'pan_rental_price' in rental_vals" class="h5 mb-3">
                 <span t-out="rental_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
-                <span class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /></span>
+                <span class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t></span>
             </div>
             <t t-call="pan_website_rental.period_fields">
                 <t t-set="period" t-value="product._pan_get_web_start()" />
@@ -53,7 +53,7 @@
     <template id="products_item" inherit_id="website_sale.products_item">
         <xpath expr="//div[hasclass('product_price')]/span" position="before">
             <span t-if="product._pan_is_only_rented() and 'pan_rental_price' in template_price_vals" class="mb-0 fw-bold">
-                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_period']" />
+                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in template_price_vals"> · <t t-out="template_price_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_day_period']" /></t>
             </span>
         </xpath>
         <xpath expr='//span[@t-out="template_price_vals[&apos;price_reduce&apos;]"]' position="attributes">
@@ -71,7 +71,6 @@
                         <t t-set="period" t-value="website_sale_order.company_id._pan_format_web_period(website_sale_order.pan_rental_start, website_sale_order.pan_rental_stop)" />
                     </t>
                     <div class="o_pan_rent_state mt-2" role="status" />
-                    <button type="button" class="o_pan_rent_change btn btn-secondary mt-2 d-none">Change Period</button>
                 </div>
             </t>
         </xpath>
@@ -87,6 +86,16 @@
     <template id="cart_line_description" inherit_id="website_sale.cart_line_description_following_lines">
         <xpath expr="." position="inside">
             <t t-call="pan_website_rental.line_period" />
+        </xpath>
+    </template>
+
+    <!-- On a phone the summary is closed. -->
+    <template id="checkout_layout" inherit_id="website_sale.checkout_layout">
+        <xpath expr="//div[hasclass('o_mobile_summary')]/button" position="before">
+            <div t-if="website_sale_order and website_sale_order._pan_get_rental_lines()" class="o_pan_order_period small text-center py-1">
+                <t t-set="order_period" t-value="website_sale_order._pan_format_period()" />
+                <t t-out="order_period[0]" /> - <t t-out="order_period[1]" />
+            </div>
         </xpath>
     </template>
 

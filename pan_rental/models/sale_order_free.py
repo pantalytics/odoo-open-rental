@@ -19,6 +19,11 @@ class SaleOrder(models.Model):
     _inherit = "sale.order"
 
     pan_rental_warning = fields.Text(compute="_compute_pan_free")
+    pan_none_product_id = fields.Many2one(
+        "product.product",
+        compute="_compute_pan_free",
+        help="There are none of it at all, and the user may say how many there are.",
+    )
     pan_is_short = fields.Boolean(
         string="Short",
         compute="_compute_pan_free",
@@ -97,7 +102,24 @@ class SaleOrder(models.Model):
             ]
         return result
 
+    def _pan_get_none(self, products):
+        """Of which products there are no pieces at all, in no warehouse and at no customer."""
+        self.ensure_one()
+        pieces = products._origin._pan_get_pieces(self.company_id or self.env.company)
+        return products.filtered(
+            lambda product: product.uom_id.is_zero(pieces[product._origin] or 0.0)
+        )
+
+    def action_pan_set_pieces(self):
+        self.ensure_one()
+        return self.pan_none_product_id._pan_action_set_pieces()
+
     def _pan_format_shortage(self, product, need, free):
+        if not free and self._pan_get_none(product):
+            return self.env._(
+                "%s: there are none.",
+                product.with_context(display_default_code=False).display_name,
+            )
         return self.env._(
             "%(product)s: %(need)s asked, %(free)s free in this period.",
             product=product.with_context(display_default_code=False).display_name,
@@ -243,6 +265,16 @@ class SaleOrder(models.Model):
                     texts.append(
                         self.env._("%s has no rental price.", product.display_name)
                     )
+            order.pan_none_product_id = not problem and next(
+                (
+                    product._origin
+                    for product, _need, free in short
+                    if not free
+                    and order._pan_get_none(product)
+                    and product._origin._pan_may_set_pieces()
+                ),
+                False,
+            )
             order.pan_rental_warning = "\n".join(texts)
             order.pan_is_short = bool(short) and order.state == "sale"
 

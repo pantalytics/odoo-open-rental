@@ -309,3 +309,29 @@ class TestRentalStock(RentalStockCase):
         self.assertNotIn(lot, second.order_line.pan_lot_ids)
         with self.assertRaises(UserError):
             self.make_order(self.saw, confirm=True)
+
+    def test_none_in_stock(self):
+        lamp = self.make_product("Lamp", {self.day: 5}, is_storable=True)
+        order = self.make_order(lamp)
+        self.assertEqual(order.pan_rental_warning, "Lamp: there are none.")
+        self.assertEqual(order.action_pan_set_pieces()["res_model"], "stock.quant")
+        user = self.salesman("nostock", "sales_team.group_sale_salesman_all_leads")
+        self.assertFalse(order.with_user(user).pan_none_product_id)
+
+    def test_track_inventory_says_what_happens(self):
+        rope = self.make_product("Rope", {self.day: 1}, pieces=5)
+        with (
+            self.assertLogs("odoo.tests.form.onchange", "WARNING") as logs,
+            Form(rope.product_tmpl_id) as form,
+        ):
+            form.is_storable = True
+        self.assertIn("Put the 5 pieces in stock", logs.output[0])
+
+    def test_serial_numbers_away(self):
+        order = self.make_order(self.saw, 2, confirm=True)
+        line = order.order_line
+        self.assertFalse(line.pan_lot_out_ids)
+        self.hand_over(order, "pickup")
+        self.assertEqual(line.pan_lot_out_ids, line.pan_lot_ids)
+        self.last(order, "pickup").action_undo()
+        self.assertEqual(len(line.pan_lot_out_ids), 1)

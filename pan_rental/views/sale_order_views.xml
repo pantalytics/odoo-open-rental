@@ -21,7 +21,9 @@
                 <field name="pan_can_pickup" invisible="1" />
                 <field name="pan_can_return" invisible="1" />
                 <div class="alert alert-warning" role="alert" invisible="not pan_rental_warning">
-                    <field name="pan_rental_warning" />
+                    <field name="pan_rental_warning" class="mb-0" />
+                    <field name="pan_none_product_id" invisible="1" />
+                    <button name="action_pan_set_pieces" type="object" string="Set Quantity" class="btn-link p-0" invisible="not pan_none_product_id" />
                 </div>
             </xpath>
             <div name="button_box" position="inside">
@@ -31,7 +33,9 @@
             </div>
             <div name="button_box" position="after">
                 <widget name="web_ribbon" title="Late" bg_color="text-bg-danger" invisible="not pan_is_late" />
+                <widget name="web_ribbon" title="Due" bg_color="text-bg-warning" invisible="not pan_is_due" />
                 <field name="pan_is_late" invisible="1" />
+                <field name="pan_is_due" invisible="1" />
             </div>
             <xpath expr="//group[@name='order_details']" position="inside">
                 <field name="pan_rental_start" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
@@ -46,12 +50,15 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+                <attribute name="context">{'default_list_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+                <attribute name="context">{'default_lst_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
+                <attribute name="context">{'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
                 <field name="pan_is_rental" column_invisible="not parent.pan_is_rental" invisible="display_type or not product_id" readonly="state not in ('draft', 'sent')" optional="hide" />
@@ -74,7 +81,7 @@
         <field name="model">sale.order</field>
         <field name="priority">99</field>
         <field name="arch" type="xml">
-            <list sample="1" decoration-danger="pan_is_late or pan_is_short" decoration-muted="state == 'cancel'">
+            <list sample="1" decoration-danger="pan_is_late or pan_is_short" decoration-warning="pan_is_due" decoration-muted="state == 'cancel'">
                 <field name="name" readonly="1" decoration-bf="1" />
                 <field name="partner_id" readonly="1" />
                 <field name="pan_rental_start" />
@@ -86,6 +93,7 @@
                 <field name="invoice_status" widget="badge" decoration-success="invoice_status == 'invoiced'" decoration-info="invoice_status == 'to invoice'" optional="hide" />
                 <field name="pan_rental_status" widget="badge" decoration-success="pan_rental_status == 'returned'" decoration-info="pan_rental_status == 'pickup'" decoration-warning="pan_rental_status == 'return'" />
                 <field name="pan_is_late" optional="show" />
+                <field name="pan_is_due" optional="hide" />
                 <field name="pan_is_short" optional="hide" />
                 <field name="state" column_invisible="1" />
                 <field name="currency_id" column_invisible="1" />
@@ -110,8 +118,10 @@
                         <footer>
                             <field name="name" class="text-muted" />
                             <span t-if="record.pan_is_late.raw_value" class="badge text-bg-danger ms-auto me-1">Late</span>
+                            <span t-if="record.pan_is_due.raw_value" class="badge text-bg-warning ms-auto me-1">Due</span>
                             <field name="pan_is_late" invisible="1" />
-                            <field name="pan_rental_status" widget="label_selection" t-attf-class="{{record.pan_is_late.raw_value ? '' : 'ms-auto'}}" options="{'classes': {'draft': 'default', 'pickup': 'info', 'return': 'warning', 'returned': 'success'}}" />
+                            <field name="pan_is_due" invisible="1" />
+                            <field name="pan_rental_status" widget="label_selection" t-attf-class="{{record.pan_is_late.raw_value or record.pan_is_due.raw_value ? '' : 'ms-auto'}}" options="{'classes': {'draft': 'default', 'pickup': 'info', 'return': 'warning', 'returned': 'success'}}" />
                         </footer>
                     </t>
                 </templates>
@@ -137,6 +147,7 @@
                 <filter name="not_done" string="Open" domain="[('pan_rental_status', 'not in', ('returned', 'cancel'))]" />
                 <separator />
                 <filter name="late" string="Late" domain="[('pan_is_late', '=', True)]" />
+                <filter name="due" string="Due" domain="[('pan_is_due', '=', True)]" />
                 <filter name="short" string="Short" domain="[('pan_is_short', '=', True)]" />
                 <filter name="to_invoice" string="To Invoice" domain="[('invoice_status', '=', 'to invoice')]" />
                 <separator />
@@ -174,10 +185,11 @@
         <field name="res_model">sale.order</field>
         <field name="view_mode">list,kanban,form,calendar,activity</field>
         <field name="search_view_id" ref="sale_order_search" />
-        <field name="domain">[('pan_is_rental', '=', True)]</field>
-        <field name="context">{'default_pan_is_rental': True, 'search_default_not_done': 1}</field>
+        <field name="domain">[('pan_is_rental', '=', True), ('pan_is_cart', '=', False)]</field>
+        <field name="context">{'default_pan_is_rental': True, 'sale_show_partner_name': True, 'search_default_not_done': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Make the first rental</p>
+            <p><a type="action" name="%(product_action)d">Add what you rent out first</a></p>
         </field>
     </record>
     <record id="pickup_action" model="ir.actions.act_window">
@@ -186,7 +198,7 @@
         <field name="view_mode">list,kanban,form,calendar</field>
         <field name="search_view_id" ref="sale_order_search" />
         <field name="domain">[('pan_can_pickup', '=', True)]</field>
-        <field name="context">{'default_pan_is_rental': True, 'search_default_pickup_today': 1, 'create': False}</field>
+        <field name="context">{'default_pan_is_rental': True, 'sale_show_partner_name': True, 'search_default_pickup_today': 1, 'create': False}</field>
         <field name="help" type="html"><p class="o_view_nocontent_neutral_face">Nothing to pick up today</p></field>
     </record>
     <record id="return_action" model="ir.actions.act_window">
@@ -195,7 +207,7 @@
         <field name="view_mode">list,kanban,form,calendar</field>
         <field name="search_view_id" ref="sale_order_search" />
         <field name="domain">[('pan_can_return', '=', True)]</field>
-        <field name="context">{'default_pan_is_rental': True, 'search_default_return_today': 1, 'create': False}</field>
+        <field name="context">{'default_pan_is_rental': True, 'sale_show_partner_name': True, 'search_default_return_today': 1, 'create': False}</field>
         <field name="help" type="html"><p class="o_view_nocontent_neutral_face">Nothing comes back today</p></field>
     </record>
     <record id="order_action_list" model="ir.actions.act_window.view">

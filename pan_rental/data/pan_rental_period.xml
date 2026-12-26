@@ -18,6 +18,14 @@
         <field name="unit">day</field>
         <field name="overnight" eval="True" />
     </record>
+    <!-- Friday afternoon to Monday morning. -->
+    <record id="period_weekend" model="pan.rental.period">
+        <field name="name">Weekend</field>
+        <field name="duration">3</field>
+        <field name="unit">day</field>
+        <field name="overnight" eval="True" />
+        <field name="pickup_time">12</field>
+    </record>
     <record id="period_week" model="pan.rental.period">
         <field name="name">Week</field>
         <field name="unit">week</field>

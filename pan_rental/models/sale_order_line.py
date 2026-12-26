@@ -42,6 +42,7 @@ class SaleOrderLine(models.Model):
         store=True,
         min_display_digits="Product Unit",
     )
+    pan_is_overdue = fields.Boolean(string="Late", compute="_compute_pan_is_overdue")
     pan_qty_lost = fields.Float(
         string="Not Coming Back",
         compute="_compute_pan_qty_returned",
@@ -133,6 +134,17 @@ class SaleOrderLine(models.Model):
                 self.pan_qty_out + self.pan_qty_returned + self.pan_qty_lost
             )
         )
+
+    @api.depends("pan_qty_out", "pan_rental_stop")
+    def _compute_pan_is_overdue(self):
+        """The customer still has pieces of it and the return has passed."""
+        now = fields.Datetime.now()
+        for line in self:
+            line.pan_is_overdue = bool(
+                line.pan_qty_out > 0
+                and line.pan_rental_stop
+                and line.pan_rental_stop < now
+            )
 
     def _pan_get_kept(self):
         """How many the customer still has or gets, in the unit of the line."""

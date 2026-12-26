@@ -34,28 +34,16 @@
         <field name="name">sale.order.line.pan.gantt.rental</field>
         <field name="model">sale.order.line</field>
         <field name="arch" type="xml">
-            <pan_gantt string="Rental Schedule" date_start="pan_rental_start" date_stop="pan_rental_stop" default_group_by="pan_schedule_product_id" scales="day,week,month" default_scale="week" color="pan_schedule_color" label="order_partner_id,order_id" dashed="state in ('draft', 'sent')" warning="pan_schedule_warning" readonly="pan_rental_status in ('returned', 'cancel')" delete="0" day_start="9" day_stop="17" form_view_id="%(schedule_form)d">
+            <pan_gantt string="Rental Schedule" date_start="pan_rental_start" date_stop="pan_rental_stop" default_group_by="product_id" fixed_rows="1" scales="day,week,month" default_scale="week" color="pan_schedule_color" label_fields="pan_schedule_quantity,order_partner_id,order_id" dashed="state in ('draft', 'sent')" warning="pan_schedule_warning" readonly="pan_rental_status in ('returned', 'cancel')" delete="0" day_start="9" day_stop="17" form_view_id="%(schedule_form)d">
                 <field name="order_id" />
                 <field name="order_partner_id" string="Customer" />
                 <field name="product_id" />
                 <field name="product_uom_qty" string="Quantity" />
                 <field name="pan_rental_status" />
+                <field name="pan_schedule_return" />
                 <field name="pan_qty_out" />
                 <field name="state" invisible="1" />
             </pan_gantt>
-        </field>
-    </record>
-
-    <record id="schedule_search" model="ir.ui.view">
-        <field name="name">sale.order.line.search.pan.rental.schedule</field>
-        <field name="model">sale.order.line</field>
-        <field name="inherit_id" ref="pan_rental.rental_line_search" />
-        <field name="mode">primary</field>
-        <field name="priority">999</field>
-        <field name="arch" type="xml">
-            <filter name="group_product" position="attributes">
-                <attribute name="context">{'group_by': 'pan_schedule_product_id'}</attribute>
-            </filter>
         </field>
     </record>
 
@@ -64,7 +52,7 @@
         <field name="path">rental-schedule</field>
         <field name="res_model">sale.order.line</field>
         <field name="view_mode">pan_gantt,list</field>
-        <field name="search_view_id" ref="schedule_search" />
+        <field name="search_view_id" ref="pan_rental.rental_line_search" />
         <field name="domain">[('pan_is_rental', '=', True)]</field>
         <field name="context">{'search_default_no_cancelled': 1}</field>
     </record>

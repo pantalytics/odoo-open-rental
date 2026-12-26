@@ -19,8 +19,24 @@ class ProductTemplate(models.Model):
         """A rental needs a period first, that is on the page of the product."""
         return not self._pan_is_only_rented() and super()._website_show_quick_add()
 
+    def _pan_get_day_price(self, pricelist):
+        """The price of a day, beside that of an hour."""
+        if self._pan_get_shortest_price(pricelist).period_id.unit != "hour":
+            return self.env["pan.rental.price"]
+        return self._pan_get_web_prices(pricelist).filtered(
+            lambda price: (
+                price.period_id.unit == "day"
+                and price.period_id.duration == 1
+                and not price.period_id.overnight
+            )
+        )[:1]
+
     def _pan_get_shortest_price(self, pricelist):
         """The price of the shortest period, to show in the shop."""
+        return self._pan_get_web_prices(pricelist)[:1]
+
+    def _pan_get_web_prices(self, pricelist):
+        """The shortest period first."""
         self.ensure_one()
         prices = self.sudo().pan_rental_price_ids.filtered(
             lambda price: (
@@ -35,7 +51,7 @@ class ProductTemplate(models.Model):
                 price.period_id.duration,
                 price.price,
             )
-        )[:1]
+        )
 
     def _pan_get_web_price(self, amount, website, product=None):
         """With or without taxes, as the shop shows its prices."""
@@ -59,14 +75,22 @@ class ProductTemplate(models.Model):
                 continue
             if template._pan_is_only_rented():
                 result[template.id].pop("base_price", None)
-            price = template._pan_get_shortest_price(request.pricelist)
-            if price:
+            for name, price in (
+                ("", template._pan_get_shortest_price(request.pricelist)),
+                ("day_", template._pan_get_day_price(request.pricelist)),
+            ):
+                if not price:
+                    continue
                 amount = price.currency_id._convert(
                     price.price, website.currency_id, website.company_id, round=False
                 )
                 result[template.id].update(
-                    pan_rental_price=template._pan_get_web_price(amount, website),
-                    pan_rental_period=price.period_id.name,
+                    {
+                        f"pan_rental_{name}price": template._pan_get_web_price(
+                            amount, website
+                        ),
+                        f"pan_rental_{name}period": price.period_id.name,
+                    }
                 )
         return result
 

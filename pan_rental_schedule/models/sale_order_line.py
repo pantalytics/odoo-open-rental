@@ -1,21 +1,21 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
 from odoo import api, fields, models
+from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import formatLang
 
 COLORS = {"draft": 0, "sent": 0, "pickup": 4, "return": 3, "returned": 10}
+DUE = 2
 LATE = 1
 
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
-    # The rows. Read-only, so that a bar cannot be dropped on another product.
-    pan_schedule_product_id = fields.Many2one(
-        "product.product", related="product_id", string="Rented Product", readonly=True
-    )
     pan_schedule_partner_id = fields.Many2one(
         "res.partner",
         string="For",
@@ -26,20 +26,19 @@ class SaleOrderLine(models.Model):
     pan_schedule_warning = fields.Boolean(
         string="Late or Short", compute="_compute_pan_schedule"
     )
+    pan_schedule_quantity = fields.Char(
+        string="Pieces", compute="_compute_pan_schedule_text"
+    )
+    pan_schedule_return = fields.Datetime(
+        string="Agreed Return",
+        compute="_compute_pan_schedule_text",
+        help="Of pieces that are late: their bar runs on to now.",
+    )
     pan_schedule_free = fields.Char(string="Free", compute="_compute_pan_schedule_free")
 
     pan_schedule_price = fields.Char(
         string="Price", compute="_compute_pan_schedule_price", compute_sudo=True
     )
-
-    @api.model
-    def default_get(self, fields):
-        """A row gives its own field, which is the product under another name."""
-        values = super().default_get(fields)
-        product = self.env.context.get("default_pan_schedule_product_id")
-        if product and "product_id" in fields and not values.get("product_id"):
-            values["product_id"] = product
-        return values
 
     @api.depends("order_id.partner_id")
     def _compute_pan_schedule_partner_id(self):
@@ -50,15 +49,31 @@ class SaleOrderLine(models.Model):
         """The customer is on the order. A new line gets its order in ``create``."""
 
     @api.depends(
-        "order_id.pan_is_late", "order_id.pan_is_short", "pan_rental_status", "state"
+        "order_id.pan_is_late",
+        "order_id.pan_is_due",
+        "order_id.pan_is_short",
+        "pan_rental_status",
+        "state",
     )
     def _compute_pan_schedule(self):
         for line in self:
             order = line.order_id
             line.pan_schedule_warning = order.pan_is_late or order.pan_is_short
             line.pan_schedule_color = (
-                LATE if order.pan_is_late else COLORS.get(line.pan_rental_status, 0)
+                LATE
+                if order.pan_is_late
+                else DUE
+                if order.pan_is_due
+                else COLORS.get(line.pan_rental_status, 0)
             )
+
+    @api.depends("product_uom_qty", "pan_qty_out", "pan_rental_stop")
+    def _compute_pan_schedule_text(self):
+        for line in self:
+            line.pan_schedule_quantity = "%s x" % format_quantity(
+                self.env, line.product_uom_qty
+            )
+            line.pan_schedule_return = line.pan_is_overdue and line.pan_rental_stop
 
     @api.depends(
         "product_id",
@@ -158,6 +173,59 @@ class SaleOrderLine(models.Model):
             )[:1]
         return lines
 
+    # ------------------------------------------------------------------------------------------- the timeline
+
+    @api.model
+    @api.readonly
+    def pan_gantt_load(
+        self, domain, field_names, date_start, date_stop, group_by, period, **kwargs
+    ):
+        """What did not come back is still away: its bar runs on to now."""
+
+        def load(domain, period):
+            return super(SaleOrderLine, self).pan_gantt_load(
+                domain, field_names, date_start, date_stop, group_by, period, **kwargs
+            )
+
+        result = load(domain, period)
+        if (date_start, date_stop) != ("pan_rental_start", "pan_rental_stop"):
+            return result
+        now = fields.Datetime.now()
+        begin = fields.Datetime.to_datetime(period["start"])
+        if begin < now:
+            # What should have been back before this week, and is not.
+            earlier = Domain(domain) & Domain(
+                [("pan_qty_out", ">", 0), ("pan_rental_stop", "<=", begin)]
+            )
+            oldest = self.search(earlier, order="pan_rental_stop", limit=1)
+            if oldest:
+                before = oldest.pan_rental_stop - timedelta(days=1)
+                more = load(earlier, {**period, "start": str(before)})
+                result["records"] += more["records"]
+                result["count"] += more["count"]
+                result["info"] = {**more["info"], **result["info"]}
+                for name, names in more["names"].items():
+                    result["names"][name] = {**names, **result["names"][name]}
+        lines = self.browse([record["id"] for record in result["records"]])
+        overdue = set(lines.filtered("pan_is_overdue").ids)
+        for record in result["records"]:
+            if record["id"] in overdue:
+                record["pan_rental_stop"] = now
+        return result
+
+    def _pan_gantt_check_seen(self, seen):
+        """The end of a late bar is the moment it was read, not the agreed return."""
+        shown = fields.Datetime.to_datetime(seen.get("pan_rental_stop"))
+        for line in self:
+            is_overdue = shown and line.pan_is_overdue and shown > line.pan_rental_stop
+            super(SaleOrderLine, line)._pan_gantt_check_seen(
+                {
+                    name: value
+                    for name, value in seen.items()
+                    if not is_overdue or name != "pan_rental_stop"
+                }
+            )
+
     @api.model
     def _pan_gantt_rows(self, field_name, domain, start, stop):
         rows = self._pan_get_schedule_rows(field_name)
@@ -166,7 +234,7 @@ class SaleOrderLine(models.Model):
         asked = {
             condition.field_expr.split(".")[0]
             for condition in Domain(domain).iter_conditions()
-        } & {"product_id", "pan_schedule_product_id", "pan_lot_ids"}
+        } & {"product_id", "pan_lot_ids"}
         if asked and (rows._name != "product.product" or "pan_lot_ids" in asked):
             return super()._pan_gantt_rows(field_name, domain, start, stop)
         if asked:
@@ -180,7 +248,7 @@ class SaleOrderLine(models.Model):
     def _pan_to_product_condition(self, condition):
         """What a condition on order lines asks of the product itself; the rest does not hide a row."""
         name, _dot, rest = condition.field_expr.partition(".")
-        if name not in ("product_id", "pan_schedule_product_id"):
+        if name != "product_id":
             return Domain.TRUE
         if rest:
             return Domain(rest, condition.operator, condition.value)
@@ -194,10 +262,20 @@ class SaleOrderLine(models.Model):
         info = super()._pan_gantt_row_info(field_name, values, start, stop)
         values = values.exists()
         notes = self._pan_get_schedule_notes(values)
+        free = {}
+        if values._name == "product.product":
+            free = values._pan_get_free(
+                start, stop, self.env.company, self._pan_get_schedule_warehouse()
+            )
         for value in values:
             row = info.setdefault(value.id, {})
             if value.id in notes:
                 row["note"] = notes[value.id]
+                if free.get(value) is not None:
+                    row["note"] += self.env._(
+                        ", %s free",
+                        format_quantity(self.env, max(free[value], 0)),
+                    )
             if value._name == "product.product":
                 row["image"] = f"/web/image/product.product/{value.id}/image_128"
         return info

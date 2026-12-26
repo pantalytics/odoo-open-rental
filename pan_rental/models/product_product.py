@@ -96,6 +96,24 @@ class ProductProduct(models.Model):
             vals = {**vals, "pan_none_left": False}
         return super().write(vals)
 
+    def _pan_may_set_pieces(self):
+        return self.has_access("write")
+
+    def _pan_action_set_pieces(self):
+        """Where somebody says how many there are."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.display_name,
+            "res_model": "product.product",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (self.env.ref("product.product_variant_easy_edit_view").id, "form")
+            ],
+            "target": "new",
+        }
+
     def _pan_take_off(self, quantity, company):
         """Pieces that are gone for good; below zero: that are there after all."""
         self.ensure_one()

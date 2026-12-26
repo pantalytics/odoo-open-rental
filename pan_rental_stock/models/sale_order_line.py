@@ -10,6 +10,12 @@ from odoo.fields import Domain
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
+    pan_lot_out_ids = fields.Many2many(
+        "stock.lot",
+        string="Serial Numbers Away",
+        compute="_compute_pan_lot_out_ids",
+        help="Which pieces the customer has now.",
+    )
     pan_lot_ids = fields.Many2many(
         "stock.lot",
         "pan_rental_line_lot_rel",
@@ -78,6 +84,11 @@ class SaleOrderLine(models.Model):
             for lot, quantity in out.items()
             if self.product_id.uom_id.compare(quantity, 0) > 0
         }
+
+    @api.depends("pan_handover_ids.undone", "pan_handover_ids.lot_id", "pan_qty_out")
+    def _compute_pan_lot_out_ids(self):
+        for line in self:
+            line.pan_lot_out_ids = [(6, 0, line._pan_get_lots("return"))]
 
     @api.model
     def _pan_get_schedule_rows(self, field_name):

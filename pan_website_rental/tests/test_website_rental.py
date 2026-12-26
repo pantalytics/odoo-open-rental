@@ -2,10 +2,13 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from datetime import timedelta
 
+from lxml import html
+
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
+from odoo.tools.safe_eval import safe_eval
 
 from .common import Refused, WebRentalCase
 
@@ -272,3 +275,30 @@ class TestWebsiteRental(WebRentalCase):
         self.assertIn(start.weekday(), (3, 4))
         start, stop = self.company._pan_propose_web_period(24)
         self.assertFalse(self.company._pan_check_web_period(start, stop))
+
+    def test_cart_is_not_an_order(self):
+        """What somebody is still choosing is not among the rental orders."""
+        self.rent()
+        cart = self.cart()
+        action = self.env.ref("pan_rental.order_action")
+        domain = [*safe_eval(action.domain), ("id", "=", cart.id)]
+        self.assertTrue(cart.pan_is_cart)
+        self.assertFalse(self.env["sale.order"].search(domain))
+        cart.state = "sent"
+        self.assertTrue(self.env["sale.order"].search(domain))
+
+    def test_day_price_beside_hour(self):
+        for page in (self.bike.website_url, "/shop?search=Bike"):
+            text = html.fromstring(self.url_open(page).text).text_content()
+            self.assertRegex(
+                " ".join(text.split()), r"5.00[^/]* / Hour · .*20.00[^/]* / Day"
+            )
+        self.bike.pan_rental_price_ids[0].unlink()
+        self.assertNotIn("/ Hour", self.url_open(self.bike.website_url).text)
+
+    def test_period_on_a_phone(self):
+        """The summary is closed there, so the period stands above its button."""
+        self.rent()
+        page = html.fromstring(self.url_open("/shop/address").text)
+        period = page.xpath("//div[contains(@class, 'o_pan_order_period')]")[0]
+        self.assertIn(self.cart()._pan_format_period()[0], period.text_content())

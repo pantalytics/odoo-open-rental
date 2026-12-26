@@ -1,5 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
 from odoo import fields
 from odoo.addons.pan_rental.tests.common import DAY, RentalCase
 from odoo.exceptions import UserError
@@ -8,7 +10,7 @@ from odoo.tests import Form, tagged
 
 @tagged("post_install", "-at_install")
 class TestSchedule(RentalCase):
-    def load(self, group="pan_schedule_product_id", domain=()):
+    def load(self, group="product_id", domain=()):
         return self.env["sale.order.line"].pan_gantt_load(
             [("pan_is_rental", "=", True), *domain],
             ["pan_schedule_color", "pan_schedule_warning", "order_id"],
@@ -33,7 +35,7 @@ class TestSchedule(RentalCase):
         self.assertEqual(
             [record["id"] for record in data["records"]], order.order_line.ids
         )
-        self.assertEqual(data["info"][self.drill.id]["note"], "2 pieces")
+        self.assertEqual(data["info"][self.drill.id]["note"], "2 pieces, 1 free")
 
     def test_one_product_when_looking_for_it(self):
         self.make_order(self.drill)
@@ -63,7 +65,6 @@ class TestSchedule(RentalCase):
     def test_draw_a_new_one(self):
         form = Form(
             self.env["sale.order.line"].with_context(
-                default_pan_schedule_product_id=self.drill.id,
                 default_product_id=self.drill.id,
                 default_pan_rental_start=self.start,
                 default_pan_rental_stop=self.start + 6 * DAY,
@@ -86,7 +87,7 @@ class TestSchedule(RentalCase):
         start = fields.Datetime.to_string(self.start)
         for value in ("Drill", self.drill.id):
             rows = self.env["sale.order.line"]._pan_gantt_rows(
-                "pan_schedule_product_id",
+                "product_id",
                 [
                     ("product_id", "ilike" if value == "Drill" else "=", value),
                     ("state", "!=", "cancel"),
@@ -96,14 +97,6 @@ class TestSchedule(RentalCase):
             )
             self.assertIn(self.drill.id, [row["id"] for row in rows])
             self.assertNotIn(self.chair.id, [row["id"] for row in rows])
-
-    def test_the_row_fills_in_the_product(self):
-        """The view gives the field of the row, which is not the product itself."""
-        line = self.env["sale.order.line"].with_context(
-            default_pan_schedule_product_id=self.drill.id
-        )
-        form = Form(line, "pan_rental_schedule.schedule_form")
-        self.assertEqual(form.product_id, self.drill)
 
     def test_change_in_the_dialog(self):
         order = self.make_order(self.drill, confirm=True)
@@ -132,8 +125,12 @@ class TestSchedule(RentalCase):
         self.assertEqual(
             (line.pan_schedule_color, line.pan_schedule_warning), (4, False)
         )
-        self.make_past(order)
+        self.make_past(order, ago=timedelta(minutes=20))
         self.hand_over(order, "pickup")
+        self.assertEqual(
+            (line.pan_schedule_color, line.pan_schedule_warning), (2, False)
+        )
+        self.make_past(order)
         self.assertEqual(
             (line.pan_schedule_color, line.pan_schedule_warning), (1, True)
         )
@@ -147,3 +144,78 @@ class TestSchedule(RentalCase):
         self.env.invalidate_all()
         self.load()
         self.assertLess(self.env.cr.sql_log_count - before, 60)
+
+    def seen(self, record):
+        """What the timeline sends along with a drag."""
+        return {
+            "pan_rental_start": fields.Datetime.to_string(record["pan_rental_start"]),
+            "pan_rental_stop": fields.Datetime.to_string(record["pan_rental_stop"]),
+            "product_id": record["product_id"][0],
+            "order_id": record["order_id"][0],
+        }
+
+    def read_bar(self, line, start, stop):
+        records = self.env["sale.order.line"].pan_gantt_load(
+            [("pan_is_rental", "=", True)],
+            [
+                "pan_rental_start",
+                "pan_rental_stop",
+                "product_id",
+                "order_id",
+                "pan_schedule_quantity",
+                "pan_schedule_return",
+            ],
+            "pan_rental_start",
+            "pan_rental_stop",
+            ["product_id"],
+            {
+                "start": fields.Datetime.to_string(start),
+                "stop": fields.Datetime.to_string(stop),
+                "first_day": fields.Date.to_string(start),
+                "last_day": fields.Date.to_string(stop),
+            },
+        )["records"]
+        return next((record for record in records if record["id"] == line.id), None)
+
+    def test_two_screens(self):
+        """Two people have the schedule open. The second one to drag does not undo the first."""
+        line = self.make_order(self.drill, confirm=True).order_line
+        week = self.start - DAY, self.start + 6 * DAY
+        first, second = self.read_bar(line, *week), self.read_bar(line, *week)
+        line.pan_gantt_write(
+            {"pan_rental_stop": self.start + 2 * DAY}, self.seen(first)
+        )
+        with self.assertRaisesRegex(UserError, "Somebody changed this"):
+            line.pan_gantt_write(
+                {
+                    "pan_rental_start": self.start + 3 * DAY,
+                    "pan_rental_stop": self.start + 4 * DAY,
+                },
+                self.seen(second),
+            )
+        self.assertEqual(line.order_id.pan_rental_stop, self.start + 2 * DAY)
+        again = self.read_bar(line, *week)
+        line.pan_gantt_write({"pan_rental_stop": self.start + DAY}, self.seen(again))
+        self.assertEqual(line.order_id.pan_rental_stop, self.start + DAY)
+
+    def test_late_bar_runs_on_to_now(self):
+        order = self.make_order(self.drill, confirm=True)
+        self.make_past(order, ago=10 * DAY)
+        line, now = order.order_line, fields.Datetime.now()
+        self.assertFalse(self.read_bar(line, now - 2 * DAY, now + DAY))
+        self.hand_over(order, "pickup", date=order.pan_rental_start)
+        bar = self.read_bar(line, now - 2 * DAY, now + DAY)
+        self.assertGreaterEqual(
+            fields.Datetime.to_datetime(bar["pan_rental_stop"]), now
+        )
+        self.assertEqual(bar["pan_schedule_return"], order.pan_rental_stop)
+        self.assertFalse(self.read_bar(line, now + DAY, now + 5 * DAY))
+        stop = now.replace(microsecond=0) + 2 * DAY
+        line.pan_gantt_write({"pan_rental_stop": stop}, self.seen(bar))
+        self.assertEqual(order.pan_rental_stop, stop)
+        with self.assertRaisesRegex(UserError, "Somebody changed this"):
+            line.pan_gantt_write({"pan_rental_stop": now + 3 * DAY}, self.seen(bar))
+
+    def test_number_on_the_bar(self):
+        line = self.make_order(self.chair, 5).order_line
+        self.assertEqual(line.pan_schedule_quantity, "5 x")

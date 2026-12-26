@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import NamedTuple
 
 from odoo import api, fields, models
-from odoo.addons.pan_rental.tools import Use
+from odoo.addons.pan_rental.tools import Use, format_quantity
 from odoo.fields import Domain
 
 
@@ -29,6 +29,27 @@ class ProductTemplate(models.Model):
         digits="Product Unit",
         help="On hand, and at customers.",
     )
+
+    @api.onchange("is_storable")
+    def _onchange_pan_is_storable(self):
+        """The number somebody typed is not used any more."""
+        if (
+            self.is_storable
+            and not self._origin.is_storable
+            and self.pan_rent_ok
+            and self.pan_rental_pieces
+        ):
+            pieces = format_quantity(self.env, self.pan_rental_pieces)
+            return {
+                "warning": {
+                    "title": self.env._("Pieces for Rent"),
+                    "message": self.env._(
+                        "From now on stock says how many there are. Put the %s pieces in stock.",
+                        pieces,
+                    ),
+                }
+            }
+        return None
 
     @api.depends("product_variant_ids.pan_rental_stock_pieces")
     @api.depends_context("company")
@@ -55,6 +76,16 @@ class ProductProduct(models.Model):
         pieces = self.filtered("is_storable")._pan_get_pieces(self.env.company)
         for product in self:
             product.pan_rental_stock_pieces = pieces.get(product) or 0.0
+
+    def _pan_may_set_pieces(self):
+        if not self.is_storable:
+            return super()._pan_may_set_pieces()
+        return self.env.user.has_group("stock.group_stock_user")
+
+    def _pan_action_set_pieces(self):
+        if not self.is_storable:
+            return super()._pan_action_set_pieces()
+        return self.action_open_quants()
 
     # -------------------------------------------------------------------------------------------------- free
 

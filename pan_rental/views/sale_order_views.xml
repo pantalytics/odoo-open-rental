@@ -71,11 +71,18 @@
                 <field name="pan_is_rental" column_invisible="not parent.pan_is_rental" invisible="display_type or not product_id" readonly="state not in ('draft', 'sent')" optional="hide" />
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='qty_delivered']" position="after">
-                <field name="pan_qty_returned" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="show" />
+                <field name="pan_qty_returned" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="hide" />
                 <field name="pan_qty_lost" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="hide" />
             </xpath>
+            <!-- Price and amount have to fit on a laptop: Invoiced is one of the columns to choose. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="attributes">
+                <attribute name="column_invisible">parent.state != 'sale' or parent.pan_is_rental</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="after">
+                <field name="pan_qty_invoiced" string="Invoiced" column_invisible="parent.state != 'sale' or not parent.pan_is_rental" optional="hide" />
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="before">
-                <field name="pan_rental_price_text" column_invisible="not parent.pan_is_rental" optional="show" />
+                <field name="pan_rental_price_text" column_invisible="not parent.pan_is_rental" optional="hide" />
             </xpath>
             <xpath expr="//field[@name='order_line']/form//field[@name='price_unit']" position="before">
                 <field name="pan_rental_price_text" invisible="not pan_rental_price_text" />

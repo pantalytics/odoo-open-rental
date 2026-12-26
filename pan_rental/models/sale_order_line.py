@@ -57,6 +57,9 @@ class SaleOrderLine(models.Model):
         min_display_digits="Product Unit",
     )
 
+    # The list of a rental has its own column: hidden there, and still shown on a sale.
+    pan_qty_invoiced = fields.Float(related="qty_invoiced", string="Pieces Invoiced")
+
     # ----------------------------------------------------------------------------------------------- compute
 
     @api.depends("product_id", "order_id.pan_is_rental")

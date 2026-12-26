@@ -7,7 +7,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='order_line']/list/field[@name='pan_rental_price_text']" position="before">
                 <field name="pan_has_lots" column_invisible="1" />
-                <field name="pan_lot_ids" widget="many2many_tags" options="{'no_create': True}" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_has_lots" readonly="parent.pan_rental_status == 'returned' or parent.locked" optional="show" />
+                <!-- Billing reads orders too, and no serial numbers. -->
+                <field name="pan_lot_ids" groups="sales_team.group_sale_salesman,stock.group_stock_user" widget="many2many_tags" options="{'no_create': True}" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_has_lots" readonly="parent.pan_rental_status == 'returned' or parent.locked" optional="hide" />
             </xpath>
         </field>
     </record>

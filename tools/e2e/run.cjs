@@ -553,6 +553,15 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         const button = await page.locator(".o_statusbar_buttons button", {hasText: "Refund Deposit"}).count();
         return same([got.pan_deposit_held, got.amount_total, button], [50, 60, 0]);
     });
+    await check("E34", "Price and amount are in sight at 1440 wide, with every column that is on by itself", async () => {
+        const seen = await page.evaluate(() => {
+            const table = document.querySelector(".o_field_widget[name=order_line] .o_list_table");
+            const room = table.closest(".o_list_renderer").getBoundingClientRect();
+            const end = (name) => Math.round(table.querySelector(`th[data-name=${name}]`).getBoundingClientRect().right - room.right);
+            return [end("price_unit") < 0, end("price_subtotal") < 0, table.scrollWidth - Math.round(room.width)];
+        });
+        return same(seen, [true, true, 0]);
+    });
     await check("E31", "Back with damage: Refund Deposit less 20, in a credit note", async () => {
         await press("Return");
         await s.dialog().locator("footer button", {hasText: "Return"}).click();

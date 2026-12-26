@@ -253,6 +253,21 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         return (after > before && clean(s)) || [before, after];
     });
 
+    await check("E24", "By serial number: a row per piece, also the one that is free", async () => {
+        await s.go("odoo/action-pan_rental_schedule.schedule_action");
+        await page.waitForSelector(".o_pan_gantt_grid");
+        await page.locator(".o_searchview_facet", {hasText: "Rented Product"}).locator(".o_facet_remove").click();
+        await s.settle();
+        await page.click(".o_searchview_dropdown_toggler");
+        await page.locator(".o_group_by_menu .o_menu_item", {hasText: "Serial Number"}).click();
+        await page.keyboard.press("Escape");
+        await s.settle(700);
+        await shot("schedule-pieces-1440", s);
+        const rows = await page.locator(".o_pan_gantt_name").allInnerTexts();
+        const has = (name) => rows.some((text) => text.includes(`${name}-${RUN}`));
+        return (has("D1") && has("D2") && clean(s)) || rows;
+    });
+
     // ------------------------------------------------------------------------------------------------ the website
     const visitor = async (screen, start, stop, quantity = 1) => {
         const url = await admin.get("product.template", bike.id, "website_url");

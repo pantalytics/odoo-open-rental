@@ -1,0 +1,48 @@
+# Open Rental for Odoo Community
+
+Renting out tools, party goods or bikes, on Odoo 19 Community. A rental is a sales order with a period: Odoo finds the
+price, says what is free, never promises the same piece twice, and knows what is away and what is late.
+
+![The schedule](docs/screens/schedule-moved-1440.png)
+
+**In development.** Nothing here is released yet. What the app has to do is in [docs/DESIGN.md](docs/DESIGN.md). What
+was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
+
+## Modules
+
+| Module | What | Needs |
+|---|---|---|
+| `pan_rental` | The app: prices per period, rental orders, what is free, pick-up and return, late costs, reports | Sales |
+| `pan_rental_stock` | Serial numbers, what is on the shelf, the location At Customers | Inventory |
+| `pan_rental_schedule` | The timeline, a row per product or piece | `pan_web_gantt` of [Open Planning](https://github.com/pantalytics/odoo-open-planning) |
+| `pan_website_rental` | Renting on the website | eCommerce |
+| `pan_website_rental_stock` | The website with Inventory | the two above it |
+
+All LGPL-3. Every module but the first installs itself when what it needs is there.
+
+## What it does
+
+- **Prices** per hour, day, night, week, month or a period of your own, per variant and per pricelist. The cheapest wins.
+- **What is free** is on the order before it is confirmed. What does not fit is refused, also when two people confirm at once.
+- **Pick-up and return** in two clicks, in parts when needed, with Undo.
+- **Late**: the costs are shown at the return and become a line on the order.
+- **Longer or shorter** after the invoice: a line with the difference.
+- **Schedule**: drag an order to another day, or draw a new one.
+- **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
+
+Not there: deposits, kits, delivery planning. The whole list is at the end of the decisions in
+[docs/DESIGN.md](docs/DESIGN.md).
+
+## Installing
+
+1. Get this repository on the server, branch `19.0` once there is a release, `main` until then. For the schedule also Open
+   Planning; only its folder `pan_web_gantt` is needed.
+2. Put the folders on `addons_path`, next to Odoo's own.
+3. Restart Odoo, choose Update Apps List, and install Open Rental.
+4. On a product tick Rental and fill in the prices. Without Inventory also how many there are.
+
+Who may sell may rent out; a sales administrator sets up. For the website, publish a delivery method: Odoo asks for one.
+
+## Licence
+
+LGPL-3.0 or later, by Pantalytics B.V. Not affiliated with Odoo S.A.

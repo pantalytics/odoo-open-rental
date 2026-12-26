@@ -1,0 +1,271 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_website_rental
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 13:10+0000\n"
+"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"Last-Translator: Pantalytics\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: nl\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "%s is not for rent in this period."
+msgstr "%s is in deze periode niet te huur."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "%s is only for rent. Remove it, and add it again with a period."
+msgstr "%s is alleen te huur. Verwijder het en voeg het opnieuw toe met een periode."
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
+msgid "Available"
+msgstr "Beschikbaar"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.cart_lines
+msgid "Change Period"
+msgstr "Periode wijzigen"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "Choose a pick-up and a return."
+msgstr "Kies wanneer je ophaalt en terugbrengt."
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "Closed"
+msgstr "Gesloten"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_product_product__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_product_template__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_sale_order__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_sale_order_line__display_name
+#: model:ir.model.fields,field_description:pan_website_rental.field_website__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_fri
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_fri
+msgid "Friday"
+msgstr "Vrijdag"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,help:pan_website_rental.field_res_company__pan_rental_min_hours
+#: model:ir.model.fields,help:pan_website_rental.field_res_config_settings__pan_rental_min_hours
+msgid "Hours. For the website."
+msgstr "Uren. Voor de website."
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_product_product__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_product_template__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_sale_order__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_sale_order_line__id
+#: model:ir.model.fields,field_description:pan_website_rental.field_website__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_mon
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_mon
+msgid "Monday"
+msgstr "Maandag"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "No pick-up and no return on these days"
+msgstr "Op deze dagen niet ophalen en niet terugbrengen"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "Not available in this period."
+msgstr "Niet beschikbaar in deze periode."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "Only %s available in this period."
+msgstr "Maar %s beschikbaar in deze periode."
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.period_fields
+msgid "Pick-up"
+msgstr "Ophalen"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_product_template
+msgid "Product"
+msgstr "Product"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_product_product
+msgid "Product Variant"
+msgstr "Productvariant"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
+msgid "Quantity"
+msgstr "Hoeveelheid"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
+msgid "Rent"
+msgstr "Huren"
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.period_fields
+msgid "Return"
+msgstr "Retour"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "Verkooporderregel"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_sat
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_sat
+msgid "Saturday"
+msgstr "Zaterdag"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_rental_min_hours
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_rental_min_hours
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "Shortest Rental"
+msgstr "Kortste verhuur"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_sun
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_sun
+msgid "Sunday"
+msgstr "Zondag"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "That is too far away."
+msgstr "Dat is te ver weg."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "The pick-up is in the past."
+msgstr "Het ophalen ligt in het verleden."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "The return has to be after the pick-up."
+msgstr "De retour moet na het ophalen liggen."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "The shortest rental is %s."
+msgstr "De kortste verhuur is %s."
+
+#. module: pan_website_rental
+#: model:ir.model.constraint,message:pan_website_rental.constraint_res_company_check_pan_rental_min
+msgid "The shortest rental is 0 or more."
+msgstr "De kortste verhuur is 0 of meer."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/product_product.py:0
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "This is not for rent in this period."
+msgstr "Dit is in deze periode niet te huur."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/controllers/main.py:0
+#: code:addons/pan_website_rental/models/product_product.py:0
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "This is not for rent."
+msgstr "Dit is niet te huur."
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_thu
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_thu
+msgid "Thursday"
+msgstr "Donderdag"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_tue
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_tue
+msgid "Tuesday"
+msgstr "Dinsdag"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "We are closed on %s."
+msgstr "We zijn gesloten op %s."
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_website
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "Website"
+msgstr "Website"
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_wed
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_wed
+msgid "Wednesday"
+msgstr "Woensdag"
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/controllers/main.py:0
+msgid "Your cart changed. Refresh the page."
+msgstr "Je winkelwagen is veranderd. Vernieuw de pagina."
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid ""
+"Your cart is for %(start)s to %(stop)s. Change the period in the cart for "
+"all of it."
+msgstr "Je winkelwagen is voor %(start)s tot %(stop)s. Wijzig de periode in de winkelwagen voor alles tegelijk."
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
+msgid "hours"
+msgstr "uur"
+

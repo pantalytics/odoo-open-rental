@@ -70,5 +70,41 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 18. **Rights** are those of Sales: a salesperson rents out, a sales manager sets up. What is free counts all orders, also those
     the salesperson may not open.
 
+### Decided while building
+
+19. **Pick-up before the start** is allowed when the goods are free until then. The price stays.
+20. **Counted as away late**: a piece that is not back counts as away for 24 hours more, each time it is looked at. Late starts at
+    the minute of the return; the margin is only about the costs, which count in whole minutes and started hours.
+21. **Found again**: a return of goods that Inventory no longer had at customers (somebody counted them away) comes back as an
+    inventory gain, so that a return is never refused. Moves carry the time of saving; the date of the return is on our record.
+22. **No cost of goods** on a rental invoice: the goods are still the company's. Purchases that are on their way do not count as free.
+23. **The schedule**: copying a bar makes a new order. A search for a product shows its row, also when it is free.
+24. **Website**: the shop's clock counts, not the visitor's. Closed days are about the day of pick-up and of return. Three years
+    ahead at most. A rental needs a delivery method, as all goods do in Odoo. Carts that are merged at sign-in take the period of the
+    cart they come in. Order Again leaves rentals out. Something that is rented and sold can be in one cart both ways.
+25. **A cart keeps nothing** until the customer pays, and a change to the cart drops what was held.
+
 Not there: deposits, kits, several periods on one order, delivery planning, reminders by mail, damage registration,
-several warehouses on one order.
+several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
+
+## Coming from Enterprise
+
+Read from the column names of a test database, never from code. Migrate fills these; nothing here imports by itself.
+
+| Enterprise | Here |
+|---|---|
+| `product.template.rent_ok`, `extra_hourly`, `extra_daily`, `preparation_time` | `pan_rent_ok`, `pan_late_price_hour`, `pan_late_price_day`, `pan_preparation_hours` |
+| `sale.temporal.recurrence` | `pan.rental.period`; a year becomes a period with that unit |
+| `product.pricing` | `pan.rental.price`: product, variants, pricelist, period, price. A currency other than the pricelist's or the company's has no place: convert the price |
+| `sale.order.is_rental_order`, `rental_start_date`, `rental_return_date` | `pan_is_rental`, `pan_rental_start`, `pan_rental_stop` |
+| `sale.order.rental_status`, `next_action_date` | Computed here from the pick-ups and returns |
+| `sale.order.line.is_rental`, `reserved_lot_ids` | `pan_is_rental`, `pan_lot_ids` |
+| `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order |
+| `sale.order.line.reservation_begin` | Computed here: the start minus the preparation time |
+| `res.company.extra_hour`, `extra_day`, `min_extra_hour`, `extra_product`, `padding_time` | `pan_late_price_hour`, `pan_late_price_day`, `pan_late_margin_hours`, `pan_rental_cost_product_id`, `pan_preparation_hours` |
+| `res.company.rental_loc_id` | `pan_rental_location_id`; the stock that lies there stays there |
+| `res.company.renting_forbidden_mon` to `_sun` | `pan_closed_mon` to `pan_closed_sun` |
+| `res.company.renting_minimal_time_duration`, `_unit` | `pan_rental_min_hours`, in hours; a month is 720 |
+| `website.tz` | `pan_rental_tz` of the company; two websites of one company with two clocks have no place |
+| `group_rental_stock_picking` | No place: rentals here never make a delivery order. Finish or cancel those that are open first |
+| `rental.order.wizard`, `sale.rental.report` | No data: a dialog and a report |

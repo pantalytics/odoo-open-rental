@@ -1,0 +1,1399 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_rental
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 13:10+0000\n"
+"PO-Revision-Date: 2026-12-26 13:10+0000\n"
+"Last-Translator: Pantalytics\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: nl\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "%(product)s: %(count)s are away."
+msgstr "%(product)s: er zijn er %(count)s weg."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "%(product)s: %(count)s to pick up."
+msgstr "%(product)s: er zijn er %(count)s op te halen."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "%(product)s: %(need)s asked, %(free)s free in this period."
+msgstr "%(product)s: %(need)s gevraagd, %(free)s vrij in deze periode."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "%(product)s: %(quantity)s are picked up, the order cannot be for less."
+msgstr "%(product)s: er zijn er %(quantity)s opgehaald, de order kan niet voor minder zijn."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/handover.py:0
+msgid "%s came back already: undo the return first."
+msgstr "%s is al terug: maak eerst de retour ongedaan."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s days"
+msgstr "%s dagen"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "%s has no rental price."
+msgstr "%s heeft geen huurprijs."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid ""
+"%s has no rental price. Set one on the product, or type a price on the "
+"order."
+msgstr "%s heeft geen huurprijs. Vul er een in op het product, of typ een prijs op de order."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s hours"
+msgstr "%s uur"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s is cancelled."
+msgstr "%s is geannuleerd."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "%s is invoiced already. The shorter period did not change its price."
+msgstr "%s is al gefactureerd. De kortere periode heeft de prijs niet veranderd."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s is locked. Unlock it to change the period."
+msgstr "%s is vergrendeld. Ontgrendel de order om de periode te wijzigen."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "%s is not confirmed."
+msgstr "%s is niet bevestigd."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s is picked up already: only the return can change."
+msgstr "%s is al opgehaald: alleen de retour kan nog veranderen."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "%s minutes"
+msgstr "%s minuten"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "%s pieces"
+msgstr "%s stuks"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid ""
+"%s was picked up, so it cannot be cancelled. Undo the pick-up if it did not "
+"happen, or make a credit note."
+msgstr "%s is opgehaald en kan niet geannuleerd worden. Maak het ophalen ongedaan als het niet gebeurd is, of maak een creditnota."
+
+#. module: pan_rental
+#: model:ir.actions.report,print_report_name:pan_rental.action_report_rental
+msgid "'Rental - %s' % object.name"
+msgstr "'Verhuur - %s' % object.name"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_period
+msgid "-<br/>"
+msgstr ""
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "1 day"
+msgstr "1 dag"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "1 hour"
+msgstr "1 uur"
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_half_day
+msgid "4 Hours"
+msgstr "4 uur"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_kanban
+msgid "<i class=\"fa fa-long-arrow-right mx-1\" title=\"to\"/>"
+msgstr "<i class=\"fa fa-long-arrow-right mx-1\" title=\"tot\"/>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Duration</strong>"
+msgstr "<strong>Duur</strong>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Pick-up</strong>"
+msgstr "<strong>Ophalen</strong>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Picked up</strong>"
+msgstr "<strong>Opgehaald</strong>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_period
+msgid "<strong>Rental Period</strong>"
+msgstr "<strong>Huurperiode</strong>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Return</strong>"
+msgstr "<strong>Retour</strong>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Returned</strong>"
+msgstr "<strong>Teruggebracht</strong>"
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_period_check_duration
+msgid "A period takes at least 1."
+msgstr "Een periode duurt minstens 1."
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_handover_check_quantity
+msgid "A pick-up or return is of at least one piece."
+msgstr "Ophalen of terugbrengen gaat om minstens één stuk."
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_price_check_price
+msgid "A price is 0 or more."
+msgstr "Een prijs is 0 of meer."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "A rental needs a pick-up and a return."
+msgstr "Een verhuur heeft een ophaalmoment en een retourmoment nodig."
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_period_check_times
+msgid "A time is between 0:00 and 23:59."
+msgstr "Een tijd ligt tussen 0:00 en 23:59."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order_line__qty_delivered_method
+msgid ""
+"According to product configuration, the delivered quantity can be automatically computed by mechanism:\n"
+"  - Manual: the quantity is set manually on the line\n"
+"  - Analytic From expenses: the quantity is the quantity sum from posted expenses\n"
+"  - Timesheet: the quantity is the sum of hours recorded on tasks linked to this sale line\n"
+"  - Stock Moves: the quantity comes from confirmed pickings\n"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__active
+msgid "Active"
+msgstr "Actief"
+
+#. module: pan_rental
+#: model_terms:ir.actions.act_window,help:pan_rental.product_action
+msgid "Add what you rent out"
+msgstr "Voeg toe wat je verhuurt"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+msgid "All"
+msgstr "Alle"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.period_search
+msgid "Archived"
+msgstr "Gearchiveerd"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+msgid "Availability"
+msgstr "Beschikbaarheid"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_qty_out
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
+msgid "Away"
+msgstr "Weg"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Between a return and the next pick-up, for new products"
+msgstr "Tussen een retour en de volgende keer ophalen, voor nieuwe producten"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__user_id
+msgid "By"
+msgstr "Door"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__overnight
+msgid "By the Night"
+msgstr "Per nacht"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_product_product__pan_rent_ok
+#: model:ir.model.fields,help:pan_rental.field_product_template__pan_rent_ok
+msgid "Can be rented out."
+msgstr "Kan verhuurd worden."
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__state__cancel
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__cancel
+msgid "Cancelled"
+msgstr "Geannuleerd"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__charge_late
+msgid "Charge Late Costs"
+msgstr "Kosten voor te laat rekenen"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__company_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__company_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__company_id
+msgid "Company"
+msgstr "Bedrijf"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_rental
+#: model:ir.ui.menu,name:pan_rental.menu_configuration
+msgid "Configuration"
+msgstr "Configuratie"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
+msgid "Confirmed"
+msgstr "Bevestigd"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_cost_of_id
+msgid "Costs Of"
+msgstr "Kosten van"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_pan_rental_period__overnight
+msgid "Counts nights: from the pick-up time to the return time the next day."
+msgstr "Telt nachten: van de ophaaltijd tot de retourtijd de dag erna."
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__create_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__create_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__create_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__create_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__create_uid
+msgid "Created by"
+msgstr "Aangemaakt door"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__create_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__create_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__create_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__create_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__create_date
+msgid "Created on"
+msgstr "Aangemaakt op"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__currency_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__currency_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__currency_id
+msgid "Currency"
+msgstr "Valuta"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__partner_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__partner_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__partner_id
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Customer"
+msgstr "Klant"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__date
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
+msgid "Date"
+msgstr "Datum"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "Date and signature"
+msgstr "Datum en handtekening"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__date
+#: model:pan.rental.period,name:pan_rental.period_day
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+msgid "Day"
+msgstr "Dag"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_period__unit__day
+msgid "Days"
+msgstr "Dagen"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_late_price_day
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_late_price_day
+msgid "Default Late Price per Day"
+msgstr "Standaardprijs per dag te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_late_price_hour
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_late_price_hour
+msgid "Default Late Price per Hour"
+msgstr "Standaardprijs per uur te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_preparation_hours
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_preparation_hours
+msgid "Default Preparation Time"
+msgstr "Standaard voorbereidingstijd"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_wizard_form
+msgid "Discard"
+msgstr "Negeren"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_guard__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_payment_transaction__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__duration
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_duration
+msgid "Duration"
+msgstr "Duur"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Fill in how many."
+msgstr "Vul in hoeveel."
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "For late returns and longer rentals; made by itself when empty"
+msgstr "Voor te laat terugbrengen en langer huren; wordt vanzelf gemaakt als dit leeg is"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_hold_until
+msgid "Held Until"
+msgstr "Vastgehouden tot"
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_hour
+msgid "Hour"
+msgstr "Uur"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_period__unit__hour
+msgid "Hours"
+msgstr "Uren"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_res_company__pan_preparation_hours
+#: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_preparation_hours
+msgid "Hours between a return and the next pick-up. For new products."
+msgstr "Uren tussen een retour en de volgende keer ophalen. Voor nieuwe producten."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_product_product__pan_preparation_hours
+#: model:ir.model.fields,help:pan_rental.field_product_template__pan_preparation_hours
+msgid "Hours needed between a return and the next pick-up."
+msgstr "Uren die nodig zijn tussen een retour en de volgende keer ophalen."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_res_company__pan_late_margin_hours
+#: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_late_margin_hours
+msgid "Hours somebody may be late for nothing."
+msgstr "Uren die iemand te laat mag zijn zonder kosten."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_product_product__pan_rental_pieces
+#: model:ir.model.fields,help:pan_rental.field_product_template__pan_rental_pieces
+msgid "How many there are, also those that are away. 0: not counted."
+msgstr "Hoeveel er zijn, ook die weg zijn. 0: niet geteld."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_pan_rental_handover_wizard_line__there
+msgid "How many there were to pick up or to return when this was opened."
+msgstr "Hoeveel er op te halen of terug te brengen waren toen dit geopend werd."
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_guard__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__id
+#: model:ir.model.fields,field_description:pan_rental.field_payment_transaction__id
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__id
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__id
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__id
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__id
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__kind
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__kind
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__kind
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+msgid "Kind"
+msgstr "Soort"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__write_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__write_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__write_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__write_uid
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__write_uid
+msgid "Last Updated by"
+msgstr "Laatst bijgewerkt door"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__write_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__write_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__write_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__write_date
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__write_date
+msgid "Last Updated on"
+msgstr "Laatst bijgewerkt op"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__late_time
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_is_late
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__pan_cost_kind__late
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_kanban
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Late"
+msgstr "Te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__late_line_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__late_costs
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__kind__late
+msgid "Late Costs"
+msgstr "Kosten voor te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_late_margin_hours
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_late_margin_hours
+msgid "Late Margin"
+msgstr "Marge voor te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_late_price_day
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_late_price_day
+msgid "Late Price per Day"
+msgstr "Prijs per dag te laat"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_late_price_hour
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_late_price_hour
+msgid "Late Price per Hour"
+msgstr "Prijs per uur te laat"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+msgid "Late Return"
+msgstr "Te laat terug"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Late Returns"
+msgstr "Te laat terug"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Late: %(product)s, %(time)s"
+msgstr "Te laat: %(product)s, %(time)s"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__line_ids
+msgid "Line"
+msgstr "Regel"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__kind__longer
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__pan_cost_kind__longer
+msgid "Longer"
+msgstr "Langer"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "Longer: %(product)s, %(start)s to %(stop)s"
+msgstr "Langer: %(product)s, %(start)s tot %(stop)s"
+
+#. module: pan_rental
+#: model_terms:ir.actions.act_window,help:pan_rental.order_action
+msgid "Make the first rental"
+msgstr "Maak de eerste verhuur"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Margin"
+msgstr "Marge"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__qty_delivered_method
+msgid "Method to update delivered qty"
+msgstr ""
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_month
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+msgid "Month"
+msgstr "Maand"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_period__unit__month
+msgid "Months"
+msgstr "Maanden"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "My Orders"
+msgstr "Mijn orders"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__name
+msgid "Name"
+msgstr "Naam"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_next_action_date
+msgid "Next Pick-up or Return"
+msgstr "Volgende keer ophalen of terug"
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_night
+msgid "Night"
+msgstr "Nacht"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
+msgid "Not Cancelled"
+msgstr "Niet geannuleerd"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+msgid "Not counted"
+msgstr "Niet geteld"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "Not enough free."
+msgstr "Niet genoeg vrij."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Not free before the period starts."
+msgstr "Niet vrij voordat de periode begint."
+
+#. module: pan_rental
+#: model_terms:ir.actions.act_window,help:pan_rental.return_action
+msgid "Nothing comes back today"
+msgstr "Vandaag komt er niets terug"
+
+#. module: pan_rental
+#: model_terms:ir.actions.act_window,help:pan_rental.pickup_action
+msgid "Nothing to pick up today"
+msgstr "Vandaag wordt er niets opgehaald"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__quantity
+msgid "Now"
+msgstr "Nu"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_res_company__pan_rental_cost_product_id
+#: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_rental_cost_product_id
+msgid ""
+"On the order for late returns, and for a longer rental after the invoice."
+msgstr "Op de order bij te laat terugbrengen, en bij langer huren na de factuur."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "Only a quotation can become a rental."
+msgstr "Alleen een offerte kan een verhuur worden."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_pan_rental_price__product_ids
+msgid "Only for these variants. Goes before a price for all variants."
+msgstr "Alleen voor deze varianten. Gaat voor een prijs voor alle varianten."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_pan_rental_price__pricelist_id
+msgid "Only for this pricelist. Goes before a price without one."
+msgstr "Alleen voor deze prijslijst. Gaat voor een prijs zonder prijslijst."
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__there
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Open"
+msgstr "Open"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__order_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__order_id
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__state__sale
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Order"
+msgstr "Order"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__order_line_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__order_line_id
+msgid "Order Line"
+msgstr "Orderregel"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__order_id
+msgid "Order Reference"
+msgstr "Orderreferentie"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "Ordered"
+msgstr "Besteld"
+
+#. module: pan_rental
+#: model:ir.ui.menu,name:pan_rental.menu_orders
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+msgid "Orders"
+msgstr "Orders"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "Paid, but not free any more"
+msgstr "Betaald, maar niet meer vrij"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_can_pickup
+msgid "Pan Can Pickup"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_can_return
+msgid "Pan Can Return"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_cost_ids
+msgid "Pan Cost"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_cost_kind
+msgid "Pan Cost Kind"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_handover_count
+msgid "Pan Handover Count"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_price_id
+msgid "Pan Rental Price"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_warning
+msgid "Pan Rental Warning"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_payment_transaction
+msgid "Payment Transaction"
+msgstr "Betalingstransactie"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Per Day"
+msgstr "Per dag"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Per Hour"
+msgstr "Per uur"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__period_id
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_price_text
+msgid "Period"
+msgstr "Periode"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.period_action
+#: model:ir.ui.menu,name:pan_rental.menu_periods
+msgid "Periods"
+msgstr "Periodes"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_wizard_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "Pick Up"
+msgstr "Ophalen"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_handover_wizard
+msgid "Pick Up or Return"
+msgstr "Ophalen of terugbrengen"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_handover_wizard_line
+msgid "Pick Up or Return: Product"
+msgstr "Ophalen of terugbrengen: product"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_start
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_start
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover__kind__pickup
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover_wizard__kind__pickup
+msgid "Pick-up"
+msgstr "Ophalen"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Pick-up Date"
+msgstr "Ophaaldatum"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__pickup_time
+msgid "Pick-up Time"
+msgstr "Ophaaltijd"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Pick-up Until Today"
+msgstr "Ophalen tot en met vandaag"
+
+#. module: pan_rental
+#: model:ir.actions.report,name:pan_rental.action_report_rental
+msgid "Pick-up and Return"
+msgstr "Ophalen en terugbrengen"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_handover
+msgid "Pick-up or Return"
+msgstr "Ophalen of terugbrengen"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Pick-up undone"
+msgstr "Ophalen ongedaan gemaakt"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__qty_delivered_method__pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "Pick-ups"
+msgstr "Opgehaald"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+#: model:ir.actions.act_window,name:pan_rental.handover_action
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_handover_ids
+#: model:ir.ui.menu,name:pan_rental.menu_handovers
+msgid "Pick-ups and Returns"
+msgstr "Opgehaald en terug"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_list
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "Picked Up"
+msgstr "Opgehaald"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Picked up"
+msgstr "Opgehaald"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__return
+msgid "Picked-up"
+msgstr "Opgehaald"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__quantity
+msgid "Piece Days"
+msgstr "Stuksdagen"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rental_pieces
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rental_pieces
+msgid "Pieces for Rent"
+msgstr "Stuks voor verhuur"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_preparation_hours
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_preparation_hours
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Preparation Time"
+msgstr "Voorbereidingstijd"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__price
+msgid "Price"
+msgstr "Prijs"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__pricelist_id
+msgid "Pricelist"
+msgstr "Prijslijst"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Prices for new products"
+msgstr "Prijzen voor nieuwe producten"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_product_template
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__product_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__product_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__product_tmpl_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__product_id
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_kanban
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Product"
+msgstr "Product"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__categ_id
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+msgid "Product Category"
+msgstr "Productcategorie"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__product_tmpl_id
+msgid "Product Template"
+msgstr "Productsjabloon"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_product_product
+msgid "Product Variant"
+msgstr "Productvariant"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_rental_cost_product_id
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_rental_cost_product_id
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Product for Rental Costs"
+msgstr "Product voor verhuurkosten"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.product_action
+#: model:ir.ui.menu,name:pan_rental.menu_products
+msgid "Products"
+msgstr "Producten"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order__pan_is_short
+msgid "Promised, but not enough pieces are free any more."
+msgstr "Toegezegd, maar er zijn niet genoeg stuks meer vrij."
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__quantity
+msgid "Quantity"
+msgstr "Hoeveelheid"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__state__draft
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__draft
+msgid "Quotation"
+msgstr "Offerte"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__state__sent
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__sent
+msgid "Quotation Sent"
+msgstr "Offerte verzonden"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Quotations"
+msgstr "Offertes"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rent_ok
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rent_ok
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_is_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__kind__rental
+#: model:ir.ui.menu,name:pan_rental.menu_root
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_variant_easy_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Rental"
+msgstr "Verhuur"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.rental_report_action
+#: model:ir.model,name:pan_rental.model_pan_rental_report
+#: model:ir.ui.menu,name:pan_rental.menu_report
+msgid "Rental Analysis"
+msgstr "Verhuuranalyse"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/res_company.py:0
+msgid "Rental Costs"
+msgstr "Verhuurkosten"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_guard
+msgid "Rental Guard"
+msgstr "Verhuurbewaking"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.order_action
+#: model:ir.ui.menu,name:pan_rental.menu_order
+msgid "Rental Orders"
+msgstr "Verhuurorders"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_period
+msgid "Rental Period"
+msgstr "Huurperiode"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.portal_period
+msgid "Rental Period:"
+msgstr "Huurperiode:"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_pan_rental_price
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rental_price_text
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rental_price_text
+msgid "Rental Price"
+msgstr "Huurprijs"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rental_price_ids
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rental_price_ids
+msgid "Rental Prices"
+msgstr "Huurprijzen"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_status
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_status
+msgid "Rental Status"
+msgstr "Verhuurstatus"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_res_company__pan_rental_tz
+#: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_rental_tz
+msgid "Rental Time Zone"
+msgstr "Tijdzone van de verhuur"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_is_rental
+msgid "Rented"
+msgstr "Verhuurd"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.away_action
+#: model:ir.ui.menu,name:pan_rental.menu_away
+msgid "Rented Products"
+msgstr "Verhuurde producten"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "Rented or sold can only change on a quotation."
+msgstr "Verhuurd of verkocht kan alleen op een offerte veranderen."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order_line__pan_is_rental
+msgid "Rented out for the period of the order. Off: sold."
+msgstr "Verhuurd voor de periode van de order. Uit: verkocht."
+
+#. module: pan_rental
+#: model:ir.ui.menu,name:pan_rental.menu_reporting
+msgid "Reporting"
+msgstr "Rapportages"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__pickup
+msgid "Reserved"
+msgstr "Gereserveerd"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_stop
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_stop
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover__kind__return
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover_wizard__kind__return
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_wizard_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "Return"
+msgstr "Retour"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Return Date"
+msgstr "Retourdatum"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__return_time
+msgid "Return Time"
+msgstr "Retourtijd"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Return Until Today"
+msgstr "Terug tot en met vandaag"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Return undone"
+msgstr "Retour ongedaan gemaakt"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_qty_returned
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order__pan_rental_status__returned
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "Returned"
+msgstr "Teruggebracht"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
+msgid "Returns"
+msgstr "Retouren"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"
+
+#. module: pan_rental
+#: model:ir.model,name:pan_rental.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "Verkooporderregel"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__user_id
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Salesperson"
+msgstr "Verkoper"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.settings_action
+#: model:ir.ui.menu,name:pan_rental.menu_settings
+msgid "Settings"
+msgstr "Instellingen"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_is_short
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Short"
+msgstr "Tekort"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/wizard/handover.py:0
+msgid ""
+"Somebody else changed this order in the meantime. Close this and open it "
+"again."
+msgstr "Iemand anders heeft deze order intussen gewijzigd. Sluit dit en open het opnieuw."
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__state
+msgid "State"
+msgstr "Status"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "Status"
+msgstr "Status"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_guard__taken
+msgid "Taken"
+msgstr "Mee"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_res_company__pan_rental_tz
+#: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_rental_tz
+msgid "The clock days, nights and closed days go by."
+msgstr "De klok waarop dagen, nachten en gesloten dagen gerekend worden."
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "The clock that days and nights go by"
+msgstr "De klok waarop dagen en nachten gerekend worden"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+#: code:addons/pan_rental/wizard/handover.py:0
+msgid "The date is in the future."
+msgstr "De datum ligt in de toekomst."
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order__pan_hold_until
+msgid "The goods are kept until then while the customer pays."
+msgstr "De spullen worden tot dan vastgehouden terwijl de klant betaalt."
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_product_template_check_pan_preparation
+msgid "The preparation time is 0 or more."
+msgstr "De voorbereidingstijd is 0 of meer."
+
+#. module: pan_rental
+#: model:ir.model.constraint,message:pan_rental.constraint_sale_order_pan_check_period
+msgid "The return has to be after the pick-up."
+msgstr "De retour moet na het ophalen liggen."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "The return is before the pick-up of %s."
+msgstr "De retour ligt voor het ophalen van %s."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "This is not rented on %s."
+msgstr "Dit wordt niet verhuurd op %s."
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "This replaces the prices typed by hand."
+msgstr "Dit vervangt de prijzen die met de hand zijn getypt."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/handover.py:0
+msgid "This was undone already."
+msgstr "Dit was al ongedaan gemaakt."
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "Time Zone"
+msgstr "Tijdzone"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "To Invoice"
+msgstr "Te factureren"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.pickup_action
+#: model:ir.ui.menu,name:pan_rental.menu_pickup
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "To Pick Up"
+msgstr "Op te halen"
+
+#. module: pan_rental
+#: model:ir.actions.act_window,name:pan_rental.return_action
+#: model:ir.ui.menu,name:pan_rental.menu_return
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "To Return"
+msgstr "Terug te brengen"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_list
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_list
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_list
+msgid "Total"
+msgstr "Totaal"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_list
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_list
+msgid "Undo this as if it did not happen?"
+msgstr "Dit ongedaan maken alsof het niet gebeurd is?"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__undone
+msgid "Undone"
+msgstr "Ongedaan gemaakt"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__undone_by_id
+msgid "Undone By"
+msgstr "Ongedaan gemaakt door"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__undone_date
+msgid "Undone Date"
+msgstr "Datum ongedaan gemaakt"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__product_uom_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__product_uom_id
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__unit
+msgid "Unit"
+msgstr "Eenheid"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__unit_order
+msgid "Unit Order"
+msgstr ""
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__price
+msgid "Untaxed Amount"
+msgstr "Bedrag excl. btw"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
+msgid "Update Prices"
+msgstr "Prijzen bijwerken"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__product_ids
+msgid "Variants"
+msgstr "Varianten"
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_week
+msgid "Week"
+msgstr "Week"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_period__unit__week
+msgid "Weeks"
+msgstr "Weken"
+
+#. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Wizard"
+
+#. module: pan_rental
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_period__unit__year
+msgid "Years"
+msgstr "Jaren"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.period_list
+msgid "e.g. Weekend"
+msgstr "bijv. Weekend"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
+#: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
+msgid "hours"
+msgstr "uur"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order.py:0
+msgid "order_id"
+msgstr ""
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "pickup"
+msgstr ""
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_template_kanban
+msgid "pieces"
+msgstr "stuks"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "return"
+msgstr ""
+

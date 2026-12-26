@@ -25,10 +25,11 @@ in parts), a bike hirer (by the hour, on a website, paid at once). [SCENARIOS.md
 | `pan_website_rental` | Renting on the website | `pan_rental`, `website_sale` |
 | `pan_rental_repair` | A piece in repair is not free | `pan_rental_stock`, `repair` |
 | `pan_rental_loyalty` | A coupon does not count a deposit | `pan_rental`, `sale_loyalty` |
+| `pan_rental_pos` | The till does not take the payment of a rental | `pan_rental`, `pos_sale` |
 
 All LGPL-3, our own code. OCA's `sale_rental` and `rental_base` were not used: they rent through a separate service
 product per item, which a hasty user does not find. `pan_rental_stock` installs itself with Inventory,
-`pan_rental_schedule` with the timeline, the last two with Repairs and with Coupons.
+`pan_rental_schedule` with the timeline, the last three with Repairs, Coupons and Point of Sale.
 
 ## Decisions
 
@@ -146,8 +147,19 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 41. **In repair** is a repair order of ours, confirmed or under repair. Nobody knows when it is done, so the piece counts as
     away for 24 hours more, as what is late: not for today, still for next month. A repair of something a customer owns takes nothing.
 
+### Point of Sale
+
+42. **A rental is not settled at the till**, nor is a down payment on it: "Take the payment from the sales order." Odoo's
+    `pos_sale` books the deposit, and its share of a down payment, on the income account; Deposit Held stays zero and Refund
+    Deposit never comes. It also delivers the goods to the customer for good, and the pick-up then takes them a second time.
+    Doing it right means another account per line in the entry of the session and on the till's invoice, counting what is held
+    without an invoice, giving it back at both ends, and no delivery: more than a first version needs. The server refuses it
+    twice: when the till opens the order, which the till shows as a message, and when it is paid, for an order that was open
+    there already. A rental without a deposit is refused as well, because of the goods. Sales orders are settled as before,
+    and what a till took before this module was there is refunded at the till.
+
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
-several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
+paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
 ## Coming from Enterprise
 

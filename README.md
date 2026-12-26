@@ -19,6 +19,7 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_website_rental_stock` | The website with Inventory | the two above it |
 | `pan_rental_repair` | A piece in repair is not rented out | Repairs |
 | `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
+| `pan_rental_pos` | A rental is paid from the sales order, not at the till | Point of Sale |
 
 All LGPL-3. Every module but the first installs itself when what it needs is there.
 
@@ -37,7 +38,7 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Schedule**: drag an order to another day, or draw a new one.
 - **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
 
-Not there: kits, delivery planning. The whole list is at the end of the decisions in
+Not there: kits, delivery planning, paying a rental in Point of Sale. The whole list is at the end of the decisions in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Installing
@@ -53,7 +54,7 @@ Who may sell may rent out; a sales administrator sets up. For the website, publi
 To let customers pick up at the shop, install Odoo's own Click & Collect (`website_sale_collect`), part of Community.
 
 To update: get the new version, restart Odoo, upgrade Open Rental, then Update Apps List. A new version can bring a new module for
-an app that was there already, such as coupons or repairs; Odoo does not install that by itself then, so install it from Apps.
+an app that was there already, such as coupons, repairs or Point of Sale; Odoo does not install that by itself then, so install it from Apps.
 Orders from before Deposits get none, until somebody uses Update Prices on a quotation.
 
 The schedule needs `pan_web_gantt` 19.0.1.2.0 or later.

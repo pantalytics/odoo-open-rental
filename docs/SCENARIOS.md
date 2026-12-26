@@ -133,6 +133,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | D25 | T | Two down payments, or parts paid online one after another | The rental is income once, all that is more is held | must | unit |
 | D26 | T | An order that is cancelled after a down payment that took from the deposit | Deposit Held says it; crediting the down payment gives it back | must | unit |
 | D27 | B | Tax in the price, rounded over the whole invoice | The cent that is over is on the rental, the deposit account ends at zero | must | unit |
+| D28 | T | Opens a rental at the till of Point of Sale, a quotation or confirmed | Refused: take the payment from the sales order; nothing booked, nothing delivered | must | unit, E35 |
+| D29 | T | A rental that was open at the till already, or a quotation that became one | Refused when it is paid | must | unit |
+| D30 | T | Settles a sales order that is no rental at the till | As without this app | must | unit |
+| D31 | T | A rental that the till took before the update | Refunded at the till, and the session closes | | unit |
 
 ## Schedule
 

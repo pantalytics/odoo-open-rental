@@ -42,7 +42,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         name: `Seller ${RUN}`, login: seller, password: seller, email: `${seller}@example.com`, tz: "Europe/Amsterdam",
         group_ids: [[6, 0, [
             await admin.ref("base.group_user"), await admin.ref("sales_team.group_sale_salesman_all_leads"),
-            await admin.ref("stock.group_stock_user"),
+            await admin.ref("stock.group_stock_user"), await admin.ref("point_of_sale.group_pos_user"),
         ]]],
     });
     const customer = await admin.create("res.partner", {name: `Customer ${RUN}`});
@@ -591,6 +591,26 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
             [fits, said.includes("30.00"), moves.map((move) => [move.amount_total, move.state]), got.pan_deposit_held, got.pan_deposit_refunded, got.pan_has_refund, clean(s)],
             [true, true, [[30, "draft"]], 0, 50, false, true]
         );
+    });
+    await check("E35", "The till refuses a rental, and says where to pay", async () => {
+        const id = await order(chair, 2, utc(1, 10), utc(3, 10), false);
+        const name = await admin.get("sale.order", id, "name");
+        const till = await admin.create("pos.config", {name: `Till ${RUN}`});
+        const t = await open(seller);
+        await t.go(`pos/ui/${till}`);
+        await t.page.getByText("Open Register").first().click();
+        await t.dialog().locator("button", {hasText: "Open Register"}).click();
+        await t.page.locator(".more-btn").click();
+        await t.page.locator("button:visible", {hasText: "Quotation/Order"}).click();
+        await t.dialog().locator("tr.o_data_row", {hasText: name}).click();
+        const message = t.page.locator(".modal-dialog", {hasText: "Invalid Operation"});
+        const said = await message.locator(".modal-body").innerText();
+        await shot("till-1440", t);
+        await message.locator("button", {hasText: "Ok"}).click();
+        const lines = await t.page.locator(".order-container .orderline").count();
+        const taken = await admin.count("pos.order.line", [["sale_order_origin_id", "=", id]]);
+        await t.close();
+        return same([said.trim(), lines, taken], [`${name} is a rental. Take the payment from the sales order.`, 0, 0]);
     });
     const a = await open("admin");
     await check("E32", "The deposit on the product", async () => {

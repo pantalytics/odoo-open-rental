@@ -26,3 +26,6 @@ class ResConfigSettings(models.TransientModel):
     pan_rental_cost_product_id = fields.Many2one(
         related="company_id.pan_rental_cost_product_id", readonly=False
     )
+    pan_deposit_account_id = fields.Many2one(
+        related="company_id.pan_deposit_account_id", readonly=False
+    )

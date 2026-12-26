@@ -1,6 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, fields, models
+from odoo.exceptions import RedirectWarning, UserError
 
 
 class ProductTemplate(models.Model):
@@ -37,9 +38,33 @@ class ProductTemplate(models.Model):
         default=lambda self: self.env.company.pan_late_price_day,
     )
 
+    pan_deposit = fields.Monetary(
+        string="Deposit",
+        help="What a customer pays for each piece and gets back at the return.",
+    )
+
+    _check_pan_deposit = models.Constraint(
+        "CHECK(pan_deposit >= 0)", "The deposit is 0 or more."
+    )
     _check_pan_preparation = models.Constraint(
         "CHECK(pan_preparation_hours >= 0)", "The preparation time is 0 or more."
     )
+
+    @api.constrains("pan_deposit")
+    def _check_pan_deposit_account(self):
+        """Said to who sets it up, and not to the first customer."""
+        for template in self.filtered("pan_deposit"):
+            company = template.company_id or self.env.company
+            if company._pan_get_deposit_account(check=False):
+                continue
+            text = company._pan_format_no_deposit_account()
+            if self.env.user.has_group("base.group_system"):
+                raise RedirectWarning(
+                    text,
+                    self.env.ref("pan_rental.settings_action").id,
+                    self.env._("Settings"),
+                )
+            raise UserError(text)
 
     @api.depends("pan_rental_price_ids.price", "pan_rental_price_ids.period_id")
     def _compute_pan_rental_price_text(self):

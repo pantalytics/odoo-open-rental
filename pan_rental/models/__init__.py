@@ -15,4 +15,7 @@ from . import sale_order_line_price
 from . import sale_order_free
 from . import sale_order_confirm
 from . import sale_order_handover
+from . import sale_order_deposit
+from . import sale_order_refund
+from . import account_move
 from . import payment_transaction

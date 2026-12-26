@@ -3,7 +3,7 @@
 {
     "name": "Open Rental",
     "summary": "Rent out goods: prices per period, what is free, pick-up and return, late costs, reports",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Sales/Sales",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-rental",
@@ -15,6 +15,7 @@
         "data/pan_rental_period.xml",
         "wizard/handover_views.xml",
         "wizard/confirm_views.xml",
+        "wizard/deposit_views.xml",
         "report/rental_document.xml",
         "report/rental_report_views.xml",
         "views/period_views.xml",

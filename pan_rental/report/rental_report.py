@@ -41,6 +41,7 @@ class RentalReport(models.Model):
             ("late", "Late Costs"),
             ("longer", "Longer"),
             ("lost", "Not Coming Back"),
+            ("kept", "Kept from Deposit"),
         ],
         readonly=True,
     )
@@ -78,6 +79,7 @@ class RentalReport(models.Model):
                   JOIN uom_uom line_unit ON line_unit.id = line.product_uom_id
                  WHERE orders.pan_is_rental
                    AND (line.pan_is_rental OR line.pan_cost_of_id IS NOT NULL)
+                   AND COALESCE(line.pan_cost_kind, '') NOT IN ('deposit', 'deposit_back')
             ), days AS (
                 SELECT lines.*,
                        CASE WHEN kind = 'rental' THEN last_day ELSE first_day END AS until

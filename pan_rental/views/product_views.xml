@@ -36,6 +36,9 @@
                             <label for="pan_late_price_hour" string="Per Hour" />
                             <field name="pan_late_price_hour" nolabel="1" />
                         </group>
+                        <group string="Deposit" name="pan_deposit">
+                            <field name="pan_deposit" string="Per Piece" />
+                        </group>
                     </group>
                 </page>
             </xpath>

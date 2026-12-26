@@ -27,6 +27,11 @@
         <field name="model_id" ref="model_pan_rental_handover_wizard_line" />
         <field name="domain_force">[('create_uid', '=', user.id)]</field>
     </record>
+    <record id="deposit_own_rule" model="ir.rule">
+        <field name="name">Refund Deposit: who opened it</field>
+        <field name="model_id" ref="model_pan_rental_deposit_wizard" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
     <record id="confirm_own_rule" model="ir.rule">
         <field name="name">Confirm anyway: who opened it</field>
         <field name="model_id" ref="model_pan_rental_confirm" />

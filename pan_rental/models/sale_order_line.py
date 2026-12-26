@@ -4,6 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..tools import format_quantity
+from .sale_order_deposit import DEPOSIT, REFUND
 
 FREE_FIELDS = {"product_uom_qty", "product_id", "product_uom_id", "pan_is_rental"}
 
@@ -220,6 +221,8 @@ class SaleOrderLine(models.Model):
         )
         lines = super().create(vals_list)
         lines._pan_refuse_counts(vals_list)
+        if not self.env.su and set(REFUND) & set(lines.mapped("pan_cost_kind")):
+            raise UserError(self.env._("Use Refund Deposit."))
         rentals = lines.filtered("pan_is_rental")
         for line, vals in zip(lines, vals_list):
             if (
@@ -232,6 +235,7 @@ class SaleOrderLine(models.Model):
                     sale_write_from_compute=True
                 ).technical_price_unit = line._pan_get_auto_price()
         rentals._pan_refresh_price()
+        rentals._pan_make_deposit()
         confirmed = rentals.filtered(lambda line: line.state == "sale")
         confirmed.order_id._pan_check_prices()
         confirmed.order_id._pan_take_free(promised)
@@ -243,9 +247,12 @@ class SaleOrderLine(models.Model):
         lines = super()._check_line_unlink()
         return lines.filtered(
             lambda line: (
-                line.pan_cost_kind not in ("late", "lost")
-                or line.product_uom_qty
-                or line.invoice_lines
+                not line._pan_is_dead_deposit()
+                and (
+                    line.pan_cost_kind not in ("late", "lost")
+                    or line.product_uom_qty
+                    or line.invoice_lines
+                )
             )
         )
 
@@ -285,6 +292,7 @@ class SaleOrderLine(models.Model):
             self.order_id.write(period)
         if not vals:
             return True
+        self._pan_refuse_refund(vals)
         rentals = self.filtered("pan_is_rental")
         rentals._pan_refuse_counts([vals] * len(rentals))
         guessed = self.browse()
@@ -341,7 +349,15 @@ class SaleOrderLine(models.Model):
                 lambda line: line.pan_is_rental and line.state == "sale"
             ).order_id._pan_take_free(promised)
             self.order_id._pan_drop_hold()
+        if {"product_id", "pan_is_rental"} & vals.keys():
+            self._pan_make_deposit(refresh=True)
+        if FREE_FIELDS & vals.keys():
+            self._pan_set_deposit()
         return result
+
+    def unlink(self):
+        """What was made for a line goes with it, and the total of the order knows."""
+        return super(SaleOrderLine, self | self.pan_cost_ids).unlink()
 
     # ----------------------------------------------------------------------------------------------- invoice
 
@@ -350,6 +366,8 @@ class SaleOrderLine(models.Model):
         if self.pan_is_rental and not self.display_type:
             start, stop = self.order_id._pan_format_period()
             values["name"] = f"{values['name']}\n{start} - {stop}"
+        if self.pan_cost_kind in DEPOSIT:
+            values["account_id"] = self._pan_get_deposit_account().id
         return values
 
     def _pan_get_document_details(self):

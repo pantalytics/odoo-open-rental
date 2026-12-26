@@ -9,6 +9,8 @@
                 <button name="action_pan_pickup" type="object" string="Pick Up" class="btn-primary" invisible="not pan_can_pickup" data-hotkey="shift+p" />
                 <button name="action_pan_return" type="object" string="Return" class="btn-primary" invisible="not pan_can_return or pan_can_pickup" data-hotkey="shift+r" />
                 <button name="action_pan_return" type="object" string="Return" invisible="not pan_can_return or not pan_can_pickup" data-hotkey="shift+r" />
+                <button name="action_pan_refund_deposit" type="object" string="Refund Deposit" class="btn-primary" invisible="not pan_has_refund or pan_can_pickup or pan_can_return" />
+                <button name="action_pan_refund_deposit" type="object" string="Refund Deposit" invisible="not pan_has_refund or not (pan_can_pickup or pan_can_return)" />
             </xpath>
             <xpath expr="//header/field[@name='state']" position="attributes">
                 <attribute name="invisible">pan_is_rental</attribute>
@@ -20,6 +22,7 @@
                 <field name="pan_is_rental" invisible="1" force_save="1" />
                 <field name="pan_can_pickup" invisible="1" />
                 <field name="pan_can_return" invisible="1" />
+                <field name="pan_has_refund" invisible="1" />
                 <div class="alert alert-warning" role="alert" invisible="not pan_rental_warning">
                     <field name="pan_rental_warning" class="mb-0" />
                     <field name="pan_none_product_id" invisible="1" />
@@ -43,6 +46,8 @@
                 <field name="pan_rental_start" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
                 <field name="pan_rental_stop" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
                 <field name="pan_rental_duration" invisible="not pan_is_rental" />
+                <field name="pan_deposit_held" invisible="not pan_deposit_held" />
+                <field name="pan_deposit_refunded" invisible="not pan_deposit_refunded" />
             </xpath>
             <!-- The button of Odoo is for who works with pricelists; a rental needs it for a price typed by hand. -->
             <xpath expr="//group[@name='order_details']" position="inside">
@@ -152,6 +157,7 @@
                 <filter name="due" string="Due" domain="[('pan_is_due', '=', True)]" />
                 <filter name="short" string="Short" domain="[('pan_is_short', '=', True)]" />
                 <filter name="to_invoice" string="To Invoice" domain="[('invoice_status', '=', 'to invoice')]" />
+                <filter name="to_refund" string="Deposit to Refund" domain="[('pan_has_refund', '=', True)]" />
                 <separator />
                 <filter name="pickup_today" string="Pick-up Until Today" domain="[('pan_rental_start', '&lt;', 'today +1d')]" />
                 <filter name="return_today" string="Return Until Today" domain="[('pan_rental_stop', '&lt;', 'today +1d')]" />

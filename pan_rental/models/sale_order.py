@@ -313,10 +313,16 @@ class SaleOrder(models.Model):
         moved._pan_charge_longer(prices)
         if vals.get("state") == "sale":
             self.filtered("pan_is_rental")._pan_check_prices()
+            self.order_line._pan_check_deposit_account()
         if "locked" in vals and not vals["locked"]:
             rentals._pan_get_rental_lines()._pan_settle_price()
+            rentals._pan_settle_deposit()
         if takes:
             self._pan_take_free(promised)
+        if "pan_is_rental" in vals:
+            self.order_line._pan_make_deposit()
+        if "state" in vals:
+            self._pan_settle_deposit()
         return result
 
     def _pan_check_moved(self, before):
@@ -420,7 +426,9 @@ class SaleOrder(models.Model):
 
     def _recompute_prices(self):
         self._pan_get_rental_lines()._pan_settle_price(force=True)
-        return super()._recompute_prices()
+        result = super()._recompute_prices()
+        self.order_line._pan_make_deposit(refresh=True)
+        return result
 
     def _pan_prepare_cost_line(self, line, kind, name, price_unit, quantity):
         product = self.company_id._pan_get_cost_product()

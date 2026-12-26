@@ -9,5 +9,6 @@ access_wizard_salesman,wizard salesman,model_pan_rental_handover_wizard,sales_te
 access_wizard_line_salesman,wizard line salesman,model_pan_rental_handover_wizard_line,sales_team.group_sale_salesman,1,1,1,1
 access_confirm_manager,confirm manager,model_pan_rental_confirm,sales_team.group_sale_manager,1,1,1,0
 access_confirm_line_manager,confirm line manager,model_pan_rental_confirm_line,sales_team.group_sale_manager,1,1,1,1
+access_deposit_salesman,deposit salesman,model_pan_rental_deposit_wizard,sales_team.group_sale_salesman,1,1,1,0
 access_report_salesman,report salesman,model_pan_rental_report,sales_team.group_sale_salesman,1,0,0,0
 access_guard_nobody,guard nobody,model_pan_rental_guard,,0,0,0,0

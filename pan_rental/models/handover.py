@@ -80,6 +80,7 @@ class RentalHandover(models.Model):
             handover._pan_undo()
             handover.order_id._pan_log_handover(handover, undone=True)
             line._pan_settle_price()
+            handover.order_id._pan_settle_deposit()
             # What was free again may be promised to somebody else by now. It did happen: this order is short then.
             handover.order_id._pan_take(refuse=False)
             if handover.kind == "return":

@@ -132,6 +132,7 @@ class SaleOrder(models.Model):
         if kind == "lost":
             for handover in handovers:
                 handover._pan_take_off()
+        self._pan_settle_deposit()
         self._pan_log_handover(handovers)
         return handovers
 

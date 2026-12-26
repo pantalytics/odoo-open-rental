@@ -107,6 +107,7 @@ class SaleOrder(models.Model):
     def _pan_check_confirm(self):
         self._pan_take()
         self._pan_check_prices()
+        self.order_line._pan_check_deposit_account()
 
     def _validate_order(self):
         """What a customer signs and is not free any more stays a quotation: the signature is there, and somebody has

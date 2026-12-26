@@ -24,7 +24,14 @@ class SaleOrderLine(models.Model):
     )
     pan_cost_ids = fields.One2many("sale.order.line", "pan_cost_of_id")
     pan_cost_kind = fields.Selection(
-        [("late", "Late"), ("longer", "Longer"), ("lost", "Not Coming Back")],
+        [
+            ("late", "Late"),
+            ("longer", "Longer"),
+            ("lost", "Not Coming Back"),
+            ("deposit", "Deposit"),
+            ("deposit_back", "Deposit Refund"),
+            ("kept", "Kept from Deposit"),
+        ],
         readonly=True,
         copy=False,
     )

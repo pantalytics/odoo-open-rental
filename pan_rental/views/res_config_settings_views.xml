@@ -23,6 +23,9 @@
                         <setting string="Product for Rental Costs" company_dependent="1" help="For late returns and longer rentals; made by itself when empty">
                             <field name="pan_rental_cost_product_id" domain="[('type', '=', 'service')]" />
                         </setting>
+                        <setting string="Deposit Account" company_dependent="1" help="Where the deposits of customers are booked">
+                            <field name="pan_deposit_account_id" domain="[('account_type', 'in', ('liability_current', 'liability_non_current')), ('company_ids', 'parent_of', company_id)]" options="{'no_create': True}" />
+                        </setting>
                     </block>
                 </app>
             </xpath>

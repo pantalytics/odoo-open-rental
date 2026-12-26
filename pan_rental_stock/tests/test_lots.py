@@ -345,3 +345,24 @@ class TestLots(RentalStockCase):
         rounds.append(self.check_short(orders))
         self.assertGreater(rounds[-1][0], rounds[0][0], rounds)
         self.assertGreater(rounds[-1][1], 0, rounds)
+
+    def test_billing_opens_an_order(self):
+        """From the invoice to the order, also one of a sale: who does only that may not read serial numbers."""
+        rental = self.make_order(self.saw, confirm=True)
+        sale = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": self.napkin.id})],
+            }
+        )
+        billing = self.salesman("rental-billing", "account.group_account_invoice")
+        for order in rental | sale:
+            # What another user read is in the cache.
+            self.env.invalidate_all()
+            with Form(order.with_user(billing)) as form:
+                self.assertEqual(form.partner_id, self.partner)
+        self.env.invalidate_all()
+        seller = self.salesman("rental-lots")
+        rental.user_id = seller
+        with Form(rental.with_user(seller)) as form, form.order_line.edit(0) as line:
+            self.assertEqual(line.pan_lot_ids[:], self.a)

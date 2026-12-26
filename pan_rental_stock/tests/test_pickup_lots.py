@@ -157,3 +157,22 @@ class TestPickupLots(RentalStockCase):
             began = time.monotonic()
             self.assertEqual(len(self.offered(order)), 100)
         self.assertLess(time.monotonic() - began, 5)
+
+    def test_what_another_line_brought_back(self):
+        """A line that is done names the number it had: the other line can get it."""
+        order = self.make_order(
+            self.saw,
+            start=self.now,
+            days=3,
+            order_line=[(0, 0, {"product_id": self.saw.id}) for __ in range(2)],
+            confirm=True,
+        )
+        first, second = order.order_line
+        lot = first.pan_lot_ids
+        for kind in ("pickup", "return"):
+            order._pan_hand_over(kind, [(first, 1, {"lot_id": lot.id})])
+        for other in (self.a | self.b | self.c | self.d) - lot:
+            self.put(self.saw, -1, other)
+        dialog = self.wizard(order).save()
+        self.assertEqual(dialog.line_ids.order_line_id, second)
+        self.assertEqual(dialog.line_ids.lot_id, lot)

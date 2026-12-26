@@ -75,7 +75,12 @@ class HandoverWizard(models.TransientModel):
         found = line._pan_get_pickup_lots()
         own = found & line.pan_lot_ids
         lines = self.order_id._pan_get_rental_lines()
-        others = lines.filtered(lambda other: other.product_id == line.product_id)
+        # A line that is done keeps the numbers it had, and does not need them any more.
+        others = lines.filtered(
+            lambda other: (
+                other.product_id == line.product_id and other._pan_get_waiting() > 0
+            )
+        )
         rest = found - own - (others - line).pan_lot_ids
         # Lines of one product that both miss one do not get the same.
         for other in others:

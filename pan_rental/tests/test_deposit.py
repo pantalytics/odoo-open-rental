@@ -95,7 +95,7 @@ class TestDeposit(RentalCase):
         deposit = self.deposit(order)
         self.assertEqual(
             (deposit.product_uom_qty, deposit.price_unit, deposit.name),
-            (3, 20, "Deposit: Chair"),
+            (3, 20, "Deposit\nChair"),
         )
         self.assertFalse(deposit.tax_ids)
         self.assertEqual(order.amount_total, 9 + 60)

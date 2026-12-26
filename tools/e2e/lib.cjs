@@ -89,7 +89,8 @@ let last = null;
 async function open(login, {password = login, phone = false} = {}) {
     browser ||= await chromium.launch();
     const size = phone ? {width: 390, height: 844} : {width: 1440, height: 900};
-    const context = await browser.newContext({viewport: size, hasTouch: phone, isMobile: phone, timezoneId: "Europe/Amsterdam"});
+    const userAgent = phone ? "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36" : undefined;
+    const context = await browser.newContext({viewport: size, hasTouch: phone, isMobile: phone, userAgent, timezoneId: "Europe/Amsterdam"});
     const page = await context.newPage();
     last = page;
     const errors = [];

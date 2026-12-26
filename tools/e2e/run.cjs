@@ -71,6 +71,18 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     await stock(chair.variant, 200);
     const bike = await product("Bike", {hour: 5, day: 20}, {is_published: true});
     await stock(bike.variant, 2);
+    const held = await admin.create("account.account", {
+        name: `Deposits ${RUN}`, code: `21${String(Date.now()).slice(-7)}`, account_type: "liability_current", reconcile: true,
+    });
+    await admin.call("res.company", "write", [[company], {pan_deposit_account_id: held}]);
+    const saw = await product("Saw", {day: 10}, {tracking: "serial", pan_deposit: 50});
+    const saws = {};
+    for (const name of ["S1", "S2", "S3"]) {
+        saws[name] = await admin.create("stock.lot", {name: `${name}-${RUN}`, product_id: saw.variant});
+        await stock(saw.variant, 1, saws[name]);
+    }
+    const cargo = await product("Cargo bike", {day: 40}, {is_published: true, pan_deposit: 100});
+    await stock(cargo.variant, 5);
     const helmet = await product("Helmet", {}, {pan_rent_ok: false, sale_ok: true, list_price: 30, is_published: true, allow_out_of_stock_order: true});
     const order = async (what, quantity, start, stop, confirm = true) => {
         const id = await admin.create("sale.order", {
@@ -222,6 +234,8 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         planned = await order(bike, 1, stamp(start), stamp(new Date(start.getTime() + 24 * 3600000)));
         await s.go("odoo/action-pan_rental_schedule.schedule_action");
         await page.waitForSelector(".o_pan_gantt_grid");
+        // Not before the first week is there: that would come over it.
+        await s.settle(500);
         await page.locator(".o_pan_gantt button .oi-arrow-right, .o_content button .oi-arrow-right, .oi-arrow-right").first().click();
         await page.locator(".o_searchview_input").pressSequentially(RUN);
         await page.locator(".o_searchview_autocomplete .o-dropdown-item", {hasText: "Product"}).first().click();
@@ -269,8 +283,8 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     });
 
     // ------------------------------------------------------------------------------------------------ the website
-    const visitor = async (screen, start, stop, quantity = 1) => {
-        const url = await admin.get("product.template", bike.id, "website_url");
+    const visitor = async (screen, start, stop, quantity = 1, what = bike) => {
+        const url = await admin.get("product.template", what.id, "website_url");
         await screen.go(url.slice(1));
         await screen.page.fill("#pan_rent_start", start);
         await screen.page.fill("#pan_rent_stop", stop);
@@ -283,6 +297,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         await screen.page.waitForURL("**/shop/cart");
         await screen.settle();
     };
+    const narrow = (screen) => screen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     const v = await open(null);
     await check("E11", "The page of a bike starts with a period that can be rented", async () => {
         await v.go(`shop?search=${encodeURIComponent(bike.name)}`);
@@ -374,9 +389,31 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         return (found.length === 1 && found[0].pan_hold_until > stamp(new Date()) && found[0].state === "sent") || found;
     });
 
+    await check("E33", "A deposit: on the page, and beside the price in the cart", async () => {
+        for (const [phone, size] of [[false, 1440], [true, 390]]) {
+            const w = await open(null, {phone});
+            await visitor(w, input(0, 10), input(1, 10), 2, cargo);
+            await w.page.locator(".o_pan_rent").scrollIntoViewIfNeeded();
+            await shot(`web-deposit-${size}`, w);
+            const said = await w.page.locator(".o_pan_rent").innerText();
+            await rent(w);
+            const total = w.page.locator("#cart_total:visible, .o_total_card:visible").first();
+            await total.scrollIntoViewIfNeeded();
+            await shot(`cart-deposit-${size}`, w);
+            const text = await total.innerText();
+            const fine = said.includes("100.00") && text.includes("80.00") && text.includes("200.00") && text.includes("280.00");
+            const wide = await narrow(w);
+            const errors = clean(w);
+            await w.close();
+            if (!fine || !wide || errors !== true) {
+                return [size, said, text, wide, errors];
+            }
+        }
+        return true;
+    });
+
     // On a phone: the bikes are two, one is kept, so one is left.
     const p = await open(null, {phone: true});
-    const narrow = (screen) => screen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     await check("E20", "On a phone: from the page to the cart, nothing falls off the screen", async () => {
         await visitor(p, input(0, 11), input(0, 12));
         await p.page.locator(".o_pan_rent").scrollIntoViewIfNeeded();
@@ -453,7 +490,106 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         const [shelved] = await admin.call("product.product", "read", [[party.variant], ["free_qty"]]);
         return same([...seen, got.pan_rental_status, got.amount_untaxed, shelved.free_qty], [true, true, true, "returned", 450, 190]);
     });
+    // Three saws: S2 is promised for next week, S3 goes out in E28, so for two weeks there is only S1.
+    const now = Date.now();
+    const hours = (count) => stamp(new Date(now + count * 3600000));
+    const offered = async (screen) => {
+        await screen.dialog().locator(".o_data_row [name=lot_id]").first().click();
+        const box = screen.dialog().locator(".o_data_row [name=lot_id] input").first();
+        await box.click();
+        await screen.page.locator(".o-autocomplete--dropdown-item").first().waitFor();
+        await screen.settle();
+        return (await screen.page.locator(".o-autocomplete--dropdown-item").allInnerTexts()).map((text) => text.trim()).filter((text) => text.includes(RUN));
+    };
+    const give = async (id, lot) => {
+        const [line] = await admin.call("sale.order.line", "search", [[["order_id", "=", id], ["pan_is_rental", "=", true]]]);
+        await admin.call("sale.order.line", "write", [[line], {pan_lot_ids: [[6, 0, [lot]]]}]);
+    };
+    let refund = 0;
+    await check("E28", "Pick Up offers the serial numbers that are free, one tap for another", async () => {
+        const other = await order(saw, 1, hours(24 * 7), hours(24 * 8));
+        await give(other, saws.S2);
+        const id = await order(saw, 1, hours(0), hours(24));
+        await give(id, saws.S1);
+        refund = id;
+        await s.go(`odoo/action-pan_rental.order_action/${id}`);
+        await shot("deposit-order-1440", s);
+        await press("Pick Up");
+        const there = await offered(s);
+        await shot("pickup-serial-1440", s);
+        await page.locator(".o-autocomplete--dropdown-item", {hasText: `S3-${RUN}`}).click();
+        await s.settle();
+        await s.dialog().locator("footer button", {hasText: "Pick Up"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        const [line] = await admin.call("sale.order.line", "search_read", [[["order_id", "=", id], ["pan_is_rental", "=", true]], ["pan_lot_ids"]]);
+        return same([there, line.pan_lot_ids], [[`S2-${RUN}`, `S3-${RUN}`], [saws.S3]]);
+    });
+    await check("E29", "On a phone: not the one that is out, nor the one promised before the return; the camera is there", async () => {
+        const id = await order(saw, 1, hours(0), hours(24 * 14));
+        await n.go(`odoo/action-pan_rental.order_action/${id}`);
+        await tap(n, "Pick Up");
+        const chosen = await n.dialog().locator(".o_data_row [name=lot_id]").first().innerText();
+        await n.dialog().locator(".o_data_row [name=lot_id]").first().click();
+        await n.settle();
+        const camera = await n.dialog().locator(".o_data_row [name=lot_id] .o_barcode").count();
+        await shot("pickup-serial-390", n);
+        await n.dialog().locator("footer button:visible", {hasText: "Discard"}).click();
+        await n.page.waitForSelector(".modal", {state: "detached"});
+        const line = await admin.call("sale.order.line", "search", [[["order_id", "=", id], ["pan_is_rental", "=", true]]]);
+        const found = await admin.call("stock.lot", "name_search", [""], {domain: [["pan_pickup_line_id", "=", line[0]]], context: {pan_pickup_line_id: line[0]}});
+        return same([chosen.trim(), camera, found.map((row) => row[1])], [`S1-${RUN}`, 1, [`S1-${RUN}`]]);
+    });
+    await check("E30", "The deposit is paid, and Refund Deposit is not there before the return", async () => {
+        const invoice = [await admin.call("sale.advance.payment.inv", "create", [[{advance_payment_method: "delivered", sale_order_ids: [[6, 0, [refund]]]}]])].flat();
+        await admin.call("sale.advance.payment.inv", "create_invoices", [invoice]);
+        const [move] = await admin.get("sale.order", refund, "invoice_ids");
+        await admin.call("account.move", "action_post", [[move]]);
+        const context = {active_model: "account.move", active_ids: [move]};
+        const payment = [await admin.call("account.payment.register", "create", [[{}]], {context})].flat();
+        await admin.call("account.payment.register", "action_create_payments", [payment], {context});
+        await s.go(`odoo/action-pan_rental.order_action/${refund}`);
+        const got = await read(refund, "pan_deposit_held", "amount_total");
+        const button = await page.locator(".o_statusbar_buttons button", {hasText: "Refund Deposit"}).count();
+        return same([got.pan_deposit_held, got.amount_total, button], [50, 60, 0]);
+    });
+    await check("E31", "Back with damage: Refund Deposit less 20, in a credit note", async () => {
+        await press("Return");
+        await s.dialog().locator("footer button", {hasText: "Return"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(500);
+        // On a phone the same dialog, not saved.
+        await n.go(`odoo/action-pan_rental.order_action/${refund}`);
+        await shot("deposit-order-390", n);
+        await tap(n, "Refund Deposit");
+        await shot("deposit-refund-390", n);
+        const fits = await narrow(n);
+        await press("Refund Deposit");
+        await s.dialog().locator("[name=keep] input").fill("20");
+        await page.keyboard.press("Tab");
+        await s.settle(500);
+        await s.dialog().locator("[name=reason] input").fill("Bent blade");
+        const said = await s.dialog().locator("[name=refund]").innerText();
+        await shot("deposit-refund-1440", s);
+        await s.dialog().locator("footer button", {hasText: "Refund Deposit"}).click();
+        await page.waitForSelector(".modal", {state: "detached"});
+        await s.settle(700);
+        await shot("deposit-credit-1440", s);
+        const moves = await admin.call("account.move", "search_read", [[["id", "in", await admin.get("sale.order", refund, "invoice_ids")], ["move_type", "=", "out_refund"]], ["amount_total", "state"]]);
+        await admin.call("account.move", "action_post", [moves.map((move) => move.id)]);
+        const got = await read(refund, "pan_deposit_held", "pan_deposit_refunded", "pan_has_refund");
+        return same(
+            [fits, said.includes("30.00"), moves.map((move) => [move.amount_total, move.state]), got.pan_deposit_held, got.pan_deposit_refunded, got.pan_has_refund, clean(s)],
+            [true, true, [[30, "draft"]], 0, 50, false, true]
+        );
+    });
     const a = await open("admin");
+    await check("E32", "The deposit on the product", async () => {
+        await a.go(`odoo/action-pan_rental.product_action/${saw.id}`);
+        await a.page.locator(".o_notebook .nav-link", {hasText: "Rental"}).click();
+        await shot("deposit-product-1440", a);
+        return clean(a);
+    });
     await check("E27", "An administrator confirms what is not free, after a dialog that says so", async () => {
         const id = await order(chair, 170, utc(1, 10), utc(3, 10), false);
         await a.go(`odoo/action-pan_rental.order_action/${id}`);

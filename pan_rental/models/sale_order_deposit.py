@@ -42,6 +42,14 @@ class SaleOrderLine(models.Model):
             order.date_order or fields.Date.today(),
         )
 
+    def _pan_get_deposit_name(self, deposit):
+        """Under each other, as Odoo does with a product and its description."""
+        self.ensure_one()
+        products = (deposit | self.product_id).with_context(
+            lang=self.order_id._get_lang(), display_default_code=False
+        )
+        return "\n".join(products.mapped("display_name"))
+
     def _pan_get_kept_pieces(self):
         """The customer still has them or gets them, in the unit of the product."""
         self.ensure_one()
@@ -77,13 +85,8 @@ class SaleOrderLine(models.Model):
                 else:
                     deposits.unlink()
                 continue
-            lang = order._get_lang()
-            name = order.with_context(lang=lang).env._(
-                "Deposit: %s",
-                line.product_id.with_context(
-                    lang=lang, display_default_code=False
-                ).display_name,
-            )
+            product = order.company_id._pan_get_deposit_product()
+            name = line._pan_get_deposit_name(product)
             if deposits:
                 deposits.write({"price_unit": price, "name": name})
                 continue
@@ -92,7 +95,7 @@ class SaleOrderLine(models.Model):
                     **order._pan_prepare_cost_line(
                         line, "deposit", name, price, line._pan_get_kept_pieces()
                     ),
-                    "product_id": order.company_id._pan_get_deposit_product().id,
+                    "product_id": product.id,
                 }
             )
         if vals_list:

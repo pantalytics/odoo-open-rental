@@ -8,6 +8,7 @@ class HandoverWizard(models.TransientModel):
     _inherit = "pan.rental.handover.wizard"
 
     has_lots = fields.Boolean(compute="_compute_has_lots")
+    only_serials = fields.Boolean(compute="_compute_has_lots")
     lot_ids = fields.Many2many("stock.lot", compute="_compute_lot_ids")
 
     @api.depends("line_ids.lot_id")
@@ -15,10 +16,11 @@ class HandoverWizard(models.TransientModel):
         for wizard in self:
             wizard.lot_ids = wizard.line_ids.lot_id
 
-    @api.depends("line_ids.has_lots")
+    @api.depends("line_ids.has_lots", "line_ids.is_serial")
     def _compute_has_lots(self):
         for wizard in self:
             wizard.has_lots = any(wizard.line_ids.mapped("has_lots"))
+            wizard.only_serials = all(wizard.line_ids.mapped("is_serial"))
 
     def _prepare_lines(self, line, there):
         """A row for every serial number or batch."""

@@ -145,17 +145,10 @@ class SaleOrder(models.Model):
         refunds = self._pan_get_refunds()
         if not refunds:
             raise UserError(self.env._("%s has no deposit to refund.", self.name))
-        lang = self._get_lang()
-        customer = self.with_context(lang=lang)
         vals_list, total = [], 0.0
         for line, (quantity, price) in refunds.items():
             deposit = line._pan_get_deposit_lines()[:1]
-            name = customer.env._(
-                "Deposit refund: %s",
-                line.product_id.with_context(
-                    lang=lang, display_default_code=False
-                ).display_name,
-            )
+            name = line._pan_get_deposit_name(deposit.product_id)
             vals = self._pan_prepare_cost_line(
                 line, "deposit_back", name, price, -quantity
             )

@@ -47,10 +47,10 @@ class TestHandover(RentalCase):
 
     def test_too_many(self):
         order = self.make_order(quantity=2, confirm=True)
-        with self.assertRaisesRegex(UserError, "2.0 to pick up"):
+        with self.assertRaisesRegex(UserError, "2 to pick up"):
             self.hand_over(order, "pickup", 3)
         self.hand_over(order, "pickup", 1)
-        with self.assertRaisesRegex(UserError, "1.0 are away"):
+        with self.assertRaisesRegex(UserError, "1 are away"):
             self.hand_over(order, "return", 2)
         for wrong in (0, -1):
             with self.assertRaises(UserError):

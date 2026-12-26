@@ -86,6 +86,10 @@ class TestOrder(RentalCase):
         self.assertFalse(order.pan_can_pickup)
 
     def test_quotation_template(self):
+        # The field is only there for who may use templates.
+        self.env.user.group_ids += self.env.ref(
+            "sale_management.group_sale_order_template"
+        )
         template = self.env["sale.order.template"].create(
             {
                 "name": "Party",

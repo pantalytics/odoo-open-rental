@@ -73,7 +73,7 @@ class TestRentalStock(RentalStockCase):
             "UPDATE sale_order SET pan_rental_start = %s WHERE id = %s", [now, order.id]
         )
         self.env.invalidate_all()
-        with self.assertRaisesRegex(UserError, "5.0 in"), self.env.cr.savepoint():
+        with self.assertRaisesRegex(UserError, "5 in"), self.env.cr.savepoint():
             self.hand_over(order, "pickup")
         self.assertEqual(order.order_line.qty_delivered, 0)
         self.hand_over(order, "pickup", 5)

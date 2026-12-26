@@ -109,10 +109,12 @@ class ProductProduct(models.Model):
         domain = self._pan_get_away_domain(company, warehouse) & Domain(
             [
                 ("product_id", "in", self.ids),
-                ("pan_rental_start", "<", stop + timedelta(hours=preparation)),
+                # What is with a customer counts from now, also when its period is still to come.
                 "|",
-                ("pan_rental_stop", ">", start),
                 ("pan_qty_out", ">", 0),
+                "&",
+                ("pan_rental_start", "<", stop + timedelta(hours=preparation)),
+                ("pan_rental_stop", ">", start),
             ]
         )
         for line in self.env["sale.order.line"].sudo().search(domain):

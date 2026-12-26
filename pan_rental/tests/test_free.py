@@ -98,6 +98,19 @@ class TestFree(RentalCase):
         with self.assertRaises(UserError):
             walk_in.action_confirm()
 
+    def test_taken_along_before_its_period(self):
+        """Gone since now, for a period next week: not free in the days before it."""
+        order = self.make_order(self.drill, 1, confirm=True)
+        now = fields.Datetime.now()
+        order.write(
+            {"pan_rental_start": now + 5 * DAY, "pan_rental_stop": now + 6 * DAY}
+        )
+        self.assertEqual(self.free(self.drill, now + DAY, days=1), 2)
+        self.hand_over(order, "pickup")
+        self.assertEqual(self.free(self.drill, now + DAY, days=1), 1)
+        with self.assertRaises(UserError):
+            self.make_order(self.drill, 2, start=now + DAY, days=1, confirm=True)
+
     def test_back_early_is_free_early(self):
         order = self.make_order(self.drill, 2, confirm=True)
         now = fields.Datetime.now()

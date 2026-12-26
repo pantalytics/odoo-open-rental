@@ -1,5 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import fields
 from odoo.addons.pan_rental.tests.common import DAY
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
@@ -28,6 +29,16 @@ class TestLots(RentalStockCase):
         third = self.make_order(self.saw)
         with self.assertRaises(UserError):
             third.action_confirm()
+
+    def test_taken_along_before_its_period(self):
+        now = fields.Datetime.now()
+        order = self.make_order(self.saw, start=now + 5 * DAY, days=1, confirm=True)
+        self.wizard(order, "pickup").save().action_apply()
+        other = (self.a | self.b) - order.order_line.pan_lot_ids
+        second = self.make_order(self.saw, start=now + DAY, days=1, confirm=True)
+        self.assertEqual(second.order_line.pan_lot_ids, other)
+        with self.assertRaises(UserError):
+            self.make_order(self.saw, start=now + DAY, days=1, confirm=True)
 
     def test_best_fit(self):
         """The saw that comes back just before, so that the other one stays free for long."""

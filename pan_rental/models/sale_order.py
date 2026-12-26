@@ -233,7 +233,7 @@ class SaleOrder(models.Model):
             prices = {
                 line: line._pan_get_auto_price()
                 for line in rentals._pan_get_rental_lines()
-                if line._pan_has_manual_price() and line._pan_is_invoiced()
+                if line._pan_has_manual_price() and line._pan_is_fixed()
             }
             before = {
                 order: (order.pan_rental_start, order.pan_rental_stop)
@@ -341,7 +341,7 @@ class SaleOrder(models.Model):
     def _pan_charge_longer(self, before):
         """A longer rental after the invoice: what was invoiced stays, the difference is a line of its own."""
         for line in self.filtered(lambda o: o.state == "sale")._pan_get_rental_lines():
-            if line.pan_invoiced_price or line._pan_is_invoiced():
+            if line.pan_fixed_price or line._pan_is_fixed():
                 line._pan_charge_longer(before.get(line, 0.0))
 
     def _recompute_prices(self):

@@ -26,12 +26,13 @@ class SaleOrderLine(models.Model):
     pan_cost_kind = fields.Selection(
         [("late", "Late"), ("longer", "Longer")], readonly=True, copy=False
     )
-    pan_invoiced_price = fields.Float(
-        string="Price of the Invoiced Period",
+    pan_fixed_price = fields.Float(
+        string="Price of the First Period",
         min_display_digits="Product Price",
         readonly=True,
         copy=False,
-        help="What our prices made of the period that is invoiced. Empty as long as that period did not change.",
+        help="What our prices made of the period that was invoiced, or that the first pieces came back in. Empty as "
+        "long as that period did not change.",
     )
 
     @api.depends(
@@ -68,14 +69,24 @@ class SaleOrderLine(models.Model):
         "pan_is_rental", "order_id.pan_rental_start", "order_id.pan_rental_stop"
     )
     def _compute_price_unit(self):
+        force = self.env.context.get("force_price_recomputation")
         # Our cost lines have the price they were made with. What an invoice is for keeps its price, as in Odoo, also
-        # while the credit note is still a draft.
+        # while the credit note is still a draft. So does what came back before the period changed.
         super(
             SaleOrderLine,
             self.filtered(
                 lambda line: (
                     not line.pan_cost_of_id
-                    and not (line.pan_is_rental and line._pan_is_invoiced())
+                    and not (
+                        line.pan_is_rental
+                        and (
+                            line._pan_is_invoiced()
+                            or (
+                                line._pan_is_fixed()
+                                and (line.pan_fixed_price or not force)
+                            )
+                        )
+                    )
                 )
             ),
         )._compute_price_unit()
@@ -90,6 +101,18 @@ class SaleOrderLine(models.Model):
 
     def _pan_get_longer(self):
         return self.pan_cost_ids.filtered(lambda line: line.pan_cost_kind == "longer")
+
+    def _pan_is_fixed(self):
+        """Whether another period no longer changes the price of the line itself: it is invoiced, or a part is back."""
+        self.ensure_one()
+        return self._pan_is_invoiced() or (
+            self.product_uom_id.compare(self.pan_qty_returned, 0) > 0
+        )
+
+    def _pan_get_kept(self):
+        """How many pieces the customer still has or gets: those pay for a longer rental."""
+        self.ensure_one()
+        return max(self.product_uom_qty - self.pan_qty_returned, 0.0)
 
     def _pan_is_invoiced(self):
         """Also while its credit note can still be thrown away."""
@@ -132,7 +155,7 @@ class SaleOrderLine(models.Model):
         (ours | ours.pan_cost_of_id)._pan_settle_price()
 
     def _pan_settle_price(self, force=False):
-        """The invoice is gone: one price for the whole period again, instead of what was invoiced and a line for the
+        """The invoice is gone, or the return undone: one price for the whole period again, instead of what was invoiced and a line for the
         rest. A price typed by hand stays, and with it the line for the rest.
 
         :param force: also over a price typed by hand
@@ -140,45 +163,59 @@ class SaleOrderLine(models.Model):
         for line in self.filtered(
             lambda line: line.id and line.pan_is_rental and not line.order_id.locked
         ):
-            rest = line._pan_get_longer().filtered(
-                lambda cost: cost.price_unit and not cost._pan_is_invoiced()
-            )
+            costs = line._pan_get_longer().filtered("price_unit")
+            apart = costs.filtered(lambda cost: cost._pan_is_invoiced())
+            rest = costs - apart
             if (
-                (not line.pan_invoiced_price and not rest)
-                or line._pan_is_invoiced()
+                (not line.pan_fixed_price and not rest)
+                or line._pan_is_fixed()
+                # Paid for some of the pieces only: there is no one price for all of them.
+                or any(
+                    line.product_uom_id.compare(
+                        cost.product_uom_qty, line.product_uom_qty
+                    )
+                    for cost in apart
+                )
                 or (line._pan_has_manual_price() and not force)
             ):
                 continue
             rest.price_unit = 0.0
-            line.pan_invoiced_price = 0.0
+            line.pan_fixed_price = 0.0
             line._compute_price_unit()
 
     def _pan_charge_longer(self, before):
-        """Makes, changes or empties the line for a longer rental of this invoiced one.
+        """Makes, changes or empties the line for a longer rental of this one, for the pieces that are not back.
 
         :param before: what our prices made of the period before, for a price typed by hand
         """
         self.ensure_one()
         order = self.order_id
-        if not self.pan_invoiced_price:
-            self.pan_invoiced_price = (
+        if not self.pan_fixed_price:
+            self.pan_fixed_price = (
                 before if self._pan_has_manual_price() else self.technical_price_unit
             )
         costs = self._pan_get_longer()
-        fixed = costs.filtered(lambda line: line._pan_is_invoiced())
+        kept = self._pan_get_kept()
+        # What came back since a longer rental was agreed has paid for that one, not for the next.
+        fixed = costs.filtered(
+            lambda line: (
+                line._pan_is_invoiced()
+                or (line.price_unit and line.product_uom_qty > kept)
+            )
+        )
         todo = costs - fixed
         more = self.currency_id.round(
             self._pan_get_auto_price()
-            - self.pan_invoiced_price
+            - self.pan_fixed_price
             - sum(fixed.mapped("price_unit"))
         )
         todo[1:].price_unit = 0.0
-        if more <= 0:
+        if more <= 0 or not kept:
             todo[:1].price_unit = 0.0
-            if more < 0 and self._pan_is_invoiced():
+            if more < 0:
                 order.message_post(
                     body=self.env._(
-                        "%s is invoiced already. The shorter period did not change its price.",
+                        "%s is invoiced already, or a part is back. The shorter period did not change its price.",
                         self.product_id.display_name,
                     )
                 )
@@ -193,10 +230,8 @@ class SaleOrderLine(models.Model):
             stop=stop,
         )
         if todo:
-            todo[0].write({"price_unit": more, "name": name})
+            todo[0].write({"price_unit": more, "name": name, "product_uom_qty": kept})
         else:
-            vals = order._pan_prepare_cost_line(
-                self, "longer", name, more, self.product_uom_qty
-            )
+            vals = order._pan_prepare_cost_line(self, "longer", name, more, kept)
             vals.update(discount=self.discount, tax_ids=[(6, 0, self.tax_ids.ids)])
             self.create([vals])

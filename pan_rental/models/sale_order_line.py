@@ -226,11 +226,15 @@ class SaleOrderLine(models.Model):
         promised = (
             self.order_id._pan_get_promised() if FREE_FIELDS & vals.keys() else {}
         )
+        quantities = {line: line.product_uom_qty for line in rentals}
         result = super().write(vals)
         guessed._pan_refresh_price()
         if rentals and "product_uom_qty" in vals:
-            for line in rentals._pan_get_longer():
-                line.product_uom_qty = line.pan_cost_of_id.product_uom_qty
+            for line in rentals:
+                # Pieces that come back earlier did not pay for all of these, new ones do.
+                more = line.product_uom_qty - quantities[line]
+                for cost in line._pan_get_longer() if more else ():
+                    cost.product_uom_qty = max(cost.product_uom_qty + more, 0.0)
         if FREE_FIELDS & vals.keys():
             self.filtered(
                 lambda line: line.pan_is_rental and line.state == "sale"

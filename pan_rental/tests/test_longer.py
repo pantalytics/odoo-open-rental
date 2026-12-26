@@ -1,5 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import fields
 from odoo.tests import tagged
 
 from .common import DAY, RentalCase
@@ -160,3 +161,64 @@ class TestLonger(RentalCase):
         order.pan_rental_stop = self.start + 3 * DAY
         order.order_line[0].product_uom_qty = 2
         self.assertEqual(order.amount_untaxed, 60)
+
+    def amounts(self, order):
+        return [
+            (line.product_uom_qty, line.price_unit)
+            for line in order.order_line
+            if line.price_unit
+        ]
+
+    def chairs(self, quantity=10, back=8, invoice=False):
+        """Two days at 1, a part is back."""
+        order = self.make_order(self.chair, quantity, days=2, confirm=True)
+        now = fields.Datetime.now().replace(microsecond=0)
+        order.write({"pan_rental_start": now - DAY, "pan_rental_stop": now + DAY})
+        self.hand_over(order, "pickup", date=order.pan_rental_start)
+        if invoice:
+            self.invoice(order)
+        if back:
+            self.hand_over(order, "return", back)
+        return order
+
+    def test_only_what_is_away_pays_for_longer(self):
+        for invoice in (False, True):
+            order = self.chairs(invoice=invoice)
+            order.pan_rental_stop += DAY
+            self.assertEqual(self.amounts(order), [(10, 2), (2, 1)])
+            order.pan_rental_stop += DAY
+            self.assertEqual(self.amounts(order), [(10, 2), (2, 2)])
+            # One more is back: it paid for these two days, not for the next.
+            self.hand_over(order, "return", 1)
+            order.pan_rental_stop += DAY
+            self.assertEqual(self.amounts(order), [(10, 2), (2, 2), (1, 1)])
+            self.assertEqual(order.amount_untaxed, 25)
+            order.pan_rental_stop -= 3 * DAY
+            self.assertEqual(self.amounts(order), [(10, 2), (2, 2)])
+            order.action_update_prices()
+            self.assertEqual(self.amounts(order), [(10, 2), (2, 2)])
+
+    def test_longer_and_the_return_undone(self):
+        order = self.chairs()
+        order.pan_rental_stop += DAY
+        order.order_line.pan_handover_ids.filtered(
+            lambda handover: handover.kind == "return"
+        ).action_undo()
+        self.assertEqual(self.amounts(order), [(10, 3)])
+
+    def test_more_pieces_after_a_part_came_back(self):
+        order = self.chairs()
+        order.pan_rental_stop += DAY
+        order.order_line[0].product_uom_qty = 12
+        self.assertEqual(self.amounts(order), [(12, 2), (4, 1)])
+
+    def test_typed_price_and_a_part_came_back(self):
+        order = self.make_order(self.chair, 10, days=2)
+        order.order_line.price_unit = 5
+        order.action_confirm()
+        now = fields.Datetime.now().replace(microsecond=0)
+        order.write({"pan_rental_start": now - DAY, "pan_rental_stop": now + DAY})
+        self.hand_over(order, "pickup", date=order.pan_rental_start)
+        self.hand_over(order, "return", 8)
+        order.pan_rental_stop += DAY
+        self.assertEqual(self.amounts(order), [(10, 5), (2, 1)])

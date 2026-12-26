@@ -86,20 +86,8 @@ class ResCompany(models.Model):
         self.ensure_one()
         company = self.sudo()
         if not company.pan_rental_cost_product_id:
-            company.pan_rental_cost_product_id = (
-                self.env["product.product"]
-                .sudo()
-                .with_company(self)
-                .create(
-                    {
-                        "name": self.env._("Rental Costs"),
-                        "type": "service",
-                        "invoice_policy": "order",
-                        "list_price": 0.0,
-                        "purchase_ok": False,
-                        "company_id": self.id,
-                    }
-                )
+            company.pan_rental_cost_product_id = self._pan_make_service(
+                lambda env: env._("Rental Costs")
             )
         return company.pan_rental_cost_product_id.with_env(self.env)
 
@@ -108,24 +96,34 @@ class ResCompany(models.Model):
         self.ensure_one()
         company = self.sudo()
         if not company.pan_deposit_product_id:
-            company.pan_deposit_product_id = (
-                self.env["product.product"]
-                .sudo()
-                .with_company(self)
-                .create(
-                    {
-                        "name": self.env._("Deposit"),
-                        "type": "service",
-                        "invoice_policy": "order",
-                        "list_price": 0.0,
-                        "sale_ok": False,
-                        "purchase_ok": False,
-                        "taxes_id": False,
-                        "company_id": self.id,
-                    }
-                )
+            company.pan_deposit_product_id = self._pan_make_service(
+                lambda env: env._("Deposit"), sale_ok=False, taxes_id=False
             )
         return company.pan_deposit_product_id.with_env(self.env)
+
+    def _pan_make_service(self, get_name, **vals):
+        """A product with its name in every language that is there, whoever needs it first."""
+        product = (
+            self.env["product.product"]
+            .sudo()
+            .with_company(self)
+            .with_context(lang="en_US")
+        )
+        product = product.create(
+            {
+                "name": get_name(product.env),
+                "type": "service",
+                "invoice_policy": "order",
+                "list_price": 0.0,
+                "purchase_ok": False,
+                "company_id": self.id,
+                **vals,
+            }
+        )
+        for lang, __ in self.env["res.lang"].get_installed():
+            translated = product.with_context(lang=lang)
+            translated.name = get_name(translated.env)
+        return product
 
     def _pan_get_deposit_account(self, check=True):
         """Where a deposit is booked. Nothing is guessed: another account would make it income."""

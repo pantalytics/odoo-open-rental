@@ -223,6 +223,13 @@ class SaleOrderLine(models.Model):
         lines._pan_refuse_counts(vals_list)
         if not self.env.su and set(REFUND) & set(lines.mapped("pan_cost_kind")):
             raise UserError(self.env._("Use Refund Deposit."))
+        if any(
+            line.pan_cost_of_id and line.pan_cost_of_id.order_id != line.order_id
+            for line in lines
+        ):
+            raise UserError(
+                self.env._("The costs and the deposit of a rental stay with it.")
+            )
         rentals = lines.filtered("pan_is_rental")
         for line, vals in zip(lines, vals_list):
             if (

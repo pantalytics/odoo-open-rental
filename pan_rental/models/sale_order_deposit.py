@@ -1,6 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 # Lines about money that is held, or that comes out of it.
@@ -14,6 +14,7 @@ FIXED = {
     "discount",
     "tax_ids",
 }
+LINK = {"pan_cost_kind", "pan_cost_of_id"}
 
 
 class SaleOrderLine(models.Model):
@@ -114,34 +115,82 @@ class SaleOrderLine(models.Model):
             if deposit.product_uom_id.compare(deposit.product_uom_qty, quantity):
                 deposit.product_uom_qty = quantity
 
+    def _pan_is_free_to_go(self):
+        """On no invoice or credit note."""
+        self.ensure_one()
+        return not self.sudo().invoice_lines.filtered(
+            lambda booked: booked.move_id.state != "cancel"
+        )
+
     def _pan_is_dead_deposit(self):
         """A refund whose credit note is gone, or a deposit for nothing."""
         self.ensure_one()
-        if self.sudo().invoice_lines.filtered(
-            lambda booked: booked.move_id.state != "cancel"
-        ):
-            return False
-        return self.pan_cost_kind in REFUND or (
-            self.pan_cost_kind == "deposit" and not self.product_uom_qty
+        return (
+            self._pan_is_free_to_go()
+            and self.pan_cost_kind in REFUND
+            or (self.pan_cost_kind == "deposit" and not self.product_uom_qty)
         )
 
     def _pan_refuse_refund(self, vals):
-        """What goes back is what Refund Deposit made of it."""
+        """What goes back is what Refund Deposit made of it, and what a line is does not change."""
         if self.env.su:
             return
-        if vals.get("pan_cost_kind") in REFUND or (
-            FIXED & vals.keys()
-            and any(
-                line[name]
-                != line._fields[name].convert_to_record(
-                    line._fields[name].convert_to_cache(vals[name], line), line
-                )
-                for line in self
-                if line.pan_cost_kind == "deposit_back"
-                for name in FIXED & vals.keys()
-            )
+        if any(
+            line._pan_differs(vals, FIXED)
+            if line.pan_cost_kind == "deposit_back"
+            else vals.get("pan_cost_kind") in REFUND
+            and line._pan_differs(vals, {"pan_cost_kind"})
+            for line in self
         ):
             raise UserError(self.env._("Use Refund Deposit."))
+        if any(
+            line._pan_differs(vals, LINK)
+            or (
+                (line.pan_cost_of_id or line.pan_cost_ids)
+                and line._pan_differs(vals, {"order_id"})
+            )
+            for line in self
+        ):
+            raise UserError(
+                self.env._("The costs and the deposit of a rental stay with it.")
+            )
+
+    def _pan_differs(self, vals, names):
+        self.ensure_one()
+        return any(
+            self[name]
+            != self._fields[name].convert_to_record(
+                self._fields[name].convert_to_cache(vals[name], self), self
+            )
+            for name in names & vals.keys()
+        )
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_deposit(self):
+        """Without its line nobody knows any more that a deposit is held, or that it went back already."""
+        for line in self.pan_cost_of_id | self.filtered("pan_cost_ids"):
+            booked = line.pan_cost_ids.filtered(
+                lambda cost: (
+                    cost.pan_cost_kind in (*DEPOSIT, "kept")
+                    and not cost._pan_is_free_to_go()
+                )
+            )
+            if booked & self and (
+                line not in self
+                or line.product_uom_id.compare(line._pan_count_held(), 0)
+            ):
+                raise UserError(
+                    self.env._(
+                        "%s: its deposit is on an invoice. Refund the deposit or credit the invoice first.",
+                        line.product_id.display_name,
+                    )
+                )
+
+    def _pan_count_held(self):
+        """Of how many pieces the deposit is on an invoice and not back, drafts included."""
+        self.ensure_one()
+        lines = self._pan_get_deposit_lines() | self._pan_get_refund_lines()
+        return sum(lines.mapped("qty_invoiced"))
 
     def _pan_check_deposit_account(self):
         for line in self:
@@ -193,19 +242,58 @@ class SaleOrder(models.Model):
                 lambda line: line.pan_cost_kind in DEPOSIT
             ).invoice_lines.filtered(lambda line: line.parent_state == "posted")
             for move, booked in lines.grouped("move_id").items():
-                amount = sum(booked.mapped("price_total"))
-                if move.move_type == "out_refund" or amount < 0:
-                    # Also on an invoice, when the costs are more than the deposit.
-                    back += move.currency_id._convert(
-                        abs(amount), currency, order.company_id, move.invoice_date
+                sign = -1 if move.move_type == "out_refund" else 1
+                amounts = {
+                    line: move.currency_id._convert(
+                        sign * line.price_total,
+                        currency,
+                        order.company_id,
+                        move.invoice_date,
                     )
-                else:
-                    paid = max(amount - move.amount_residual, 0.0)
-                    held += move.currency_id._convert(
-                        paid, currency, order.company_id, move.invoice_date
+                    for line in booked
+                }
+                charged = sum(amount for amount in amounts.values() if amount > 0)
+                if charged and sign > 0:
+                    # A last invoice that became a credit note is for what was paid before.
+                    charged -= move.currency_id._convert(
+                        move.amount_residual,
+                        currency,
+                        order.company_id,
+                        move.invoice_date,
                     )
-            order.pan_deposit_held = currency.round(max(held - back, 0.0))
-            order.pan_deposit_refunded = currency.round(back)
+                held += max(charged, 0.0)
+                held += sum(amount for amount in amounts.values() if amount < 0)
+                # Not what Odoo's own credit note took back with the whole invoice.
+                back -= sum(
+                    amount
+                    for line, amount in amounts.items()
+                    if "deposit_back" in line.sale_line_ids.mapped("pan_cost_kind")
+                )
+            order.pan_deposit_held = currency.round(max(held, 0.0))
+            order.pan_deposit_refunded = currency.round(max(back, 0.0))
+
+    def _get_prepayment_required_amount(self):
+        """A part to pay online is of the rental, as a down payment in percent is. All is all."""
+        amount = super()._get_prepayment_required_amount()
+        deposits = self.order_line.filtered(lambda line: line.pan_cost_kind in DEPOSIT)
+        if not amount or not deposits or self.prepayment_percent >= 1:
+            return amount
+        rest = self.amount_total - sum(deposits.mapped("price_total"))
+        if self.currency_id.compare_amounts(rest, 0) <= 0:
+            return amount
+        return self.currency_id.round(rest * self.prepayment_percent)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_deposit(self):
+        for order in self:
+            for line in order._pan_get_rental_lines():
+                if line.product_uom_id.compare(line._pan_count_held(), 0) > 0:
+                    raise UserError(
+                        self.env._(
+                            "%s has a deposit on an invoice. Refund it first.",
+                            order.name,
+                        )
+                    )
 
     def _pan_settle_deposit(self):
         """After a return, an undone one or a credit note that was thrown away."""

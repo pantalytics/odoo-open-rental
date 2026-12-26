@@ -9,10 +9,11 @@ class HandoverWizard(models.TransientModel):
     _name = "pan.rental.handover.wizard"
     _description = "Pick Up or Return"
 
+    # Nothing here is read as superuser: the dialog shows no more of an order than the order itself does.
     order_id = fields.Many2one("sale.order", required=True, readonly=True)
-    company_id = fields.Many2one(related="order_id.company_id")
-    partner_id = fields.Many2one(related="order_id.partner_id")
-    currency_id = fields.Many2one(related="order_id.currency_id")
+    company_id = fields.Many2one(related="order_id.company_id", related_sudo=False)
+    partner_id = fields.Many2one(related="order_id.partner_id", related_sudo=False)
+    currency_id = fields.Many2one(related="order_id.currency_id", related_sudo=False)
     kind = fields.Selection(
         [("pickup", "Pick-up"), ("return", "Return")], required=True, readonly=True
     )
@@ -21,12 +22,25 @@ class HandoverWizard(models.TransientModel):
         "pan.rental.handover.wizard.line",
         "wizard_id",
         compute="_compute_line_ids",
+        compute_sudo=False,
         store=True,
         readonly=False,
     )
     late_time = fields.Char(string="Late", compute="_compute_late")
     late_costs = fields.Monetary(compute="_compute_late")
     charge_late = fields.Boolean(string="Charge Late Costs", default=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        dialogs = super().create(vals_list)
+        dialogs.order_id.check_access("write")
+        return dialogs
+
+    def write(self, vals):
+        result = super().write(vals)
+        if "order_id" in vals:
+            self.order_id.check_access("write")
+        return result
 
     @api.depends("order_id", "kind")
     def _compute_line_ids(self):
@@ -111,14 +125,28 @@ class HandoverWizardLine(models.TransientModel):
         "pan.rental.handover.wizard", required=True, ondelete="cascade"
     )
     order_line_id = fields.Many2one("sale.order.line", required=True)
-    product_id = fields.Many2one(related="order_line_id.product_id")
-    product_uom_id = fields.Many2one(related="order_line_id.product_uom_id")
+    product_id = fields.Many2one(related="order_line_id.product_id", related_sudo=False)
+    product_uom_id = fields.Many2one(
+        related="order_line_id.product_uom_id", related_sudo=False
+    )
     there = fields.Float(
         string="Open",
         digits="Product Unit",
         help="How many there were to pick up or to return when this was opened.",
     )
     quantity = fields.Float(string="Now", digits="Product Unit")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines.order_line_id.check_access("read")
+        return lines
+
+    def write(self, vals):
+        result = super().write(vals)
+        if "order_line_id" in vals:
+            self.order_line_id.check_access("read")
+        return result
 
     def _get_quantity(self):
         self.ensure_one()

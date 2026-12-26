@@ -1,7 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo.exceptions import AccessError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from .common import RentalCase
 
@@ -25,6 +25,60 @@ class TestRights(RentalCase):
             .with_user(user)
             .search([("order_id", "=", order.id)])
         )
+
+    def test_dialog_shows_no_order_of_a_colleague(self):
+        order = self.make_order(confirm=True, user_id=self.env.user.id)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        user = self.salesman("own")
+        dialog = self.env["pan.rental.handover.wizard"].with_user(user)
+        vals = {"order_id": order.id, "kind": "pickup"}
+        with self.assertRaises(AccessError):
+            dialog.create(vals)
+        # As the browser opens it, before anything is saved.
+        with self.assertRaises(AccessError):
+            dialog.onchange(vals, [], {"partner_id": {}, "line_ids": {"fields": {}}})
+        own = self.make_order(self.chair, confirm=True, user_id=user.id)
+        mine = dialog.create({"order_id": own.id, "kind": "pickup"})
+        with self.assertRaises(AccessError):
+            mine.order_id = order
+        with self.assertRaises(AccessError):
+            mine.line_ids.order_line_id = order.order_line
+
+    def test_dialog_shows_no_order_of_another_company(self):
+        order = self.make_order(confirm=True)
+        other = self.env["res.company"].create({"name": "Other"})
+        user = new_test_user(
+            self.env,
+            "elsewhere",
+            groups="base.group_user,sales_team.group_sale_manager",
+            company_id=other.id,
+            company_ids=[(6, 0, other.ids)],
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        with self.assertRaises(AccessError):
+            self.env["pan.rental.handover.wizard"].with_user(user).with_context(
+                allowed_company_ids=other.ids
+            ).create({"order_id": order.id, "kind": "pickup"})
+
+    def test_dialog_is_of_who_opened_it(self):
+        """Two who may both see the order; the dialog itself is still nobody else's."""
+        first, second = (
+            self.salesman(login, "sales_team.group_sale_manager")
+            for login in ("one", "two")
+        )
+        order = self.make_order(confirm=True)
+        dialog = (
+            self.env["pan.rental.handover.wizard"]
+            .with_user(first)
+            .create({"order_id": order.id, "kind": "pickup"})
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        for record in (dialog, dialog.line_ids):
+            with self.assertRaises(AccessError):
+                record.with_user(second).read(["display_name"])
 
     def test_prices_are_for_managers(self):
         user = self.salesman("sells")

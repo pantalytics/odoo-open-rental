@@ -8,6 +8,12 @@ class HandoverWizard(models.TransientModel):
     _inherit = "pan.rental.handover.wizard"
 
     has_lots = fields.Boolean(compute="_compute_has_lots")
+    lot_ids = fields.Many2many("stock.lot", compute="_compute_lot_ids")
+
+    @api.depends("line_ids.lot_id")
+    def _compute_lot_ids(self):
+        for wizard in self:
+            wizard.lot_ids = wizard.line_ids.lot_id
 
     @api.depends("line_ids.has_lots")
     def _compute_has_lots(self):
@@ -42,7 +48,7 @@ class HandoverWizard(models.TransientModel):
         left = there
         rows = []
         if line.product_id.tracking == "serial":
-            chosen = Lot.browse(line._pan_get_lots("pickup")).sorted("name")
+            chosen = self._get_serials(line, round(left))
             for index in range(round(left)):
                 rows.append((chosen[index : index + 1], 1.0))
         else:
@@ -61,6 +67,21 @@ class HandoverWizard(models.TransientModel):
             if unit.compare(left, 0) > 0:
                 rows.append((Lot, left))
         return rows
+
+    def _get_serials(self, line, count):
+        """What was chosen when it is there, and the best of the others for the rest."""
+        found = line._pan_get_pickup_lots()
+        own = found & line.pan_lot_ids
+        lines = self.order_id._pan_get_rental_lines()
+        others = lines.filtered(lambda other: other.product_id == line.product_id)
+        rest = found - own - (others - line).pan_lot_ids
+        # Lines of one product that both miss one do not get the same.
+        for other in others:
+            if other == line:
+                break
+            missing = round(other._pan_get_waiting()) - len(found & other.pan_lot_ids)
+            rest = rest[max(missing, 0) :]
+        return own[:count].sorted("name") + rest[: max(count - len(own), 0)]
 
     def _get_items(self):
         return [

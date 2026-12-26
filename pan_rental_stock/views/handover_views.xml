@@ -7,12 +7,15 @@
         <field name="arch" type="xml">
             <field name="kind" position="after">
                 <field name="has_lots" invisible="1" />
+                <field name="lot_ids" invisible="1" />
             </field>
             <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']" position="after">
                 <field name="has_lots" column_invisible="1" />
                 <field name="is_serial" column_invisible="1" />
                 <field name="lot_known" column_invisible="1" />
-                <field name="lot_id" column_invisible="not parent.has_lots" invisible="not has_lots" readonly="lot_known" force_save="1" options="{'no_create': True, 'no_open': True}" />
+                <field name="lot_id" column_invisible="not parent.has_lots" invisible="not has_lots" readonly="lot_known" force_save="1" options="{'no_create': True, 'no_open': True}" widget="many2one_barcode"
+                    context="{'pan_pickup_line_id': is_serial and parent.kind == 'pickup' and order_line_id}"
+                    domain="is_serial and parent.kind == 'pickup' and [('pan_pickup_line_id', '=', order_line_id), ('id', 'not in', parent.lot_ids)] or [('product_id', '=', product_id)]" />
             </xpath>
         </field>
     </record>

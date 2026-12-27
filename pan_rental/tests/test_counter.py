@@ -5,6 +5,7 @@
 from datetime import datetime
 
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Command
 from odoo.tests import Form, tagged
 
 from .common import DAY
@@ -211,3 +212,75 @@ class TestCounter(DepositCase):
             room.uom_id = dozen
             room._onchange_unit_of_rental()
             self.assertEqual(room.uom_id, dozen)
+
+    def test_the_unit_that_is_in_use(self):
+        """Ticking Rental does not make 10 units of the 10 hours somebody ordered."""
+        hour = self.env.ref("uom.product_uom_hour")
+        advice = self.env["product.product"].create(
+            {"name": "Advice", "type": "service", "uom_id": hour.id}
+        )
+        order = self.make_order(self.drill)
+        order.order_line = [
+            Command.create({"product_id": advice.id, "product_uom_qty": 10})
+        ]
+        order.action_confirm()
+        for record in (advice, advice.product_tmpl_id):
+            form = Form(record)
+            form.pan_rent_ok = True
+            self.assertEqual(form.uom_id, hour)
+        form.save()
+        self.assertEqual(order.order_line[1].product_uom_id, hour)
+
+    def test_hours_that_somebody_chose(self):
+        hour = self.env.ref("uom.product_uom_hour")
+        photographer = self.make_product("Photographer", {self.day: 90}, type="service")
+        photographer.uom_id = hour
+        form = Form(photographer.product_tmpl_id)
+        form.type = "consu"
+        form.type = "service"
+        self.assertEqual(form.uom_id, hour)
+
+    # -------------------------------------------------------------------------------------- no deposit account
+
+    def test_no_account_is_said_before_sending(self):
+        self.company.pan_deposit_account_id = False
+        text = "Hire has no Deposit Account"
+        form = self.order_form()
+        form.partner_id = self.partner
+        self.add(form, self.drill)
+        self.assertFalse(form.pan_rental_warning)
+        self.add(form, self.chair)
+        self.assertIn(text, form.pan_rental_warning)
+        order = form.save()
+        self.assertIn(text, order.pan_rental_warning)
+        self.company.pan_deposit_account_id = self.account
+        self.assertFalse(order.pan_rental_warning)
+
+    def test_no_account_is_not_paid_online(self):
+        self.company.pan_deposit_account_id = False
+        order = self.make_order(self.chair)
+        with self.refused(UserError, "This cannot be paid online now"):
+            order._pan_hold()
+        self.make_order(self.drill)._pan_hold()
+        self.assertFalse(order._pan_confirm_paid())
+        self.assertEqual(order.activity_ids.summary, "Paid, but not confirmed")
+        self.company.pan_deposit_account_id = self.account
+        order._pan_hold()
+        self.assertTrue(order.pan_hold_until)
+
+    def test_the_deposit_with_tax(self):
+        product = self.company._pan_get_deposit_product()
+        product.taxes_id = self.env["account.tax"].create(
+            {"name": "20%", "amount": 20, "company_id": self.company.id}
+        )
+        form = self.order_form()
+        form.partner_id = self.partner
+        self.add(form, self.chair, 2)
+        self.assertEqual((form.pan_new_deposit, form.pan_total_deposit), (48, 50))
+        order = form.save()
+        self.assertEqual(order.amount_total, 50)
+        with Form(order) as form:
+            with form.order_line.edit(0) as line:
+                line.product_uom_qty = 3
+            self.assertEqual((form.pan_new_deposit, form.pan_total_deposit), (72, 75))
+        self.assertEqual(order.amount_total, 75)

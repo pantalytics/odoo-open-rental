@@ -16,6 +16,7 @@ from . import sale_order
 from . import sale_order_period
 from . import sale_order_line
 from . import sale_order_line_price
+from . import sale_order_confirmed_price
 from . import sale_order_free
 from . import sale_order_clock
 from . import sale_order_confirm

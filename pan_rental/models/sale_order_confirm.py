@@ -88,16 +88,28 @@ class SaleOrder(models.Model):
 
     # ------------------------------------------------------------------------------------- paid or signed online
 
-    def _pan_confirm_paid(self, summary=None):
+    def _pan_confirm_paid(self, signed=False):
         """Whether this order can be confirmed; otherwise the salesperson gets a to-do and the customer no error."""
         self.ensure_one()
         try:
             with self.env.cr.savepoint():
                 self._pan_check_confirm()
         except (RedirectWarning, UserError) as error:
+            if self._pan_get_shortages()[self]:
+                summary = (
+                    self.env._("Signed, but not free any more")
+                    if signed
+                    else self.env._("Paid, but not free any more")
+                )
+            else:
+                summary = (
+                    self.env._("Signed, but not confirmed")
+                    if signed
+                    else self.env._("Paid, but not confirmed")
+                )
             self.activity_schedule(
                 "mail.mail_activity_data_todo",
-                summary=summary or self.env._("Paid, but not free any more"),
+                summary=summary,
                 note=error.args[0],
                 user_id=self.user_id.id or self.team_id.user_id.id or self.env.uid,
             )
@@ -110,7 +122,7 @@ class SaleOrder(models.Model):
         self.order_line._pan_check_deposit_account()
 
     def _validate_order(self):
-        """What a customer signs and is not free any more stays a quotation: the signature is there, and somebody has
+        """What a customer signs and cannot be confirmed stays a quotation: the signature is there, and somebody has
         to call."""
         orders = self
         if self.env.context.get("sale_include_signature"):
@@ -118,9 +130,7 @@ class SaleOrder(models.Model):
                 lambda order: (
                     not order.pan_is_rental
                     or order.state not in ("draft", "sent")
-                    or order._pan_confirm_paid(
-                        self.env._("Signed, but not free any more")
-                    )
+                    or order._pan_confirm_paid(signed=True)
                 )
             )
         if orders:

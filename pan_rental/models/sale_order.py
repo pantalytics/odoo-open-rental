@@ -248,13 +248,14 @@ class SaleOrder(models.Model):
             for order in self
         ):
             raise UserError(self.env._("Only a quotation can become a rental."))
-        before, prices = {}, {}
+        before, prices, agreed = {}, {}, {}
         if rentals and PERIOD & vals.keys():
             prices = {
                 line: line._pan_get_auto_price()
                 for line in rentals._pan_get_rental_lines()
-                if line._pan_has_manual_price() and line._pan_is_fixed()
+                if line._pan_is_fixed()
             }
+            agreed = rentals._pan_get_rental_lines()._pan_get_agreed()
             before = {
                 order: (order.pan_rental_start, order.pan_rental_stop)
                 for order in rentals
@@ -275,6 +276,7 @@ class SaleOrder(models.Model):
         moved._pan_check_moved(before)
         moved._pan_drop_hold()
         moved._pan_get_rental_lines()._pan_refresh_price()
+        moved._pan_get_rental_lines()._pan_keep_agreed(agreed)
         moved._pan_charge_longer(prices)
         if vals.get("state") == "sale":
             self.filtered("pan_is_rental")._pan_check_lines()

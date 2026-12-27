@@ -37,6 +37,8 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | A20 | T | Copies a product with a price per variant | Each variant of the copy has its own | | unit |
 | A21 | B | A cabin at 90 a night, 10:00 to 10:00 or 15:00 to 11:00 the next day | 90, and the form says 1 night | must | unit, looked at 1440 and 390 |
 | A22 | T | Makes a room for rent with Timesheets installed | Its unit is Units, whatever is filled in first | must | unit |
+| A23 | B | An order from before the update, on which a night too many was counted: longer after the invoice, another number, an hour later | Every extra night is charged; the price per piece is never lower | must | unit |
+| A24 | T | Ticks Rental on an hourly service that is on orders | It stays Hours, there and on the orders | must | unit |
 
 ## Orders and what is free
 
@@ -187,6 +189,7 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | D30 | T | Settles a sales order that is no rental at the till | As without this app | must | unit |
 | D31 | T | A rental that the till took before the update | Refunded at the till, and the session closes | | unit |
 | D32 | B | Reads the total to a customer before saving | Deposit and Total with Deposit are there, and are what the order becomes | must | unit, looked at 1440 and 390 |
+| D33 | B | Sends a quotation with a deposit while there is no Deposit Account | The quotation says so; the customer cannot pay it online, and what was signed gives a to-do Signed, but not confirmed | must | unit |
 
 ## Schedule
 

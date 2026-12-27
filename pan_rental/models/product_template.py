@@ -69,9 +69,22 @@ class ProductTemplate(models.Model):
             not self.pan_rent_ok
             or self.type != "service"
             or not self.uom_id._has_common_reference(hour)
+            # Somebody chose it, or 10 hours that are sold would become 10 units.
+            or (self._origin.pan_rent_ok and self._origin.uom_id == self.uom_id._origin)
+            or self._pan_is_on_orders()
         ):
             return self.uom_id
         return self.env.ref("uom.product_uom_unit")
+
+    def _pan_is_on_orders(self):
+        self.ensure_one()
+        products = self._origin.with_context(active_test=False).product_variant_ids
+        return bool(
+            products
+            and self.env["sale.order.line"]
+            .sudo()
+            .search_count([("product_id", "in", products.ids)], limit=1)
+        )
 
     def _pan_has_pickup(self):
         """Whether somebody hands it over. A room or an insurance starts and ends by the clock, unless there is a

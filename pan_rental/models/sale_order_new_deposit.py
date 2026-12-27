@@ -84,4 +84,19 @@ class SaleOrderLine(models.Model):
             if deposit
             else self._pan_get_kept_pieces()
         )
-        return price * quantity - deposit.price_unit * deposit.product_uom_qty
+        product = order.company_id.sudo().pan_deposit_product_id
+        taxes = (
+            deposit.tax_ids
+            if deposit
+            else order.fiscal_position_id.map_tax(
+                product.taxes_id._filter_taxes_by_company(order.company_id)
+            )
+        )
+        amounts = taxes.compute_all(
+            price,
+            currency=order.currency_id,
+            quantity=quantity,
+            product=product,
+            partner=order.partner_shipping_id,
+        )
+        return amounts["total_included"] - deposit.price_total

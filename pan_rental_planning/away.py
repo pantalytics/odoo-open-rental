@@ -126,10 +126,10 @@ class Away(list):
         begin, end = shift._pan_get_moved(start, stop)
         if is_material(resource):
             begin, end = min(begin, start), max(end, stop)
-        chosen = self.get_refusals(resource, shift.start, shift.stop, order)
-        return not (
-            self.get_refusals(resource, begin, end, order) - (chosen & BY_CHOICE)
-        )
+        refusals = self.get_refusals(resource, begin, end, order)
+        if refusals and refusals <= BY_CHOICE:
+            refusals -= self.get_refusals(resource, shift.start, shift.stop, order)
+        return not refusals
 
     def count_free(self, start, stop, order):
         own = self.get_own(order).filtered("resource_id")

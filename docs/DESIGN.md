@@ -28,6 +28,7 @@ in parts), a bike hirer (by the hour, on a website, paid at once). [SCENARIOS.md
 | `pan_rental_loyalty` | A coupon does not count a deposit | `pan_rental`, `sale_loyalty` |
 | `pan_rental_timesheet` | Hours on a rental do not multiply its price; its task is due at the return | `pan_rental`, `sale_timesheet` |
 | `pan_rental_pos` | The till does not take the payment of a rental | `pan_rental`, `pos_sale` |
+| `pan_rental_planning` | Rooms and people of Open Planning are rented, with a shift per rental | `pan_rental`, `pan_planning_sale` of odoo-open-planning |
 
 All LGPL-3, our own code. OCA's `sale_rental` and `rental_base` were not used: they rent through a separate service
 product per item, which a hasty user does not find. `pan_rental_stock` installs itself with Inventory,
@@ -201,6 +202,26 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 53. **The shortest rental** keeps its unit, and days, weeks and months go by the clock on the wall. Hours at which the shop
     is open are not there: they need a time per day of the week, and holidays, and then belong to the counter as well.
 
+### Rooms and people of Planning
+
+54. **How many there are** is how many materials and people have the planning role of the product, for a rented service with
+    Plan Shifts. Nobody types that number. Free is who is free the whole period: no other rental, shift or time off, with
+    the preparation time before it. People also need working hours in it; a room does not, nor does a closing day of the
+    company close it. Two products with one role share the rooms, also on one order.
+55. **Confirming gives a shift** per room or person for the period of the order, chosen by Auto Plan. When it does not fit, it is a
+    rental that is not free: refused, or by a sales administrator confirmed as Short with an open shift for what is missing.
+    A quotation that is being paid online holds a number, not a certain room, and has no shift yet.
+56. **A room is published at once, a person is a draft.** Publishing sends people a mail, and that is for the planner to press. When
+    the order changes for somebody who was told, the planners get a notification and the change goes out with the next Publish.
+57. **The shift always follows the order**: another period, more, fewer, cancelled, back sooner. There is no setting on the role
+    to turn that off. Who has the rental keeps it when still free, else somebody else gets it; not once it
+    has started, then it is refused. While a part is still out nothing is freed: nobody knows which came back.
+58. **What a planner changes stays.** Somebody else: the order shows who, with or without the role. Other hours: they stay when
+    the rental gets longer and move along when it starts at another moment. The customer keeps the room for the
+    whole period of the order, whatever its shift says; a person is free outside their shift. An order never follows a shift.
+59. **Two at once**: the rooms and people of the role are locked besides the guard of the product, because another product or Auto
+    Plan can take the same room. A copied week leaves rentals out, and a copied shift belongs to no order.
+
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
@@ -223,6 +244,8 @@ Read from the column names of a test database, never from code. Migrate fills th
 | `res.company.rental_loc_id` | `pan_rental_location_id`; the stock that lies there stays there |
 | `res.company.renting_forbidden_mon` to `_sun` | `pan_closed_mon` to `pan_closed_sun` |
 | `res.company.renting_minimal_time_duration`, `_unit` | `pan_rental_min_duration`, `pan_rental_min_unit` (`hour`, `day`, `week`, `month`) |
+| `planning.slot` of a rental line | A `pan.planning.shift` with `sale_line_id`. `pan_rental_start` and `pan_rental_stop` are the period of the order it was made for. `sale.order.line.pan_resource_ids` is computed from the shifts. Without shifts, installing the module makes them for confirmed orders that are not over |
+| The setting on the role that keeps shifts and rentals the same | No place: here they always are |
 | `website.tz` | `pan_rental_tz` of the company; two websites of one company with two clocks have no place |
 | `group_rental_stock_picking` | No place: rentals here never make a delivery order. Finish or cancel those that are open first |
 | `rental.order.wizard`, `sale.rental.report` | No data: a dialog and a report |

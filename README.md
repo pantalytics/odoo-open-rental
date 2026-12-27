@@ -22,6 +22,7 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
 | `pan_rental_timesheet` | Tasks and hours beside a rental | Project and Timesheets, with Sales |
 | `pan_rental_pos` | A rental is paid from the sales order, not at the till | Point of Sale |
+| `pan_rental_planning` | Rooms and people: free when they are free in Planning, with a shift per rental | `pan_planning_sale` of Open Planning |
 
 All LGPL-3. Every module but the first installs itself when what it needs is there.
 
@@ -35,6 +36,8 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Late**: the costs are shown at the return and become a line on the order.
 - **Not coming back**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
 - **Rooms and insurances**: a service starts and ends by the clock, unless you want a pick-up and a return.
+- **Rooms and people of Planning**: a hotel room or a photographer is free when Planning says so. Confirming plans
+  the shift, and it follows the order.
 - **Deposit** per piece: a line of its own, booked as money you hold. Refund Deposit makes the credit note, whole or less
   what is kept for damage, late or lost.
 - **Serial numbers**: Pick Up offers the pieces that are free until the return.
@@ -48,7 +51,7 @@ Not there: kits, delivery planning, paying a rental in Point of Sale. The whole 
 ## Installing
 
 1. Get this repository on the server, branch `19.0` once there is a release, `main` until then. For the schedule also Open
-   Planning; only its folder `pan_web_gantt` is needed.
+   Planning; only its folder `pan_web_gantt` is needed. To rent rooms and people, install its Planning as well.
 2. Put the folders on `addons_path`, next to Odoo's own.
 3. Restart Odoo, choose Update Apps List, and install Open Rental.
 4. On a product tick Rental and fill in the prices. Without Inventory also how many there are.

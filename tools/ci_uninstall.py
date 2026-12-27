@@ -48,17 +48,22 @@ if "pan_resource_ids" in env["sale.order.line"]:
     env["resource.resource"].create(
         {"name": "101", "resource_type": "material", "pan_role_ids": [(4, role.id)]}
     )
-    room = drill.copy(
+    room = env["product.product"].create(
         {
             "name": "CI Room",
             "type": "service",
-            "pan_deposit": 0,
+            "pan_rent_ok": True,
             "pan_is_planned": True,
             "pan_planning_role_id": role.id,
+            "pan_rental_price_ids": [
+                (0, 0, {"period_id": env.ref("pan_rental.period_day").id, "price": 10})
+            ],
         }
     )
-    rented = order.copy(
+    rented = env["sale.order"].create(
         {
+            "partner_id": order.partner_id.id,
+            "pan_is_rental": True,
             "pan_rental_start": "2030-06-01 08:00:00",
             "pan_rental_stop": "2030-06-03 08:00:00",
             "order_line": [(0, 0, {"product_id": room.id})],

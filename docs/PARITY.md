@@ -24,8 +24,8 @@ was read of Enterprise itself. `building`: on this branch, not proven yet; `not 
 | Request a signature on a document of your own | not doing | Signing the quotation online is there; other documents belong to Open Sign |
 | Delivery orders for a rental (Rental Transfers) | not doing | A pick-up moves the goods itself; two papers for one thing is what a hasty counter forgets |
 | Several shops, each with its own stock | building | |
-| Rooms and other places that never leave (services with materials of Planning) | building | |
-| Services with people of Planning | building | |
+| Rooms and other places that never leave (services with materials of Planning) | there | [DESIGN](DESIGN.md) 54 to 59. With Open Planning; without it, by a typed number |
+| Services with people of Planning | there | Their shifts are drafts until the planner publishes. Exactly 24 hours of somebody who works by day is not free: rent by the hour, or for more days |
 | Tasks, projects and timesheets on a rental order | there | Hours do not set the order to Picked-up: [DESIGN](DESIGN.md) 48 |
 | Rented services without pick-up and return, by the clock | there | |
 | Quotation templates, optional products, PDF Quote Builder | there | |

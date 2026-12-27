@@ -199,6 +199,26 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W18 | B | A shop with 500 bikes, on chosen days | Within a second | | http: 0.6 s, 0.4 s without days |
 | W19 | B | In Arabic and in Dutch | The calendar in that language, from right to left | | looked at 1440 and 390 |
 
+## Rooms and people of Planning
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| N01 | B | Rents 2 of 6 hotel rooms for the night | Free by day and night, closing days too; the order names the rooms | must | unit, looked at 1440 |
+| N02 | B | Another product with the same rooms, on the same or another order | They share the rooms | must | unit |
+| N03 | B | A room has a shift, time off or another rental | Not free; at the end of one and the start of the next the preparation time counts | must | unit |
+| N04 | B | Rents a photographer at night, on Sunday or while off | Not free | must | unit |
+| N05 | B | Two people confirm the last room at once, by two products, or pay for it | One gets it | must | both |
+| N06 | B | Confirms 3 rooms, 2 are free | Refused; a sales administrator can, with an open shift for the third | must | unit |
+| N07 | B | Moves, lengthens, changes the number, cancels, starts over | The shifts are right each time; another room when the first is taken, never for who is already in it | must | unit |
+| N08 | B | Everything is back sooner; Undo | The room is free from then; and taken again | must | unit |
+| N09 | P | Gives the shift to another room, or other hours | It stays when the order changes | must | unit |
+| N10 | P | Published a photographer, the order changes or is cancelled | No mail by itself; the planners are told to publish | must | unit |
+| N11 | P | Copies the week | The rentals are not in it | must | unit |
+| N12 | B | Presses Planned on the order | The schedule on those days, only with who has the role | must | looked at 1440 and 390 |
+| N13 | B | The rental schedule by Resource | A row per room and person | must | unit, looked at 1440 |
+| N14 | V | The website: all rooms are taken for days | Those days are in the list the calendar strikes through, and refused when asked | must | asked the running site by hand, days and offer |
+| N15 | B | 100 rooms and 5,000 shifts | Free in 0.2 s, confirming 0.5 s, the website calendar of 3 years 2.4 s | must | measured |
+
 ## Around it
 
 | Id | Who | What | Expected | Must | How |

@@ -29,6 +29,12 @@ msgid "%(order)s changed. Publish the schedule to tell %(names)s."
 msgstr "%(order)s is gewijzigd. Publiceer het rooster om het %(names)s te laten weten."
 
 #. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/product.py:0
+msgid "%s has confirmed rentals that are not over. Until then it keeps Rental, Plan Shifts and a role."
+msgstr "%s heeft bevestigde verhuur die nog niet voorbij is. Tot dan blijven Verhuur, Diensten plannen en de rol staan."
+
+#. module: pan_rental_planning
 #: model_terms:ir.ui.view,arch_db:pan_rental_planning.sale_order_form
 msgid "<span class=\"o_stat_text\">Planned</span>"
 msgstr "<span class=\"o_stat_text\">Gepland</span>"

@@ -1183,6 +1183,12 @@ msgstr ""
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_confirm.py:0
+msgid "Paid, but not confirmed"
+msgstr ""
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_confirm.py:0
 msgid "Paid, but not free any more"
 msgstr ""
 
@@ -1734,6 +1740,12 @@ msgstr ""
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_confirm.py:0
+msgid "Signed, but not confirmed"
+msgstr ""
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_confirm.py:0
 msgid "Signed, but not free any more"
 msgstr ""
 
@@ -1875,6 +1887,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_rental/models/account_tax.py:0
 msgid "There is only a deposit on this order: use a fixed amount."
+msgstr ""
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "This cannot be paid online now. Please contact us."
 msgstr ""
 
 #. module: pan_rental

@@ -24,6 +24,14 @@ msgid "%(order)s changed. Publish the schedule to tell %(names)s."
 msgstr ""
 
 #. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/product.py:0
+msgid ""
+"%s has confirmed rentals that are not over. Until then it keeps Rental, Plan"
+" Shifts and a role."
+msgstr ""
+
+#. module: pan_rental_planning
 #: model_terms:ir.ui.view,arch_db:pan_rental_planning.sale_order_form
 msgid "<span class=\"o_stat_text\">Planned</span>"
 msgstr ""

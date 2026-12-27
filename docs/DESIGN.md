@@ -251,6 +251,13 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 66. **Two at once**: the rooms and people of the role are locked besides the guard of the product, because another product or Auto
     Plan can take the same room. A copied week leaves rentals out, and a copied shift belongs to no order.
 
+### Reports
+
+67. **The Rental Analysis stays a query, nothing is stored for it.** One row per order line and day, worked out when somebody
+    asks. It is written so that PostgreSQL does not guess 1,000 days per line: then it compiled every query (JIT), which took longer
+    than the query. Days and amounts stored on the order line would be faster still, but they change with the time zone of the
+    company, the rate and the unit, and every import would have to fill them.
+
 Not there: kits, several periods on one order, planning of routes, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, goods from two warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 

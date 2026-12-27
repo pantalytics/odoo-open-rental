@@ -19,18 +19,21 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_website_rental_stock` | The website with Inventory | the two above it |
 | `pan_rental_repair` | A piece in repair is not rented out | Repairs |
 | `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
+| `pan_rental_timesheet` | Tasks and hours beside a rental | Project and Timesheets, with Sales |
 | `pan_rental_pos` | A rental is paid from the sales order, not at the till | Point of Sale |
 
 All LGPL-3. Every module but the first installs itself when what it needs is there.
 
 ## What it does
 
-- **Prices** per hour, day, night, week, month or a period of your own, per variant and per pricelist. The cheapest wins.
+- **Prices** per hour, day, night, week, month or a period of your own, per variant and per pricelist, or one price
+  whatever the length. The cheapest wins.
 - **What is free** is on the order before it is confirmed. What does not fit is refused, also when two people confirm at once.
   A sales administrator can confirm it anyway; the order is then marked Short.
 - **Pick-up and return** in two clicks, in parts when needed, with Undo.
 - **Late**: the costs are shown at the return and become a line on the order.
 - **Not coming back**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
+- **Rooms and insurances**: a service starts and ends by the clock, unless you want a pick-up and a return.
 - **Deposit** per piece: a line of its own, booked as money you hold. Refund Deposit makes the credit note, whole or less
   what is kept for damage, late or lost.
 - **Serial numbers**: Pick Up offers the pieces that are free until the return.
@@ -54,7 +57,7 @@ Who may sell may rent out; a sales administrator sets up. For the website, publi
 To let customers pick up at the shop, install Odoo's own Click & Collect (`website_sale_collect`), part of Community.
 
 To update: get the new version, restart Odoo, upgrade Open Rental, then Update Apps List. A new version can bring a new module for
-an app that was there already, such as coupons, repairs or Point of Sale; Odoo does not install that by itself then, so install it from Apps.
+an app that was there already, such as coupons, repairs, timesheets or Point of Sale; Odoo does not install that by itself then, so install it from Apps.
 Orders from before Deposits get none, until somebody uses Update Prices on a quotation.
 
 The schedule needs `pan_web_gantt` 19.0.1.2.0 or later.

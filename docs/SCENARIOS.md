@@ -29,6 +29,12 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | A12 | T | Prices with tax included, a customer without tax | As Odoo does with sales prices | | unit |
 | A13 | T | A price is added after the quotation was made | Says so, one click takes it over; not confirmed for nothing | must | unit, F04 |
 | A14 | B | A weekend at one price | 3 nights, from 12:00 to 10:00; any day of the week | | unit |
+| A15 | P | Insurance at 15 whatever the length, for an hour, a day, 400 days | 15 each time; the line says Fixed Price | must | unit |
+| A16 | T | A van at 40 a day and 100 at most, for 1, 2 and 3 days | 40, 80, 100 | must | unit |
+| A17 | T | A fixed price, longer after the invoice, and back late | Nothing for longer; late costs as always | must | unit |
+| A18 | B | A fixed price in the shop | The amount without a period; the day price first when there is one | | http, looked at 1440 and 390 |
+| A19 | T | Fills in rental prices on a pricelist, and copies it | The order has them, and so has the copy; a salesperson cannot write them | must | unit, looked at 1440 and 390 |
+| A20 | T | Copies a product with a price per variant | Each variant of the copy has its own | | unit |
 
 ## Orders and what is free
 
@@ -54,6 +60,25 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | O18 | T | Forgot to fill in how many there are | "There are none", with a button to fill it in | must | unit |
 | O19 | T | A period in the past | Says so before Confirm | | unit |
 | O20 | T | Rents a product nobody follows in stock from two warehouses | Counted for the whole company, Short finds it | must | unit, random |
+| O21 | T | Opens the app | Cards of all orders, a panel with both statuses and how many | must | unit, looked at 1440 and 390 |
+| O22 | T | To Do Today | What goes out or comes back today, and what is late | must | unit |
+| O23 | T | Pivot and graph of orders | Untaxed amount per month and status | | looked at 1440 |
+| O24 | P | Puts a chair that is only rented on a quotation template, as an option | Possible; the customer takes 10 online, with price and deposit; the deposit cannot be taken off | must | unit, http |
+| O25 | T | Chooses a product with optional products | The dialog shows prices for the period of the order | must | http, looked at 1440 |
+| O26 | T | A quotation with a header and a product page of the PDF Quote Builder | Three pages, the start filled in | | tried in a shell |
+
+## Services
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| V01 | B | Rents out a meeting room | No Pick Up; Picked-up from the start and Returned after the end, never late | must | unit |
+| V02 | B | The only room twice in the same hours | Refused; free again when the first is over | must | unit |
+| V03 | T | Insurance with a drill | Only the drill is picked up; the insurance goes along | must | unit |
+| V04 | B | A hotel that checks in, or asks a deposit | Pick Up and Return are there | must | unit |
+| V05 | P | Setting up, by the hour, on the order of a tent | A task and the buttons; the hours are invoiced, also of one month; the tent is not picked up by them | must | unit, looked at 1440 |
+| V06 | P | Rents out a photographer for a day at 100 who works 8 hours | 100, not 800 | must | unit |
+| V07 | P | Moves the return of an order with a task | The task is due then, unless somebody chose a date | | unit |
+| V08 | T | Updates with rooms that waited for a pick-up | They go by the clock; what is out is still returned | must | tried: upgraded from 19.0.1.3.1, looked with SQL |
 
 ## Pick-up and return
 

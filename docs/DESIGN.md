@@ -25,11 +25,12 @@ in parts), a bike hirer (by the hour, on a website, paid at once). [SCENARIOS.md
 | `pan_website_rental` | Renting on the website | `pan_rental`, `website_sale` |
 | `pan_rental_repair` | A piece in repair is not free | `pan_rental_stock`, `repair` |
 | `pan_rental_loyalty` | A coupon does not count a deposit | `pan_rental`, `sale_loyalty` |
+| `pan_rental_timesheet` | Hours on a rental do not multiply its price; its task is due at the return | `pan_rental`, `sale_timesheet` |
 | `pan_rental_pos` | The till does not take the payment of a rental | `pan_rental`, `pos_sale` |
 
 All LGPL-3, our own code. OCA's `sale_rental` and `rental_base` were not used: they rent through a separate service
 product per item, which a hasty user does not find. `pan_rental_stock` installs itself with Inventory,
-`pan_rental_schedule` with the timeline, the last three with Repairs, Coupons and Point of Sale.
+`pan_rental_schedule` with the timeline, the last four with Repairs, Coupons, Timesheets and Point of Sale.
 
 ## Decisions
 
@@ -161,6 +162,31 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
+### Fixed price, overview, services and quotations
+
+43. **A fixed price** is a period with duration 0: always once, whatever the length. It is a price like the others, so the cheapest
+    still wins: alone it is the price, beside a price per day it is the most a rental costs. It is not a start fee on top of the days;
+    that is a product of its own on the order. Longer after the invoice then costs nothing more, or up to the fixed price. Late costs
+    are separate, per hour and day, as always. The shop shows it without a period, and shows a day price first. By the
+    Night with duration 0 is also a fixed price.
+44. **Rental Prices on the pricelist** are the same records as on the product. A copy of a pricelist or product takes them along.
+45. **The orders open as cards**, newest first, all of them, with the panel Rental Status and Invoice Status. The filter Open is
+    no longer on by default: the panel would count Returned as nothing. To Pick Up and To Return are one status each, without a panel.
+    To Do Today is what goes out or comes back today, and what is late.
+46. **A rented service goes by the clock**, such as a room, a storage unit or an insurance: Reserved until the start, Picked-up until
+    the return, then Returned, without a button, and never late. It is delivered from the start. The status moves once an hour. The
+    pieces are counted as always. A hotel that checks guests in ticks Pick-up and Return on the product. A deposit always has
+    one: it goes back at the return. With a drill on the same order, the drill says how far the order is. What was picked up before the
+    box was cleared is still returned.
+47. **Tasks and hours.** A service that is sold on a rental order works as Odoo does it: task, project, buttons, invoiced by the hour
+    or milestone. A service that is rented has a price for its period: hours are kept and shown, and never multiply that
+    price. Its task is due at the return and moves along until somebody chooses another date.
+48. **Hours do not pick anything up.** Enterprise sets the order to Picked-up at a timesheet. Here they do not: preparing a tent the day
+    before would say that the customer has it, with the chairs on the same order. Without a hand-over the clock does it.
+49. **Quotations.** Templates take products that are only rented. The dialog for variants and optional products shows the price for the
+    period of the order. A customer who takes an optional rental online gets its deposit with it, and cannot take the deposit off.
+    The PDF Quote Builder works as it is: `pan_rental_start` and `pan_rental_stop` can fill a field.
+
 ## Coming from Enterprise
 
 Read from the column names of a test database, never from code. Migrate fills these; nothing here imports by itself.
@@ -168,10 +194,11 @@ Read from the column names of a test database, never from code. Migrate fills th
 | Enterprise | Here |
 |---|---|
 | `product.template.rent_ok`, `extra_hourly`, `extra_daily`, `preparation_time` | `pan_rent_ok`, `pan_late_price_hour`, `pan_late_price_day`, `pan_preparation_hours` |
-| `sale.temporal.recurrence` | `pan.rental.period`; a year becomes a period with that unit |
+| `sale.temporal.recurrence` | `pan.rental.period`; a year becomes a period with that unit. Duration 0 stays 0, a fixed price; by the night it becomes at least 1, or a night would cost the same as a week |
 | `product.pricing` | `pan.rental.price`: product, variants, pricelist, period, price. A currency other than the pricelist's or the company's has no place: convert the price |
 | `sale.order.is_rental_order`, `rental_start_date`, `rental_return_date` | `pan_is_rental`, `pan_rental_start`, `pan_rental_stop` |
 | `sale.order.rental_status`, `next_action_date` | Computed here from the pick-ups and returns |
+| A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when they should go on by hand, and always for lines that are out now; off, the order goes by the clock |
 | `sale.order.line.is_rental`, `reserved_lot_ids` | `pan_is_rental`, `pan_lot_ids` |
 | `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order |
 | `sale.order.line.reservation_begin` | Computed here: the start minus the preparation time |

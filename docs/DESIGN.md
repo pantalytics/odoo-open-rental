@@ -200,7 +200,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     What is priced by the night has the pick-up and return time of its period instead, everywhere on the website: a room from
     Tuesday to Thursday is 2 nights, from 16:00 to 10:00. One day chosen is one night. With a price per day and one per night
     both are worked out for the chosen days, and the cheapest that is free wins, with its own hours; at the same price the longest,
-    and one day stays a day. The hours are on the page, and the cart charges those. Who chooses other hours pays for those.
+    and one day stays a day. The hours are on the page and can be changed; the nights are counted by
+    date, so the shop and the counter charge the same.
     Rented and sold: Rent is the main button and the sale is called Buy, less heavy. With days chosen the shop has no cart button on
     such a card. In the cart each of them says Rent, with its days, or Buy.
 51. **The calendar** strikes a day through when it has no moment left on which the number asked is free. A day of which only

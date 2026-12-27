@@ -22,12 +22,12 @@
                 <field name="line_ids" nolabel="1">
                     <list editable="bottom" create="0" delete="0" no_open="1">
                         <field name="order_line_id" column_invisible="1" force_save="1" />
-                        <field name="product_id" readonly="1" />
-                        <field name="quantity" width="65px" />
-                        <field name="lost" string="Lost" column_invisible="parent.kind != 'return'" width="80px" />
+                        <field name="product_id" class="text-wrap" readonly="1" />
+                        <field name="quantity" width="55px" />
+                        <field name="lost" column_invisible="parent.kind != 'return'" width="55px" />
                         <field name="currency_id" column_invisible="1" />
                         <field name="lost_price" column_invisible="not parent.has_lost" invisible="not lost" width="80px" />
-                        <field name="there" readonly="1" force_save="1" width="65px" />
+                        <field name="there" readonly="1" force_save="1" width="60px" />
                         <field name="product_uom_id" groups="uom.group_uom" readonly="1" />
                     </list>
                 </field>

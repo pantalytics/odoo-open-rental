@@ -139,6 +139,16 @@ class SaleOrderLine(models.Model):
         self.order_id._pan_drop_hold()
         return result
 
+    def _pan_get_undo_values(self):
+        return {**super()._pan_get_undo_values(), "lots": sorted(self.pan_lot_ids.ids)}
+
+    def _pan_put_back(self, values):
+        """The same pieces, when they are still free."""
+        super()._pan_put_back(values)
+        lots = self.env["stock.lot"].browse(values.get("lots", ()))
+        if self.sudo().pan_lot_ids != lots:
+            self.sudo().pan_lot_ids = lots
+
     def _pan_set_lots(self, lots):
         """Without looking whether they are free: that is known."""
         for line in self:

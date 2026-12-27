@@ -5,13 +5,13 @@
         <field name="model">sale.order.line</field>
         <field name="priority">99</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0" delete="0" decoration-danger="pan_is_overdue" default_order="pan_rental_stop, id">
+            <list create="0" edit="0" delete="0" decoration-danger="pan_is_overdue" default_order="pan_rental_stop, id" action="action_pan_open_order" type="object">
                 <field name="pan_is_overdue" column_invisible="1" />
+                <field name="product_id" />
+                <field name="order_partner_id" />
                 <field name="pan_rental_start" />
                 <field name="pan_rental_stop" />
                 <field name="order_id" />
-                <field name="order_partner_id" />
-                <field name="product_id" />
                 <field name="pan_qty_out" sum="Total" />
                 <field name="product_uom_qty" string="Rented" optional="show" sum="Total" />
                 <field name="product_uom_id" groups="uom.group_uom" />
@@ -21,6 +21,31 @@
                 <field name="price_subtotal" sum="Total" optional="hide" />
                 <field name="pan_rental_status" widget="badge" decoration-success="pan_rental_status == 'returned'" decoration-info="pan_rental_status == 'pickup'" decoration-warning="pan_rental_status == 'return'" />
             </list>
+        </field>
+    </record>
+    <!-- On a phone. -->
+    <record id="rental_line_kanban" model="ir.ui.view">
+        <field name="name">sale.order.line.kanban.pan.rental</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban create="0" edit="0" delete="0" default_order="pan_rental_stop, id" action="action_pan_open_order" type="object">
+                <field name="pan_is_overdue" />
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <span class="fw-bolder me-2"><field name="product_uom_qty" /> × <field name="product_id" /></span>
+                            <field name="pan_rental_status" widget="label_selection" class="ms-auto" options="{'classes': {'draft': 'default', 'pickup': 'info', 'return': 'warning', 'returned': 'success'}}" />
+                        </div>
+                        <field name="order_partner_id" />
+                        <div t-att-class="record.pan_is_overdue.raw_value ? 'text-danger' : ''"><field name="pan_rental_start" /> <i class="fa fa-long-arrow-right mx-1" title="to" /> <field name="pan_rental_stop" /></div>
+                        <footer>
+                            <field name="order_id" class="text-muted" />
+                            <span t-if="record.pan_qty_out.raw_value" class="ms-auto">Away: <field name="pan_qty_out" /></span>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
     <record id="rental_line_search" model="ir.ui.view">
@@ -45,10 +70,22 @@
     <record id="away_action" model="ir.actions.act_window">
         <field name="name">Rented Products</field>
         <field name="res_model">sale.order.line</field>
-        <field name="view_mode">list</field>
-        <field name="view_id" ref="rental_line_list" />
+        <field name="view_mode">list,kanban</field>
+        <field name="view_id" eval="False" />
         <field name="search_view_id" ref="rental_line_search" />
         <field name="domain">[('pan_is_rental', '=', True)]</field>
         <field name="context">{'search_default_away': 1}</field>
+    </record>
+    <record id="away_action_list" model="ir.actions.act_window.view">
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="rental_line_list" />
+        <field name="act_window_id" ref="away_action" />
+        <field name="sequence">1</field>
+    </record>
+    <record id="away_action_kanban" model="ir.actions.act_window.view">
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="rental_line_kanban" />
+        <field name="act_window_id" ref="away_action" />
+        <field name="sequence">2</field>
     </record>
 </odoo>

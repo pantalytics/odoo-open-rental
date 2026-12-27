@@ -201,7 +201,7 @@ class SaleOrder(models.Model):
             return self.env["sale.order.line"]
         lang = self._get_lang()
         name = self.with_context(lang=lang).env._(
-            "Not returned: %s",
+            "Lost: %s",
             line.product_id.with_context(
                 lang=lang, display_default_code=False
             ).display_name,
@@ -236,8 +236,8 @@ class SaleOrder(models.Model):
         titles = {
             ("pickup", False): self.env._("Picked up"),
             ("return", False): self.env._("Returned"),
-            ("lost", False): self.env._("Not coming back"),
-            ("lost", True): self.env._("It comes back after all"),
+            ("lost", False): self.env._("Lost"),
+            ("lost", True): self.env._("Not lost after all"),
             ("pickup", True): self.env._("Pick-up undone"),
             ("return", True): self.env._("Return undone"),
         }

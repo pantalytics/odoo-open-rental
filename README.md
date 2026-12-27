@@ -34,7 +34,7 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
   A sales administrator can confirm it anyway; the order is then marked Short.
 - **Pick-up and return** in two clicks, in parts when needed, with Undo.
 - **Late**: the costs are shown at the return and become a line on the order.
-- **Not coming back**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
+- **Lost**: broken or gone at the return, off the count or out of stock, with a line at the sales price.
 - **Rooms and insurances**: a service starts and ends by the clock, unless you want a pick-up and a return.
 - **Rooms and people of Planning**: a hotel room or a photographer is free when Planning says so. Confirming plans
   the shift, and it follows the order.

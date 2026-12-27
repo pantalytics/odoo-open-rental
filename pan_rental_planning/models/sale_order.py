@@ -1,6 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.addons.pan_planning.availability import get_resources
 from odoo.addons.pan_planning.tools import PLANNER
 from odoo.exceptions import UserError
@@ -16,6 +16,12 @@ class SaleOrder(models.Model):
 
     pan_shift_count = fields.Char("Planned", compute="_compute_pan_shift_count")
     pan_is_unplanned = fields.Boolean(compute="_compute_pan_shift_count")
+    pan_has_resources = fields.Boolean(compute="_compute_pan_has_resources")
+
+    @api.depends("order_line.pan_resource_ids")
+    def _compute_pan_has_resources(self):
+        for order in self:
+            order.pan_has_resources = bool(order.sudo().order_line.pan_resource_ids)
 
     def _compute_pan_shift_count(self):
         for order in self:

@@ -40,7 +40,7 @@ class RentalReport(models.Model):
             ("rental", "Rental"),
             ("late", "Late Costs"),
             ("longer", "Longer"),
-            ("lost", "Not Coming Back"),
+            ("lost", "Lost"),
             ("kept", "Kept from Deposit"),
         ],
         readonly=True,

@@ -42,6 +42,78 @@ class TestSchedule(RentalCase):
         data = self.load(domain=[("product_id", "ilike", "drill")])
         self.assertEqual([row["id"] for row in data["rows"]], [self.drill.id])
 
+    def drag(self, line, start=0, stop=0):
+        """As the screen does: what it showed, and what it says after."""
+        vals = {
+            "pan_rental_start": line.pan_rental_start + start * DAY,
+            "pan_rental_stop": line.pan_rental_stop + stop * DAY,
+        }
+        seen = {name: fields.Datetime.to_string(line[name]) for name in vals}
+        return line.pan_gantt_write(
+            {name: fields.Datetime.to_string(value) for name, value in vals.items()},
+            seen,
+        )
+
+    def test_undo_a_drag(self):
+        order = self.make_order(self.drill, 1, days=1, confirm=True)
+        line = order.order_line
+        self.assertEqual(line.price_unit, 10)
+        answer = self.drag(line, stop=2)
+        self.assertEqual((line.price_unit, order.amount_total), (30, 30))
+        self.assertIn(order.name, answer["message"])
+        self.assertIn("30.00", answer["message"])
+        self.assertIn("10.00", answer["message"])
+        self.assertEqual(answer["button"], "Undo")
+        # The price list changed: Undo is what it was, not what it would be now.
+        self.drill.product_tmpl_id.pan_rental_price_ids.price = 12
+        getattr(line, answer["method"])(*answer["args"])
+        self.assertEqual(order.pan_rental_start, self.start)
+        self.assertEqual(order.pan_rental_stop, self.start + DAY)
+        self.assertEqual((line.price_unit, line.technical_price_unit), (10, 10))
+        # Once is enough.
+        with self.assertRaises(UserError):
+            line.pan_undo_move(*answer["args"])
+
+    def test_undo_is_for_who_dragged(self):
+        line = self.make_order(self.drill, confirm=True).order_line
+        answer = self.drag(line, stop=1)
+        seller = self.salesman("other", "sales_team.group_sale_salesman_all_leads")
+        for user, token in ((seller, answer["args"][0]), (self.env.user, "bm8")):
+            with self.assertRaises(UserError), self.env.cr.savepoint():
+                line.with_user(user).pan_undo_move(token)
+        self.assertEqual(line.pan_rental_stop, self.start + 4 * DAY)
+
+    def test_a_browser_cannot_say_what_it_was(self):
+        line = self.make_order(self.drill, confirm=True).order_line
+        line = line.with_context(
+            pan_rental_before={"period": [], "total": 0, "lines": []}
+        )
+        self.assertFalse(line._pan_gantt_after({}))
+
+    def test_no_bar_without_pieces(self):
+        self.drill.pan_rental_pieces = 5
+        with self.assertRaisesRegex(UserError, "how many"), self.env.cr.savepoint():
+            self.draw(0)
+        line = self.draw(2)
+        dialog = line.with_context(pan_gantt_scale="week")
+        with self.assertRaisesRegex(UserError, "how many"), self.env.cr.savepoint():
+            dialog.product_uom_qty = 0
+        # On the order it is how a line ends.
+        line.product_uom_qty = 0
+
+    def draw(self, quantity):
+        with Form(
+            self.env["sale.order.line"].with_context(
+                default_product_id=self.drill.id,
+                default_pan_rental_start=self.start,
+                default_pan_rental_stop=self.start + DAY,
+            ),
+            "pan_rental_schedule.schedule_form",
+        ) as form:
+            form.pan_schedule_partner_id = self.partner
+            form.product_uom_qty = quantity
+        return form.record
+
     def test_drag(self):
         order = self.make_order(self.drill, 2, confirm=True)
         line = order.order_line

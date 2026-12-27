@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models
+from odoo.addons.pan_rental.models.sale_order import PERIOD
 from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError
 from odoo.fields import Domain
@@ -11,6 +12,10 @@ from odoo.tools import formatLang
 COLORS = {"draft": 0, "sent": 0, "pickup": 4, "return": 3, "returned": 10}
 DUE = 2
 LATE = 1
+
+
+class Before(dict):
+    """An order before a drag, in the context. A class of ours, so that no browser can send one."""
 
 
 class SaleOrderLine(models.Model):
@@ -144,6 +149,7 @@ class SaleOrderLine(models.Model):
                 continue
             if not vals.get("pan_rental_start") or not vals.get("pan_rental_stop"):
                 raise UserError(self.env._("Fill in the period."))
+            self._pan_check_drawn(vals)
             order = self.env["sale.order"].create(
                 {
                     "partner_id": partner,
@@ -154,6 +160,16 @@ class SaleOrderLine(models.Model):
             )
             vals["order_id"] = order.id
         return super().create(vals_list)
+
+    def write(self, vals):
+        if "pan_gantt_scale" in self.env.context:
+            self._pan_check_drawn(vals)
+        return super().write(vals)
+
+    def _pan_check_drawn(self, vals):
+        """A bar without pieces says nothing. On the order itself 0 is how a line ends."""
+        if (vals.get("product_uom_qty", 1) or 0) <= 0:
+            raise UserError(self.env._("Fill in how many."))
 
     def copy(self, default=None):
         """A bar copied to other days is a new order for those days: on the same order it would move the first."""
@@ -212,6 +228,32 @@ class SaleOrderLine(models.Model):
             if record["id"] in overdue:
                 record["pan_rental_stop"] = now
         return result
+
+    def pan_gantt_write(self, vals, seen):
+        """A drag changes the whole order, and with the period its prices: what it was goes along to the offer."""
+        self.check_access("write")
+        lines = self
+        if len(self.order_id) == 1 and PERIOD & vals.keys():
+            before = Before(self.order_id._pan_get_undo_state())
+            lines = self.with_context(pan_rental_before=before)
+        return super(SaleOrderLine, lines).pan_gantt_write(vals, seen)
+
+    def _pan_gantt_after(self, vals):
+        """What the drag did to the order, with Undo."""
+        before = self.env.context.get("pan_rental_before")
+        offer = isinstance(before, Before) and self.order_id._pan_offer_undo(before)
+        if not offer:
+            return super()._pan_gantt_after(vals)
+        return {
+            "message": offer["message"],
+            "button": offer["button"],
+            "method": "pan_undo_move",
+            "args": [offer["token"]],
+        }
+
+    def pan_undo_move(self, token):
+        self.order_id._pan_undo_move(token)
+        return True
 
     def _pan_gantt_check_seen(self, seen):
         """The end of a late bar is the moment it was read, not the agreed return."""

@@ -121,6 +121,37 @@ class SaleOrderLine(models.Model):
             )._pan_release_shifts()
         return super().write(vals)
 
+    def _pan_get_undo_values(self):
+        """Who has which hours, and heard of it: the screen of a rental shows who, a planner the rest."""
+        shifts = self.sudo().pan_shift_ids
+        return {
+            **super()._pan_get_undo_values(),
+            "shifts": sorted(
+                [shift.resource_id.id or 0, str(shift.start), str(shift.stop)]
+                for shift in shifts
+            ),
+        }
+
+    def _pan_put_back(self, values):
+        """The same rooms and people, when they are still free."""
+        super()._pan_put_back(values)
+        line = self.sudo()
+        had = line.pan_resource_ids.browse(
+            {row[0] for row in values.get("shifts", ()) if row[0]}
+        )
+        missing = had - line.pan_shift_ids.resource_id
+        if not missing:
+            return
+        start, stop = line._pan_get_shift_period()
+        away = line.product_id._pan_get_away(start, stop, line.company_id)[
+            line.product_id
+        ]
+        free = missing & away.get_free(start, stop, line.order_id)
+        for shift in line.pan_shift_ids:
+            if free and shift.resource_id not in had:
+                shift._write_shifts({"resource_id": free[0].id})
+                free -= free[0]
+
     def _pan_release_shifts(self, running=True):
         """These rooms and people are free again. What is over stays: that was worked.
 

@@ -3,18 +3,26 @@
 from datetime import datetime, timedelta
 
 from odoo import api, fields, models
-from odoo.addons.pan_rental.tools import to_utc, to_wall
+from odoo.addons.pan_rental.tools import add_length, format_quantity, to_utc, to_wall
 from odoo.tools import format_date
 
+# When somebody chooses days and no time.
+OPEN, CLOSE = 10, 17
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+WALL = "%Y-%m-%dT%H:%M"
 FAR = timedelta(days=3 * 366)
 
 
 class ResCompany(models.Model):
     _inherit = "res.company"
 
-    pan_rental_min_hours = fields.Float(
-        string="Shortest Rental", help="Hours. For the website."
+    pan_rental_min_duration = fields.Float(
+        string="Shortest Rental", help="For the website. 0: any."
+    )
+    pan_rental_min_unit = fields.Selection(
+        [("hour", "Hours"), ("day", "Days"), ("week", "Weeks"), ("month", "Months")],
+        string="Shortest Rental Unit",
+        default="hour",
     )
     pan_closed_mon = fields.Boolean(string="Monday")
     pan_closed_tue = fields.Boolean(string="Tuesday")
@@ -25,7 +33,7 @@ class ResCompany(models.Model):
     pan_closed_sun = fields.Boolean(string="Sunday")
 
     _check_pan_rental_min = models.Constraint(
-        "CHECK(pan_rental_min_hours >= 0)", "The shortest rental is 0 or more."
+        "CHECK(pan_rental_min_duration >= 0)", "The shortest rental is 0 or more."
     )
 
     def _pan_is_closed(self, day):
@@ -35,7 +43,7 @@ class ResCompany(models.Model):
     def _pan_read_wall(self, text):
         """What a date and time input sends, by the clock of the shop. None when it is not one."""
         try:
-            return datetime.strptime(str(text or "")[:16], "%Y-%m-%dT%H:%M")
+            return datetime.strptime(str(text or "")[:16], WALL)
         except ValueError:
             return None
 
@@ -67,13 +75,37 @@ class ResCompany(models.Model):
                     "We are closed on %s.",
                     format_date(self.env, day.date(), date_format="EEEE d MMMM"),
                 )
-        shortest = self.sudo().pan_rental_min_hours
-        if (stop - start).total_seconds() < shortest * 3600:
+        if stop < self._pan_get_web_first_stop(start):
             return self.env._(
-                "The shortest rental is %s.",
-                self.env["sale.order"]._pan_format_hours(shortest),
+                "The shortest rental is %s.", self._pan_format_web_shortest()
             )
         return ""
+
+    def _pan_get_web_first_stop(self, start):
+        """The first moment to return what is picked up at ``start``."""
+        company = self.sudo()
+        return add_length(
+            start,
+            company.pan_rental_min_duration,
+            company.pan_rental_min_unit or "hour",
+            self._pan_get_rental_tz(),
+        )
+
+    def _pan_format_web_shortest(self):
+        """In the unit somebody chose: "2 weeks"."""
+        company = self.sudo()
+        count, unit = company.pan_rental_min_duration, company.pan_rental_min_unit
+        if unit == "week":
+            if count == 1:
+                return self.env._("1 week")
+            return self.env._("%s weeks", format_quantity(self.env, count))
+        if unit == "month":
+            if count == 1:
+                return self.env._("1 month")
+            return self.env._("%s months", format_quantity(self.env, count))
+        return self.env["sale.order"]._pan_format_hours(
+            count * (24 if unit == "day" else 1)
+        )
 
     def _pan_propose_web_period(self, hours):
         """Something that can be rented, to start from: tomorrow at ten, for as long as the shortest price."""
@@ -82,29 +114,89 @@ class ResCompany(models.Model):
         first = to_wall(fields.Datetime.now(), tz).replace(
             hour=10, minute=0, second=0, microsecond=0
         )
-        length = timedelta(hours=max(hours, self.sudo().pan_rental_min_hours))
+
+        def get_stop(start):
+            shortest = self._pan_get_web_first_stop(to_utc(start, tz))
+            return max(start + timedelta(hours=hours), to_wall(shortest, tz))
+
         for days in range(1, 8):
             start = first + timedelta(days=days)
             if self._pan_is_closed(start):
                 continue
-            stop = start + length
+            stop = get_stop(start)
             for _day in range(7):
                 if not self._pan_is_closed(stop):
                     break
                 stop += timedelta(days=1)
             return to_utc(start, tz), to_utc(stop, tz)
-        return to_utc(first + timedelta(days=1), tz), to_utc(
-            first + timedelta(days=1) + length, tz
+        start = first + timedelta(days=1)
+        return to_utc(start, tz), to_utc(get_stop(start), tz)
+
+    def _pan_read_web_days(self, first, last, cart):
+        """The period of two days a visitor chose in the shop: ``{first, last, start, stop, problem}``, or None when
+        they are not days. The product page starts with the same one."""
+        self.ensure_one()
+        tz = self._pan_get_rental_tz()
+        days = [self._pan_read_wall(f"{str(day)[:10]}T00:00") for day in (first, last)]
+        if not all(days):
+            return None
+        result = dict(zip(("first", "last"), (str(day.date()) for day in days)))
+        if cart.pan_is_rental:
+            # One period per cart, with its own hours.
+            period = cart.pan_rental_start, cart.pan_rental_stop
+            if [to_wall(moment, tz).date() for moment in period] == [
+                day.date() for day in days
+            ]:
+                walls = [to_wall(moment, tz) for moment in period]
+                return result | self._pan_read_web_walls(walls)
+        now = to_wall(fields.Datetime.now(), tz)
+        start = days[0] + timedelta(hours=OPEN)
+        if start < now and start.date() == now.date():
+            start = now.replace(minute=0, second=0) + timedelta(hours=1)
+        stop = days[1] + timedelta(hours=OPEN)
+        if days[0] == days[1]:
+            stop = max(
+                days[1] + timedelta(hours=CLOSE),
+                start + timedelta(hours=1),
+            )
+        return result | self._pan_read_web_walls((start, stop))
+
+    def _pan_format_web_length(self, start, stop):
+        """How long a period is on the clock: "2 days"."""
+        tz = self._pan_get_rental_tz()
+        length = to_wall(stop, tz) - to_wall(start, tz)
+        return self.env["sale.order"]._pan_format_hours(length.total_seconds() / 3600)
+
+    def _pan_read_web_walls(self, walls):
+        start, stop, problem = self._pan_read_web_period(
+            *(wall.strftime(WALL) for wall in walls)
         )
+        return {"start": start, "stop": stop, "problem": problem}
+
+    def _pan_get_web_calendar(self):
+        """What the calendar of the shop needs to know, the same for every product."""
+        self.ensure_one()
+        company = self.sudo()
+        now = to_wall(fields.Datetime.now(), self._pan_get_rental_tz())
+        return {
+            "now": now.strftime(WALL),
+            "far": (now + FAR).strftime(WALL),
+            # Monday is 1, as in the browser.
+            "closed": [
+                number
+                for number, day in enumerate(DAYS, 1)
+                if company[f"pan_closed_{day}"]
+            ],
+            "shortest": [
+                company.pan_rental_min_duration,
+                company.pan_rental_min_unit or "hour",
+            ],
+        }
 
     def _pan_format_web_period(self, start, stop):
         """For date and time inputs."""
         tz = self._pan_get_rental_tz()
         return {
-            name: to_wall(moment, tz).strftime("%Y-%m-%dT%H:%M")
-            for name, moment in (
-                ("start", start),
-                ("stop", stop),
-                ("now", fields.Datetime.now()),
-            )
+            name: to_wall(moment, tz).strftime(WALL)
+            for name, moment in (("start", start), ("stop", stop))
         }

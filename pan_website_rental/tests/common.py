@@ -25,6 +25,10 @@ class WebRentalCase(RentalCase, HttpCase):
             }
         )
         cls.website.company_id = cls.company
+        # Whatever the database has already.
+        cls.env["product.template"].search([("name", "ilike", "bike")]).write(
+            {"website_published": False}
+        )
         cls.bike = cls.make_product(
             "Bike", {cls.hour: 5, cls.day: 20}, pieces=2, website_published=True
         )

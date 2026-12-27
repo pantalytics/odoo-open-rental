@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Pantalytics B.V. License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <!-- Beside Price and Tags, under Filters. -->
+    <t t-inherit="website_sale.ProductsListPageOption" t-inherit-mode="extension">
+        <xpath expr="//BuilderCheckbox[@id=&quot;'o_wsale_tags_filter_opt'&quot;]/.." position="after">
+            <BuilderRow label.translate="Rental Date" level="1">
+                <BuilderCheckbox id="'pan_rental_date_opt'" actionParam="{views: ['pan_website_rental.filter_rental_date']}" />
+            </BuilderRow>
+        </xpath>
+    </t>
+</templates>

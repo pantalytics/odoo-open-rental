@@ -60,7 +60,7 @@ class TestWebsiteRental(WebRentalCase):
         self.assertFalse(self.offer()["problem"])
         self.assertIn("Wednesday", self.offer(stop=self.at(10, day=1))["problem"])
         self.assertFalse(self.offer(stop=self.at(10, day=2))["problem"])
-        self.company.pan_rental_min_hours = 4
+        self.company.pan_rental_min_duration = 4
         self.assertIn("4 hours", self.offer()["problem"])
 
     def test_offer_of_something_hidden(self):

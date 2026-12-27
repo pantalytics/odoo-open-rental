@@ -30,6 +30,6 @@ was read of Enterprise itself. `building`: on this branch, not proven yet; `not 
 | Rented services without pick-up and return, by the clock | there | |
 | Quotation templates, optional products, PDF Quote Builder | there | |
 | Website: period, price, what is free, closed days, shortest rental | there | |
-| Website: a calendar that shows what is free | building | |
-| Shop: filter on the days one wants to rent | building | |
+| Website: a calendar that shows what is free | there | By the day; the hours are checked when they are chosen |
+| Shop: filter on the days one wants to rent | there | |
 | Schedule per product and piece | there | |

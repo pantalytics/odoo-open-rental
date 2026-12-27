@@ -18,6 +18,7 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_website_rental` | Renting on the website | eCommerce |
 | `pan_website_rental_stock` | The website with Inventory | the two above it |
 | `pan_rental_repair` | A piece in repair is not rented out | Repairs |
+| `pan_website_rental_comparison` | Comparing products shows the rental price | Product Comparison |
 | `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
 | `pan_rental_timesheet` | Tasks and hours beside a rental | Project and Timesheets, with Sales |
 | `pan_rental_pos` | A rental is paid from the sales order, not at the till | Point of Sale |
@@ -39,7 +40,7 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Serial numbers**: Pick Up offers the pieces that are free until the return.
 - **Longer or shorter** after the invoice: a line with the difference.
 - **Schedule**: drag an order to another day, or draw a new one.
-- **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
+- **Website**: the shop shows what is free on the days a customer wants. A calendar shows the days that are gone, and they see the price of their period. Paying holds the goods.
 
 Not there: kits, delivery planning, paying a rental in Point of Sale. The whole list is at the end of the decisions in
 [docs/DESIGN.md](docs/DESIGN.md).

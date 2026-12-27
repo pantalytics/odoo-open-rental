@@ -6,8 +6,11 @@ from odoo import fields, models
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
-    pan_rental_min_hours = fields.Float(
-        related="company_id.pan_rental_min_hours", readonly=False
+    pan_rental_min_duration = fields.Float(
+        related="company_id.pan_rental_min_duration", readonly=False
+    )
+    pan_rental_min_unit = fields.Selection(
+        related="company_id.pan_rental_min_unit", readonly=False
     )
     pan_closed_mon = fields.Boolean(related="company_id.pan_closed_mon", readonly=False)
     pan_closed_tue = fields.Boolean(related="company_id.pan_closed_tue", readonly=False)

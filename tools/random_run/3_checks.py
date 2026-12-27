@@ -229,7 +229,7 @@ def check_drills():
             for lot in line.lots - line.lots_out if line.waiting > 0 else ():
                 uses[lot].append((order.start, order.stop, order.id))
                 if lot not in twice and lot not in there[order.house]:
-                    differ(("promised, and in another shop", lot, order.id))
+                    differ(("promised, and not in this shop", lot, order.id))
             for lot in line.lots_out:
                 end = order.stop
                 uses[lot].append((min(order.start, clock[0]), end, order.id))

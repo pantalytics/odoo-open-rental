@@ -36,5 +36,7 @@ class StockMove(models.Model):
         for warehouse, rows in lines.grouped(
             lambda line: line.location_dest_id.warehouse_id
         ).items():
-            self.env["sale.order.line"]._pan_let_go(rows.lot_id, warehouse)
+            self.env["sale.order.line"]._pan_let_go(
+                rows.lot_id, warehouse.company_id, warehouse
+            )
         return done

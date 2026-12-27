@@ -116,13 +116,18 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     @api.model
-    def _pan_let_go(self, lots, warehouse):
-        """These pieces are in this shop from now on. Who was promised one in another shop gets another there; is
-        there none, then that order is short, and the piece is not promised twice."""
+    def _pan_let_go(self, lots, company, warehouse=None):
+        """These pieces are in this shop from now on, or gone for good without one. Who was promised one elsewhere
+        gets another; is there none, then that order is short, and the piece is not promised twice."""
+        elsewhere = (
+            Domain("order_id.warehouse_id", "!=", warehouse.id)
+            if warehouse
+            else Domain.TRUE
+        )
         lines = self.sudo().search(
-            self.env["product.product"]._pan_get_away_domain(warehouse.company_id)
+            self.env["product.product"]._pan_get_away_domain(company)
             & Domain("pan_lot_ids", "in", lots.ids)
-            & Domain("order_id.warehouse_id", "!=", warehouse.id)
+            & elsewhere
         )
         lines = lines.filtered(
             lambda line: set(line._pan_get_lots("pickup")) & set(lots.ids)

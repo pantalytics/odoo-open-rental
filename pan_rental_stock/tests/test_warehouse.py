@@ -230,6 +230,26 @@ class TestWarehouse(RentalStockCase):
         short = [("pan_is_short", "=", True), ("id", "in", (first | north).ids)]
         self.assertEqual(self.env["sale.order"].search(short), first)
 
+    def test_lost_while_it_is_promised(self):
+        """As when it goes to another shop: the next customer gets another saw, or the user hears whose order is
+        short."""
+        orders = [self.make_order(self.saw, confirm=True) for __ in range(2)]
+        later = self.make_order(self.saw, start=self.start + 5 * DAY, confirm=True)
+        actions = []
+        for order in orders:
+            lot = order.order_line.pan_lot_ids
+            later.order_line.pan_lot_ids = lot
+            self.hand_over(order, "pickup")
+            context = order.action_pan_return()["context"]
+            form = Form(self.env["pan.rental.handover.wizard"].with_context(**context))
+            with form.line_ids.edit(0) as row:
+                row.lost = 1
+            actions.append(form.save().action_apply())
+            self.assertNotIn(lot, later.order_line.pan_lot_ids)
+        self.assertEqual(actions[0]["type"], "ir.actions.act_window_close")
+        self.assertIn(later.name, actions[1]["params"]["message"])
+        self.assertTrue(later.pan_is_short)
+
     def test_undo_when_it_is_promised_there(self):
         order = self.make_order(self.table, 4, confirm=True)
         self.hand_over(order, "pickup")

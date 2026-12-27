@@ -116,6 +116,10 @@ class SaleOrder(models.Model):
                 handover._pan_move_out()
             elif kind == "lost":
                 handover._pan_move_lost()
+                if handover.order_line_id.pan_has_lots:
+                    self.env["sale.order.line"]._pan_let_go(
+                        handover.lot_id, self.company_id
+                    )
             else:
                 handover._pan_move_back()
         if kind != "pickup":
@@ -130,6 +134,7 @@ class SaleOrder(models.Model):
         for line, __, extra in items:
             if kind == "lost":
                 extra.pop("warehouse_id", None)
+                guarded |= line.product_id.filtered("is_storable")
                 continue
             asked = kind == "return" and extra.get("warehouse_id")
             warehouse = self.env["stock.warehouse"].sudo().browse(asked or ())

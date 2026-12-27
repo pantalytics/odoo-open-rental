@@ -170,7 +170,7 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     from. The goods and the serial number are there from then on, and free there.
 46. **A serial number is promised by the shop where it is.** Does it arrive in another shop, by a return or a transfer, then the
     orders that counted on it get another piece; is there none, then they are Short, and at a return the user is told whose.
-    Return, transfer and confirming hold the same lock.
+    The same for a piece that does not come back at all. Return, transfer and confirming hold the same lock.
 47. **All shops together** are on the schedule: bars, pieces and what is free. A new order drawn there takes from the user's
     warehouse and says what is free in it. The website takes from the warehouse of the website, or the default one. What Inventory
     does not follow has no place: it is counted for the whole company.

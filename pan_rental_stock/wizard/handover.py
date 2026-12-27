@@ -45,12 +45,10 @@ class HandoverWizard(models.TransientModel):
 
     def action_apply(self):
         order, warehouse = self.order_id, self.order_id.warehouse_id
-        if (
-            self.kind != "return"
-            or not self.warehouse_id
-            or self.warehouse_id == warehouse
-        ):
+        elsewhere = self.warehouse_id and self.warehouse_id != warehouse
+        if self.kind != "return" or not (elsewhere or self.has_lost):
             return super().action_apply()
+        # What does not come back here: the user hears whose order that makes short.
         products = self.line_ids.product_id.filtered("is_storable")
         before = order._pan_get_short_at(warehouse, products)
         result = super().action_apply()

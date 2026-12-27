@@ -244,7 +244,7 @@ def do_handover(kind):
         if handover.kind != "lost" and handover.warehouse_id.id != place:
             differ(("handed over in", handover.warehouse_id.name, place))
     order.read_lots()
-    if place != order.house:
+    if place != order.house or lost:
         read_all_lots()
     return order
 

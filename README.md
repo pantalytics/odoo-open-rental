@@ -34,11 +34,13 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Deposit** per piece: a line of its own, booked as money you hold. Refund Deposit makes the credit note, whole or less
   what is kept for damage, late or lost.
 - **Serial numbers**: Pick Up offers the pieces that are free until the return.
+- **Two shops**: free per warehouse, how many the other shop has, and bringing back at another shop than where it was taken.
+- **Delivery List** for the driver: address, phone and goods, by day and time.
 - **Longer or shorter** after the invoice: a line with the difference.
 - **Schedule**: drag an order to another day, or draw a new one.
 - **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
 
-Not there: kits, delivery planning, paying a rental in Point of Sale. The whole list is at the end of the decisions in
+Not there: kits, delivery orders and routes, paying a rental in Point of Sale. The whole list is at the end of the decisions in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Installing

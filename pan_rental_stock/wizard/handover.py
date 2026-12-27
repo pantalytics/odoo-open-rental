@@ -10,6 +10,52 @@ class HandoverWizard(models.TransientModel):
     has_lots = fields.Boolean(compute="_compute_has_lots")
     only_serials = fields.Boolean(compute="_compute_has_lots")
     lot_ids = fields.Many2many("stock.lot", compute="_compute_lot_ids")
+    has_warehouses = fields.Boolean(compute="_compute_has_warehouses")
+    warehouse_id = fields.Many2one(
+        "stock.warehouse",
+        string="Return To",
+        compute="_compute_warehouse_id",
+        store=True,
+        readonly=False,
+        domain="[('company_id', '=', company_id)]",
+    )
+
+    @api.depends("order_id", "kind")
+    def _compute_has_warehouses(self):
+        """Whether there is a shop to choose: on a return, of goods in stock, with more than one."""
+        for wizard in self:
+            order = wizard.order_id
+            wizard.has_warehouses = (
+                wizard.kind == "return"
+                and order.pan_has_warehouses
+                and any(order._pan_get_rental_lines().product_id.mapped("is_storable"))
+            )
+
+    @api.depends("order_id", "kind")
+    def _compute_warehouse_id(self):
+        """Where the user works, when that is filled in; otherwise where it was picked up."""
+        for wizard in self:
+            company = wizard.order_id.company_id
+            own = self.env.user.with_company(company).property_warehouse_id
+            if not own.active or own.company_id != company:
+                own = own.browse()
+            wizard.warehouse_id = (
+                wizard.has_warehouses and own or wizard.order_id.warehouse_id
+            )
+
+    def action_apply(self):
+        order, warehouse = self.order_id, self.order_id.warehouse_id
+        elsewhere = self.warehouse_id and self.warehouse_id != warehouse
+        if self.kind != "return" or not (elsewhere or self.has_lost):
+            return super().action_apply()
+        # What does not come back here: the user hears whose order that makes short.
+        products = self.line_ids.product_id.filtered("is_storable")
+        before = order._pan_get_short_at(warehouse, products)
+        result = super().action_apply()
+        short = order._pan_get_short_at(warehouse, products) - before
+        if not short:
+            return result
+        return order._pan_tell_short(short, result)
 
     @api.depends("line_ids.lot_id")
     def _compute_lot_ids(self):
@@ -92,7 +138,15 @@ class HandoverWizard(models.TransientModel):
 
     def _get_items(self):
         return [
-            (line, quantity, {**extra, "lot_id": row.lot_id.id})
+            (
+                line,
+                quantity,
+                {
+                    **extra,
+                    "lot_id": row.lot_id.id,
+                    "warehouse_id": self.warehouse_id.id,
+                },
+            )
             for row, (line, quantity, extra) in zip(
                 self.line_ids.filtered(lambda row: row._get_quantity()),
                 super()._get_items(),

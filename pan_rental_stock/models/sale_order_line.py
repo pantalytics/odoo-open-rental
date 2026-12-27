@@ -157,6 +157,10 @@ class SaleOrderLine(models.Model):
         )
         return details + [lot.name for lot in lots]
 
+    def _pan_get_stop_details(self, kind):
+        lots = self.env["stock.lot"].browse(self._pan_get_lots(kind))
+        return super()._pan_get_stop_details(kind) + lots.mapped("name")
+
     def _pan_check_lot(self, lot):
         self.ensure_one()
         if not lot:

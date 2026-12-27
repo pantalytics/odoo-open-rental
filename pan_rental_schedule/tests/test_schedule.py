@@ -222,3 +222,22 @@ class TestSchedule(RentalCase):
     def test_number_on_the_bar(self):
         line = self.make_order(self.chair, 5).order_line
         self.assertEqual(line.pan_schedule_quantity, "5 x")
+
+    def test_two_shops(self):
+        """The bars are of all shops, and so are the pieces and what is free."""
+        if "stock.warehouse" not in self.env:
+            # Without Inventory there is one shop.
+            self.assertFalse(self.env["sale.order"]._pan_get_warehouse())
+            return
+        warehouses = self.env["stock.warehouse"]
+        here = warehouses.search([("company_id", "=", self.company.id)], limit=1)
+        there = warehouses.create(
+            {"name": "North", "code": "NRD", "company_id": self.company.id}
+        )
+        saw = self.make_product("Saw", {self.day: 10}, is_storable=True)
+        for warehouse, quantity in ((here, 2), (there, 3)):
+            self.env["stock.quant"]._update_available_quantity(
+                saw, warehouse.lot_stock_id, quantity
+            )
+        self.make_order(saw, 1, confirm=True, warehouse_id=there.id)
+        self.assertEqual(self.load()["info"][saw.id]["note"], "5 pieces, 4 free")

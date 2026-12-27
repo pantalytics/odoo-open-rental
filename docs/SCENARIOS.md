@@ -127,6 +127,21 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | S18 | T | One line is back, another of the same product still has to go | The piece that came back is offered | | unit, random |
 | S19 | T | Billing opens a sale or a rental | Opens; no serial numbers on it | must | unit |
 
+## Shops and on the road
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| L01 | T | The drill is in the other shop | Says how many are free there; refused here; picked up there after changing one field | must | unit, looked at (1440, 390) |
+| L02 | T | Taken in one shop, brought back in the other | Return To; goods, serial number and what is free are there | must | unit, random, looked at (1440, 390) |
+| L03 | T | The next customer here counted on that saw | Gets another; is there none, Short, and the user hears whose | must | unit, random |
+| L04 | T | Goods go to the other shop with an internal transfer | Counted there once it is done; a promised saw is promised by one shop only | must | unit, random |
+| L05 | T | A transfer or a return elsewhere in the same second as a confirmation | One piece, one promise | must | unit: test_concurrent.py, both fail without the lock |
+| L06 | T | A company with one warehouse | Nothing new on the screens | must | unit, looked at (1440) |
+| L07 | P | Undoes a return in the other shop that is promised there | Done, and says whose order is short | | unit |
+| L08 | P | Tomorrow's addresses for the driver | One paper by time, with address, phone and goods | must | unit, looked at (1440) |
+| L09 | P | A tent with its poles on one order, without a kit | A template: each part is counted and comes back | | unit |
+| L10 | T | Opens the schedule with two shops | Pieces and free of both together | | unit |
+
 ## Deposit
 
 | Id | Who | What | Expected | Must | How |

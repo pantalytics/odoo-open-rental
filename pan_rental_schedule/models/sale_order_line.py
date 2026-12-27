@@ -264,9 +264,8 @@ class SaleOrderLine(models.Model):
         notes = self._pan_get_schedule_notes(values)
         free = {}
         if values._name == "product.product":
-            free = values._pan_get_free(
-                start, stop, self.env.company, self._pan_get_schedule_warehouse()
-            )
+            # As the bars and the number of pieces: of all shops together.
+            free = values._pan_get_free(start, stop, self.env.company)
         for value in values:
             row = info.setdefault(value.id, {})
             if value.id in notes:

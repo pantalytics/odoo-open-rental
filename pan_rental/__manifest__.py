@@ -18,6 +18,7 @@
         "wizard/confirm_views.xml",
         "wizard/deposit_views.xml",
         "report/rental_document.xml",
+        "report/delivery_list.xml",
         "report/rental_report_views.xml",
         "views/period_views.xml",
         "views/product_views.xml",

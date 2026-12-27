@@ -22,8 +22,9 @@ was read of Enterprise itself. `building`: on this branch, not proven yet; `not 
 | Pick-up and return receipt | there | |
 | Deposits | there | Held on an account of its own, not a product by hand |
 | Request a signature on a document of your own | not doing | Signing the quotation online is there; other documents belong to Open Sign |
-| Delivery orders for a rental (Rental Transfers) | not doing | A pick-up moves the goods itself; two papers for one thing is what a hasty counter forgets |
-| Several shops, each with its own stock | building | |
+| Delivery orders for a rental (Rental Transfers) | not doing | A pick-up moves the goods itself; two papers for one thing is what a hasty counter forgets. The driver has the Delivery List |
+| Several shops, each with its own stock, back at another one | there | A shop is a warehouse; two locations in one warehouse are counted together |
+| Kits | not doing | A quotation template with the parts does it; why: [DESIGN](DESIGN.md#on-the-road) |
 | Rooms and other places that never leave (services with materials of Planning) | building | |
 | Services with people of Planning | building | |
 | Tasks, projects and timesheets on a rental order | there | Hours do not set the order to Picked-up: [DESIGN](DESIGN.md) 48 |

@@ -5,6 +5,18 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="pan_rental.sale_order_form" />
         <field name="arch" type="xml">
+            <field name="pan_rental_warning" position="after">
+                <field name="pan_free_elsewhere" class="mb-0" invisible="not pan_free_elsewhere" />
+            </field>
+            <field name="pan_rental_duration" position="after">
+                <field name="pan_has_warehouses" invisible="1" />
+                <field name="warehouse_id" invisible="not pan_is_rental or not pan_has_warehouses" readonly="pan_can_return or state == 'cancel' or locked" options="{'no_create': True, 'no_open': True}" />
+            </field>
+            <!-- Once is enough: on a rental it is beside the period. -->
+            <xpath expr="//group[@name='sale_shipping']/field[@name='warehouse_id']" position="attributes">
+                <attribute name="invisible">pan_is_rental and pan_has_warehouses</attribute>
+                <attribute name="readonly">state == 'sale' and not pan_is_rental</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='pan_rental_price_text']" position="before">
                 <field name="pan_has_lots" column_invisible="1" />
                 <!-- Billing reads orders too, and no serial numbers. -->
@@ -21,6 +33,9 @@
                 <field name="pan_lot_out_ids" widget="many2many_tags" optional="show" />
                 <field name="pan_lot_ids" widget="many2many_tags" optional="hide" />
             </field>
+            <field name="order_partner_id" position="after">
+                <field name="warehouse_id" groups="stock.group_stock_multi_warehouses" optional="hide" />
+            </field>
         </field>
     </record>
     <record id="rental_line_search" model="ir.ui.view">
@@ -33,6 +48,7 @@
             </field>
             <filter name="group_product" position="after">
                 <filter name="group_lot" string="Serial Number" context="{'group_by': 'pan_lot_ids'}" />
+                <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}" groups="stock.group_stock_multi_warehouses" />
             </filter>
         </field>
     </record>
@@ -43,6 +59,20 @@
         <field name="arch" type="xml">
             <field name="user_id" position="before">
                 <field name="order_line" string="Serial Number" filter_domain="[('order_line.pan_lot_ids', 'ilike', self)]" />
+                <field name="warehouse_id" groups="stock.group_stock_multi_warehouses" />
+            </field>
+            <filter name="group_partner" position="after">
+                <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}" groups="stock.group_stock_multi_warehouses" />
+            </filter>
+        </field>
+    </record>
+    <record id="sale_order_list" model="ir.ui.view">
+        <field name="name">sale.order.list.pan.rental.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="pan_rental.sale_order_list" />
+        <field name="arch" type="xml">
+            <field name="user_id" position="before">
+                <field name="warehouse_id" groups="stock.group_stock_multi_warehouses" optional="show" />
             </field>
         </field>
     </record>

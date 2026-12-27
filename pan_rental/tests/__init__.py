@@ -18,3 +18,4 @@ from . import test_payment
 from . import test_quotation
 from . import test_report
 from . import test_concurrent
+from . import test_delivery_list

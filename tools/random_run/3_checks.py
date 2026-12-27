@@ -217,12 +217,19 @@ def check_accounts():
 def check_drills():
     """No serial number is promised to two orders at one moment, apart from what is late for the next one."""
     uses = defaultdict(list)
+    there = {house.id: get_shelf_drills(house.id) for house in houses}
+    for order in orders:
+        if order.state == "sale":
+            for line in order.lines:
+                there[order.house] |= line.lots_out
     for order in orders:
         if order.state != "sale":
             continue
         for line in order.lines:
             for lot in line.lots - line.lots_out if line.waiting > 0 else ():
                 uses[lot].append((order.start, order.stop, order.id))
+                if lot not in twice and lot not in there[order.house]:
+                    differ(("promised, and not in this shop", lot, order.id))
             for lot in line.lots_out:
                 end = order.stop
                 uses[lot].append((min(order.start, clock[0]), end, order.id))

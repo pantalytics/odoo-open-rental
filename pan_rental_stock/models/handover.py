@@ -11,14 +11,29 @@ class RentalHandover(models.Model):
     lot_id = fields.Many2one(
         "stock.lot", string="Lot/Serial Number", readonly=True, index="btree_not_null"
     )
+    warehouse_id = fields.Many2one(
+        "stock.warehouse",
+        string="Warehouse",
+        readonly=True,
+        help="Where it was picked up or brought back.",
+    )
     move_ids = fields.One2many("stock.move", "pan_handover_id", readonly=True)
 
     def _pan_describe(self):
         text = super()._pan_describe()
-        return f"{text} ({self.lot_id.name})" if self.lot_id else text
+        if self.lot_id:
+            text = f"{text} ({self.lot_id.name})"
+        return f"{text}, {self.warehouse_id.name}" if self._pan_is_elsewhere() else text
+
+    def _pan_is_elsewhere(self):
+        """Brought back to another shop than where the order is from."""
+        self.ensure_one()
+        return bool(self.warehouse_id) and (
+            self.warehouse_id != self.order_id.warehouse_id
+        )
 
     def _pan_get_shelf(self):
-        warehouse = self.order_id.warehouse_id
+        warehouse = self.warehouse_id or self.order_id.warehouse_id
         if not warehouse:
             raise UserError(self.env._("%s has no warehouse.", self.order_id.name))
         return warehouse.lot_stock_id
@@ -105,6 +120,15 @@ class RentalHandover(models.Model):
         # This very piece: another one that is still out does not make up for it.
         out = self.order_line_id._pan_get_lots_out().get(self.lot_id, 0.0)
         return min(super()._pan_get_still_out(), out)
+
+    def _pan_get_short_others(self):
+        """Also in the shop it was brought back to: from there it is gone again."""
+        others = super()._pan_get_short_others()
+        if not self._pan_is_elsewhere():
+            return others
+        return others | self.order_id._pan_get_short_at(
+            self.warehouse_id, self.product_id
+        )
 
     def _pan_undo(self):
         moves = self.move_ids.filtered(lambda move: move.state == "done")

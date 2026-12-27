@@ -3,7 +3,7 @@
 {
     "name": "Open Rental: Schedule",
     "summary": "A timeline of what is rented: a row per product or per piece",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Sales/Sales",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-rental",

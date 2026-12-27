@@ -4,8 +4,8 @@
 """Read by `odoo shell`: random rentals beside a second, simple bookkeeping, and every difference between the two.
 
 Two companies on two sides of the ocean, three warehouses, goods in dozens, with serial numbers, with lots and without
-Inventory. Orders are made, confirmed (also when not free), moved, picked up and returned in parts, lost, undone,
-invoiced and credited while the clock runs. Nothing is saved.
+Inventory. Orders are made, confirmed (also when not free), moved, picked up and returned in parts, also at another shop, lost,
+undone, invoiced and credited, and goods go from shop to shop, while the clock runs. Nothing is saved.
 
     (echo "SEED, STEPS = 1, 500"; cat tools/random_run/*.py) | odoo shell -d DATABASE_WITH_PAN_RENTAL_STOCK
 

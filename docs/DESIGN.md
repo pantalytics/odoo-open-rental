@@ -201,8 +201,37 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 53. **The shortest rental** keeps its unit, and days, weeks and months go by the clock on the wall. Hours at which the shop
     is open are not there: they need a time per day of the week, and holidays, and then belong to the counter as well.
 
-Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
-paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
+### Shops
+
+54. **A shop is a warehouse.** With Inventory an order takes from its warehouse and is counted there. It is on by itself with
+    a second warehouse in the company; nothing to set, and with one warehouse the screens are as before. Two locations
+    in one warehouse are one shop: counted together, picked up where the goods lie.
+55. **Not free here** says how many are free in each other shop, on the order. Then: change the warehouse of the order, or move
+    the goods with Odoo's internal transfer. Until that transfer is done they are free in neither shop. The warehouse
+    changes until the pick-up, and is checked again; while something is away it does not.
+56. **Return To** is chosen at the return: the Default Warehouse of the user when it is filled in, otherwise where the order is
+    from. The goods and the serial number are there from then on, and free there.
+57. **A serial number is promised by the shop where it is.** Does it arrive in another shop, by a return or a transfer, then the
+    orders that counted on it get another piece; is there none, then they are Short, and at a return the user is told whose.
+    The same for a piece that does not come back at all. Return, transfer and confirming hold the same lock.
+58. **All shops together** are on the schedule: bars, pieces and what is free. A new order drawn there takes from the user's
+    warehouse and says what is free in it. The website takes from the warehouse of the website, or the default one. What Inventory
+    does not follow has no place: it is counted for the whole company.
+
+### On the road
+
+59. **The Delivery List** is a paper, not a delivery order: select orders, for example of To Pick Up and To Return, and print. By day and
+    time what to bring and to collect, with address, phone, pieces and serial numbers. The address is the Delivery Address of
+    the order (Customer Addresses in the settings). Bringing it is a pick-up as any other. Who drives which route is not planned.
+60. **No kits.** One tent with 8 poles asks more than a count: serial numbers per part of a line, parts that come back without
+    the rest, a bill of materials that changes while the goods are away, and one number of free pieces for a part that is
+    rented alone and in three kits. All of the counting, the lock and both dialogs would have to work per part. Instead: a
+    quotation template with the parts, one with the price and the others with a rental price of 0. Every part is then counted and
+    comes back by itself. A product with a kit bill of materials that is tracked in stock has no pieces and is not
+    confirmed; one that is not tracked rents by the number typed on it, and its parts do not move.
+
+Not there: kits, several periods on one order, planning of routes, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
+paying a rental at the till, goods from two warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
 ## Coming from Enterprise
 
@@ -217,7 +246,7 @@ Read from the column names of a test database, never from code. Migrate fills th
 | `sale.order.rental_status`, `next_action_date` | Computed here from the pick-ups and returns |
 | A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when they should go on by hand, and always for lines that are out now; off, the order goes by the clock |
 | `sale.order.line.is_rental`, `reserved_lot_ids` | `pan_is_rental`, `pan_lot_ids` |
-| `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order |
+| `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order. `warehouse_id`: the one of the order |
 | `sale.order.line.reservation_begin` | Computed here: the start minus the preparation time |
 | `res.company.extra_hour`, `extra_day`, `min_extra_hour`, `extra_product`, `padding_time` | `pan_late_price_hour`, `pan_late_price_day`, `pan_late_margin_hours`, `pan_rental_cost_product_id`, `pan_preparation_hours` |
 | `res.company.rental_loc_id` | `pan_rental_location_id`; the stock that lies there stays there |

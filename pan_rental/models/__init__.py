@@ -18,6 +18,7 @@ from . import sale_order_free
 from . import sale_order_clock
 from . import sale_order_confirm
 from . import sale_order_handover
+from . import sale_order_delivery
 from . import sale_order_deposit
 from . import sale_order_refund
 from . import account_move

@@ -216,6 +216,22 @@ class SaleOrder(models.Model):
             product.lst_price, self.currency_id, self.company_id, fields.Date.today()
         )
 
+    def _pan_tell_short(self, short, following):
+        """Says whose order is short because of what was done with these, and then does ``following``."""
+        names = ", ".join(short.mapped("name"))
+        for order in self:
+            order.message_post(body=self.env._("Short because of this: %s", names))
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "type": "warning",
+                "message": self.env._("Not enough free any more for %s.", names),
+                "sticky": True,
+                "next": following,
+            },
+        }
+
     def _pan_log_handover(self, handovers, undone=False):
         titles = {
             ("pickup", False): self.env._("Picked up"),

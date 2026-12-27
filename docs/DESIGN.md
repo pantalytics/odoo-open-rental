@@ -209,7 +209,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     in one warehouse are one shop: counted together, picked up where the goods lie.
 55. **Not free here** says how many are free in each other shop, on the order. Then: change the warehouse of the order, or move
     the goods with Odoo's internal transfer. Until that transfer is done they are free in neither shop. The warehouse
-    changes until the pick-up, and is checked again; while something is away it does not.
+    changes until the pick-up, and is checked again; while something is away it does not. With a delivery of sold goods
+    it is refused: cancel, set to quotation, choose the warehouse and confirm again.
 56. **Return To** is chosen at the return: the Default Warehouse of the user when it is filled in, otherwise where the order is
     from. The goods and the serial number are there from then on, and free there.
 57. **A serial number is promised by the shop where it is.** Does it arrive in another shop, by a return or a transfer, then the

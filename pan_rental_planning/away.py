@@ -40,7 +40,7 @@ class Away(list):
         # Also those that are removed on the way: the availability was read with them.
         self.own_ids = {order: own.ids for order, own in shifts.items()}
         self.rest = timedelta(hours=product.pan_preparation_hours)
-        role = product.pan_planning_role_id
+        self.role = role = product.pan_planning_role_id
         self.resources = availability.with_role(role, company)
         self.taken, self.loose = defaultdict(list), []
         for use, its_role in rentals:
@@ -113,35 +113,62 @@ class Away(list):
             found = found | {BUSY}
         return found
 
-    def get_free(self, start, stop, order):
-        """Who has the role and can have it, without who has it already."""
-        own = self.get_own(order).resource_id
+    def get_free(self, start, stop, order, gone=None):
+        """Who has the role and can have it, without who has it already.
+
+        :param gone: shifts of the order that do not go on
+        """
+        own = self.get_own(order)
+        own = (own - gone if gone else own).resource_id
         return (self.resources - own).filtered(
             lambda resource: not self.get_refusals(resource, start, stop, order)
         )
 
-    def is_kept(self, shift, start, stop, order):
-        """Whether who has a shift of a rental keeps it when the rental is from ``start`` to ``stop``."""
-        resource = shift.resource_id
-        begin, end = shift._pan_get_moved(start, stop)
-        if is_material(resource):
-            begin, end = min(begin, start), max(end, stop)
-        refusals = self.get_refusals(resource, begin, end, order)
-        if refusals and refusals <= BY_CHOICE:
-            refusals -= self.get_refusals(resource, shift.start, shift.stop, order)
-        return not refusals
+    def is_kept(self, track, start, stop, order):
+        """Whether who has these shifts, of one piece, keeps them when the rental is from ``start`` to ``stop``."""
+        for shift, begin, end in track._pan_get_taken(start, stop, moved=True):
+            resource = shift.resource_id
+            if not resource:
+                continue
+            refusals = self.get_refusals(resource, begin, end, order)
+            if refusals and refusals <= BY_CHOICE:
+                refusals -= self.get_refusals(resource, shift.start, shift.stop, order)
+            if refusals:
+                return False
+        return True
+
+    def _get_own_tracks(self, order):
+        """Per piece of this role that the order has. A photographer on the same order is no room."""
+        own = self.get_own(order).filtered(
+            lambda shift: (
+                shift.sale_line_id.product_id.pan_planning_role_id == self.role
+            )
+        )
+        return [
+            track
+            for shifts in own.grouped("sale_line_id").values()
+            for track in shifts._pan_get_tracks()
+            if track.resource_id
+        ]
 
     def count_free(self, start, stop, order):
-        own = self.get_own(order).filtered("resource_id")
-        kept = own.filtered(lambda shift: self.is_kept(shift, start, stop, order))
+        own = self._get_own_tracks(order)
+        kept, seen, gone = 0, set(), self.availability.shifts
+        for track in own:
+            ids = set(track.resource_id.ids)
+            if not self.is_kept(track, start, stop, order):
+                gone |= track
+            elif not ids <= seen:
+                kept += 1
+                seen |= ids
         asking = order._origin if order else None
         loose = [use[:3] for use in self.loose if not asking or use.order != asking]
         free = (
-            len(kept.resource_id)
-            + len(self.get_free(start, stop, order))
+            kept
+            + len(self.get_free(start, stop, order, gone))
             - most_at_once(loose, start - self.rest, stop)
         )
-        if own - kept and order._pan_is_started():
+        if gone and order._pan_is_started():
             # Who is in a room does not go to another one because the rental takes longer.
-            free = min(free, len(kept.resource_id))
+            free = min(free, kept)
         return free

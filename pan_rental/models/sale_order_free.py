@@ -151,7 +151,9 @@ class SaleOrder(models.Model):
             product.uom_id.compare(need, needs.get(product, 0.0)) <= 0
             and self.pan_rental_start >= start
             and self.pan_rental_stop <= stop
-            and self._pan_get_warehouse() == warehouse
+            and (
+                not product._pan_is_in_shop() or self._pan_get_warehouse() == warehouse
+            )
         )
 
     def _pan_take_free(self, promised):
@@ -174,7 +176,7 @@ class SaleOrder(models.Model):
             return
         self.env["pan.rental.guard"].sudo()._take(products)
         problems = [
-            self._pan_format_shortage(product, need, free)
+            order._pan_format_shortage(product, need, free)
             for order, shortages in (
                 self._pan_get_shortages() if refuse else {}
             ).items()
@@ -321,7 +323,8 @@ class SaleOrder(models.Model):
                 "|",
                 ("pan_can_pickup", "=", True),
                 "&",
-                ("pan_rental_status", "in", ("pickup", "return")),
+                # Also when the drill beside the room is back already.
+                ("state", "=", "sale"),
                 ("order_line.product_id.type", "=", "service"),
                 ("pan_rental_stop", ">", fields.Datetime.now()),
             ]

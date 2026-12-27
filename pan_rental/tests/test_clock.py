@@ -109,7 +109,7 @@ class TestClock(RentalCase):
         self.hand_over(order, "return")
         self.assertEqual(order.pan_rental_status, "returned")
 
-    def test_a_deposit_goes_back_at_the_return(self):
+    def set_deposit_account(self):
         self.company.pan_deposit_account_id = self.env["account.account"].create(
             {
                 "name": "Deposits of customers",
@@ -118,9 +118,79 @@ class TestClock(RentalCase):
                 "company_ids": [Command.set(self.company.ids)],
             }
         )
+
+    def test_a_deposit_goes_back_at_the_return(self):
+        self.set_deposit_account()
         self.room.pan_deposit = 50
         order = self.make_order(self.room, confirm=True)
         self.assertTrue(order.pan_can_pickup)
+
+    def get_state(self, order):
+        self.env.flush_all()
+        self.env.invalidate_all()
+        # Also what is computed again for another reason.
+        order._pan_refresh_status()
+        line = order.order_line[0]
+        return (
+            order.pan_rental_status,
+            order.pan_is_late,
+            line.qty_delivered,
+            line.qty_to_invoice,
+            order.invoice_status,
+        )
+
+    def test_the_product_changes_after_the_rental(self):
+        """A finished and invoiced order stays that, and there is nothing to credit."""
+        self.set_deposit_account()
+        self.room.invoice_policy = "delivery"
+        order = self.make_order(self.room, confirm=True)
+        self.make_past(order, ago=30 * DAY, days=2)
+        self.invoice(order)
+        done = ("returned", False, 1, 0, "invoiced")
+        self.assertEqual(self.get_state(order), done)
+        for vals in ({"pan_service_pickup": True}, {"pan_deposit": 50}):
+            self.room.write(vals)
+            self.assertEqual(self.get_state(order), done)
+            order.order_line._pan_make_deposit(refresh=True)
+            self.assertFalse(order.order_line.pan_cost_ids)
+            self.room.write({"pan_service_pickup": False, "pan_deposit": 0})
+
+    def test_the_next_order_follows_the_product(self):
+        """A quotation does until it is confirmed, also one that was cancelled."""
+        order = self.make_order(self.room)
+        self.room.pan_service_pickup = True
+        order.action_confirm()
+        self.assertTrue(order.pan_can_pickup)
+        order._action_cancel()
+        order.action_draft()
+        self.room.pan_service_pickup = False
+        order.action_confirm()
+        self.assertFalse(order.pan_can_pickup)
+
+    def test_the_deposit_is_taken_off_the_product(self):
+        self.set_deposit_account()
+        self.room.write({"pan_deposit": 50, "invoice_policy": "order"})
+        order = self.make_order(self.room)
+        # On the quotation, or after it was paid.
+        self.room.pan_deposit = 0
+        order.action_confirm()
+        self.assertTrue(order.pan_can_pickup)
+        invoice = self.invoice(order)
+        self.env["account.payment.register"].with_context(
+            active_model="account.move", active_ids=invoice.ids
+        ).create({})._create_payments()
+        self.assertEqual(order.pan_deposit_held, 50)
+        self.hand_over(order, "pickup")
+        self.hand_over(order, "return")
+        self.assertEqual(order.pan_rental_status, "returned")
+        self.assertTrue(order.pan_has_refund)
+
+    def test_only_confirming_says_whether_there_is_a_pick_up(self):
+        order = self.make_order(self.room, confirm=True)
+        line = order.order_line.with_user(self.salesman("clock"))
+        order.user_id = line.env.user
+        with self.assertRaises(UserError):
+            line.write({"pan_has_pickup": True})
 
     def test_goods_always_have_a_pick_up(self):
         order = self.make_order(confirm=True)

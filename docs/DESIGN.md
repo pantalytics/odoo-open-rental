@@ -175,8 +175,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 46. **A rented service goes by the clock**, such as a room, a storage unit or an insurance: Reserved until the start, Picked-up until
     the return, then Returned, without a button, and never late. It is delivered from the start. The status moves once an hour. The
     pieces are counted as always. A hotel that checks guests in ticks Pick-up and Return on the product. A deposit always has
-    one: it goes back at the return. With a drill on the same order, the drill says how far the order is. What was picked up before the
-    box was cleared is still returned.
+    one: it goes back at the return. With a drill on the same order, the drill says how far the order is. Whether a line has a pick-up is
+    kept on the line when the order is confirmed: the box or a deposit changes new orders and quotations, never a confirmed one.
 47. **Tasks and hours.** A service that is sold on a rental order works as Odoo does it: task, project, buttons, invoiced by the hour
     or milestone. A service that is rented has a price for its period: hours are kept and shown, and never multiply that
     price. Its task is due at the return and moves along until somebody chooses another date.
@@ -272,7 +272,8 @@ Read from the column names of a test database, never from code. Migrate fills th
 | `product.pricing` | `pan.rental.price`: product, variants, pricelist, period, price. A currency other than the pricelist's or the company's has no place: convert the price |
 | `sale.order.is_rental_order`, `rental_start_date`, `rental_return_date` | `pan_is_rental`, `pan_rental_start`, `pan_rental_stop` |
 | `sale.order.rental_status`, `next_action_date` | Computed here from the pick-ups and returns |
-| A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when they should go on by hand, and always for lines that are out now; off, the order goes by the clock |
+| A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when new orders should go on by hand; off, they go by the clock |
+| No column: whether a rented line is picked up and returned | `sale.order.line.pan_has_pickup`, on every rented line that is confirmed or cancelled. On for goods, for a service that was picked up or has a deposit, and for one that has to be picked up by hand; off for a service that goes by the clock. Empty counts as off. A quotation needs nothing, it is set at Confirm |
 | `sale.order.line.is_rental`, `reserved_lot_ids` | `pan_is_rental`, `pan_lot_ids` |
 | `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order. `warehouse_id`: the one of the order |
 | `sale.order.line.reservation_begin` | Computed here: the start minus the preparation time |

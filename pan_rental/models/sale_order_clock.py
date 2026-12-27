@@ -3,6 +3,43 @@
 from odoo import api, fields, models
 
 
+class SaleOrderLine(models.Model):
+    _inherit = "sale.order.line"
+
+    pan_has_pickup = fields.Boolean(
+        string="Pick-up and Return",
+        compute="_compute_pan_has_pickup",
+        store=True,
+        help="As the product was when the order was confirmed.",
+    )
+
+    @api.depends("state", "product_id", "pan_is_rental")
+    def _compute_pan_has_pickup(self):
+        """Not when the product changes: an order that is confirmed, finished or invoiced stays what it was."""
+        for line in self:
+            if line.state == "cancel":
+                line.pan_has_pickup = line.pan_has_pickup
+            else:
+                line.pan_has_pickup = line.pan_is_rental and line._pan_needs_pickup()
+
+    def _pan_needs_pickup(self):
+        """What the product says now. A deposit that is on the quotation goes back at the return, also when the product
+        does not ask one any more."""
+        self.ensure_one()
+        template = self.product_id.product_tmpl_id
+        return (
+            not template
+            or template._pan_has_pickup()
+            or any(self._pan_get_deposit_lines().mapped("price_unit"))
+        )
+
+    def _pan_has_pickup(self):
+        self.ensure_one()
+        if self.state in ("sale", "cancel"):
+            return self.pan_has_pickup
+        return self._pan_needs_pickup()
+
+
 class SaleOrder(models.Model):
     """A room, a storage unit or an insurance: nobody picks it up, so the order goes by the clock."""
 
@@ -30,7 +67,11 @@ class SaleOrder(models.Model):
         orders = self.search(
             [
                 ("state", "=", "sale"),
-                ("order_line.product_id.type", "=", "service"),
+                (
+                    "order_line",
+                    "any",
+                    [("pan_is_rental", "=", True), ("pan_has_pickup", "=", False)],
+                ),
                 "|",
                 "&",
                 ("pan_rental_status", "=", "pickup"),

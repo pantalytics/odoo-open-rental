@@ -116,6 +116,8 @@ class SaleOrderLine(models.Model):
                 or line.pan_cost_of_id
                 or order.locked
                 or order.state == "cancel"
+                # Nobody returns it, so nobody would give the deposit back.
+                or (order.state == "sale" and not line._pan_has_pickup())
             ):
                 continue
             price = line._pan_get_deposit_price()

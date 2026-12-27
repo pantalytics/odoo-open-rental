@@ -25,8 +25,8 @@ was read of Enterprise itself. `building`: on this branch, not proven yet; `not 
 | Delivery orders for a rental (Rental Transfers) | not doing | A pick-up moves the goods itself; two papers for one thing is what a hasty counter forgets. The driver has the Delivery List |
 | Several shops, each with its own stock, back at another one | there | A shop is a warehouse; two locations in one warehouse are counted together |
 | Kits | not doing | A quotation template with the parts does it; why: [DESIGN](DESIGN.md#on-the-road) |
-| Rooms and other places that never leave (services with materials of Planning) | building | |
-| Services with people of Planning | building | |
+| Rooms and other places that never leave (services with materials of Planning) | there | [DESIGN](DESIGN.md) 61 to 66. With Open Planning; without it, by a typed number |
+| Services with people of Planning | there | Their shifts are drafts until the planner publishes. Exactly 24 hours of somebody who works by day is not free: rent by the hour, or for more days |
 | Tasks, projects and timesheets on a rental order | there | Hours do not set the order to Picked-up: [DESIGN](DESIGN.md) 48 |
 | Rented services without pick-up and return, by the clock | there | |
 | Quotation templates, optional products, PDF Quote Builder | there | |

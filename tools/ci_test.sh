@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Install the modules of this repository in fresh databases, run their tests,
 # rent something, run random days beside a second bookkeeping (with Inventory),
-# and take the modules off again. Twice:
-#   alone   pan_rental only, so without Inventory, Website and the timeline
-#   with    everything here, with Inventory, the website and the timeline
+# and take the modules off again. Three times:
+#   alone     pan_rental only, so without Inventory, Website and the timeline
+#   with      everything here but pan_rental_planning, with Inventory, the website and the timeline
+#   planning  everything, with Planning as well: the tests of pan_rental and pan_rental_planning
 #
 # Default: the official Odoo image, Docker only (CI and laptops).
 # GANTT=/path/to/odoo-open-planning: where pan_web_gantt is, the timeline of
-#   Open Planning. Default the folder beside this one; not there, it is fetched
+#   Open Planning, and Planning itself. Default the folder beside this one; not there, it is fetched
 #   from GitHub (GANTT_REF, default main). It is never copied into this repository.
 # ODOO_SRC=/path/to/odoo ODOO_PYTHON=/path/to/python: a local Odoo instead,
 #   against the Postgres in DB_HOST/DB_USER/DB_PASSWORD (default localhost,
@@ -18,7 +19,7 @@
 # CI_NAME: the name its containers and network start with.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-runs="${RUNS:-alone with}"
+runs="${RUNS:-alone with planning}"
 work="$(mktemp -d)"
 net="${CI_NAME:-open-rental-ci}-$$"
 made=()
@@ -38,15 +39,21 @@ trap cleanup EXIT
 fail() { echo "FAILED: $1"; exit 1; }
 
 gantt="${GANTT:-$here/../odoo-open-planning}"
-if [[ " $runs " == *" with "* && ! -d "$gantt/pan_web_gantt" ]]; then
+if [[ " $runs " =~ \ (with|planning)\  && ! -d "$gantt/pan_web_gantt" ]]; then
   [[ -z "${GANTT:-}" ]] || fail "no pan_web_gantt in $GANTT."
   gantt="$work/planning"
   git clone -q --depth 1 --branch "${GANTT_REF:-main}" https://github.com/pantalytics/odoo-open-planning "$gantt"
   [[ -d "$gantt/pan_web_gantt" ]] || fail "no pan_web_gantt in odoo-open-planning at ${GANTT_REF:-main}."
 fi
-# Only the timeline: Planning itself is not in these databases.
+# Planning is there to be installed; only the run `planning` does.
 mkdir "$work/addons"
-[[ ! -d "$gantt/pan_web_gantt" ]] || cp -r "$gantt/pan_web_gantt" "$work/addons/"
+for module in pan_web_gantt pan_web_gantt_resource pan_planning pan_planning_sale; do
+  if [[ -d "$gantt/$module" ]]; then
+    cp -r "$gantt/$module" "$work/addons/"
+  elif [[ " $runs " == *" planning "* ]]; then
+    fail "no $module in $gantt."
+  fi
+done
 chmod -R a+rX "$work"
 
 if [[ -z "${ODOO_SRC:-}" ]]; then
@@ -106,6 +113,9 @@ run() {
 }
 
 all=""
-for file in "$here"/*/__manifest__.py; do all+="${all:+,}$(basename "$(dirname "$file")")"; done
+for file in "$here"/*/__manifest__.py; do
+  [[ "$file" == */pan_rental_planning/* ]] || all+="${all:+,}$(basename "$(dirname "$file")")"
+done
 [[ " $runs " != *" alone "* ]] || run alone pan_rental pan_rental
 [[ " $runs " != *" with "* ]] || run with "$all" "$all"
+[[ " $runs " != *" planning "* ]] || run planning "$all,pan_rental_planning" pan_rental,pan_rental_planning

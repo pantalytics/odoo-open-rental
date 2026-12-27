@@ -45,6 +45,34 @@ assert line.qty_delivered == 2 and order.amount_untaxed == 90, (
     order.amount_untaxed,
 )
 order_id, line_id = order.id, line.id
+if "pan_resource_ids" in env["sale.order.line"]:
+    role = env["pan.planning.role"].create({"name": "CI Room"})
+    env["resource.resource"].create(
+        {"name": "101", "resource_type": "material", "pan_role_ids": [(4, role.id)]}
+    )
+    room = env["product.product"].create(
+        {
+            "name": "CI Room",
+            "type": "service",
+            "pan_rent_ok": True,
+            "pan_is_planned": True,
+            "pan_planning_role_id": role.id,
+            "pan_rental_price_ids": [
+                (0, 0, {"period_id": env.ref("pan_rental.period_day").id, "price": 10})
+            ],
+        }
+    )
+    rented = env["sale.order"].create(
+        {
+            "partner_id": order.partner_id.id,
+            "pan_is_rental": True,
+            "pan_rental_start": "2030-06-01 08:00:00",
+            "pan_rental_stop": "2030-06-03 08:00:00",
+            "order_line": [(0, 0, {"product_id": room.id})],
+        }
+    )
+    rented.action_confirm()
+    assert rented.order_line.pan_resource_ids.name == "101"
 order._create_invoices().action_post()
 if stock:
     extra = {"warehouse_id": second.id}
@@ -62,9 +90,13 @@ left = 0
 for query in (
     "SELECT count(*) FROM ir_module_module WHERE name LIKE 'pan\\_%rental%' AND state != 'uninstalled'",
     "SELECT count(*) FROM ir_model WHERE model LIKE 'pan.rental%'",
-    "SELECT count(*) FROM ir_model_fields WHERE name LIKE 'pan\\_%'",
+    # The fields of Planning stay, when it is there.
+    "SELECT count(*) FROM ir_model_fields f WHERE name LIKE 'pan\\_%' AND NOT EXISTS (SELECT FROM ir_model_data d "
+    "WHERE d.model = 'ir.model.fields' AND d.res_id = f.id AND d.module ~ '^pan_(planning|web_gantt)')",
     "SELECT count(*) FROM information_schema.tables WHERE table_name LIKE 'pan\\_rental%'",
-    "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND column_name LIKE 'pan\\_%'",
+    "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND column_name LIKE 'pan\\_%' "
+    "AND column_name NOT LIKE 'pan\\_planning%' AND NOT EXISTS (SELECT FROM ir_model_fields f "
+    "WHERE f.name = column_name AND replace(f.model, '.', '_') = table_name)",
     "SELECT count(*) FROM ir_model_data WHERE module LIKE 'pan\\_%rental%'",
     "SELECT count(*) FROM ir_attachment WHERE res_model LIKE 'pan.rental%'",
     "SELECT count(*) FROM mail_message WHERE model LIKE 'pan.rental%'",

@@ -31,7 +31,11 @@
         "views/menus.xml",
     ],
     "assets": {
-        "web.assets_backend": ["pan_rental/static/src/**/*"],
+        "web.assets_backend": [
+            "pan_rental/static/src/**/*",
+            ("remove", "pan_rental/static/src/interactions/**/*"),
+        ],
+        "web.assets_frontend": ["pan_rental/static/src/interactions/**/*"],
     },
     "application": True,
     "installable": True,

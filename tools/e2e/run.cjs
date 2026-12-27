@@ -241,7 +241,10 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         await page.waitForSelector(".o_pan_gantt_grid");
         // Not before the first week is there: that would come over it.
         await s.settle(500);
-        await page.locator(".o_pan_gantt button .oi-arrow-right, .o_content button .oi-arrow-right, .oi-arrow-right").first().click();
+        // On a Sunday that day is in the week that begins then.
+        if (new Date().getUTCDay()) {
+            await page.locator(".o_pan_gantt button .oi-arrow-right, .o_content button .oi-arrow-right, .oi-arrow-right").first().click();
+        }
         await page.locator(".o_searchview_input").pressSequentially(RUN);
         await page.locator(".o_searchview_autocomplete .o-dropdown-item", {hasText: "Product"}).first().click();
         await s.settle(500);
@@ -471,7 +474,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
             await s.settle(600);
             await s.page.click("#pan_rent_start");
             const gone = await dayCell(s, day(2));
-            const closed = [await gone.isDisabled(), (await gone.getAttribute("class")).includes("o_pan_taken")];
+            const closed = [(await gone.getAttribute("disabled")) !== null, (await gone.getAttribute("class")).includes("o_pan_taken")];
             await shot(`calendar-${size}`, s);
             await (await dayCell(s, day(6))).click();
             await (await dayCell(s, day(8))).click();

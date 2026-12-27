@@ -164,6 +164,15 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W08 | B | On a phone | Works at 390 wide | must | E20 |
 | W09 | B | Changes the dates in the cart and presses Checkout at once, on a phone | The new dates are paid | must | E25 |
 | W10 | B | Signs the quotation online, and it is gone | No error; a to-do for the salesperson | must | unit |
+| W11 | B | Chooses Saturday to Monday in the shop | Only what is for rent and free then, with the price for those days; the page of the bike starts with them | must | http, E60, E62 |
+| W12 | B | Opens the calendar of a kayak that is away for a week | Those days struck through, on a phone too; no numbers or orders of others | must | http, E61, E63 |
+| W13 | B | Chooses a closed day in the shop, or nonsense in the address | The shop says which day, and hides nothing; nonsense does nothing | must | http |
+| W14 | B | The shortest rental is 2 weeks or 1 month | Refused with those words; a day is a day when the clock changes | must | unit |
+| W15 | T | Updates with a shortest rental in hours | 48 hours is 2 days, 1.5 hours stays | must | unit |
+| W16 | B | Turns Rental Date off in the website editor, and on again | The shop is without it, and with it | | http, by hand in the editor |
+| W17 | B | Compares, searches or keeps a bike that is only rented | Its price per hour, never the sales price | must | http; the wishlist looked at |
+| W18 | B | A shop with 500 bikes, on chosen days | Within a second | | http: 0.6 s, 0.4 s without days |
+| W19 | B | In Arabic and in Dutch | The calendar in that language, from right to left | | looked at 1440 and 390 |
 
 ## Around it
 

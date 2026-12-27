@@ -21,8 +21,8 @@
                     <setting string="Pick-up at the Shop" help="Install Odoo's Click &amp; Collect: customers choose it as the delivery" />
                     <setting string="Shortest Rental" company_dependent="1">
                         <div class="d-flex gap-2">
-                            <field name="pan_rental_min_duration" class="oe_inline text-end" options="{'hide_trailing_zeros': true}" />
-                            <field name="pan_rental_min_unit" class="oe_inline" required="1" />
+                            <field name="pan_rental_min_duration" class="text-end" style="width: 4rem" options="{'hide_trailing_zeros': true}" />
+                            <field name="pan_rental_min_unit" style="width: 8rem" required="1" />
                         </div>
                     </setting>
                 </block>

@@ -37,7 +37,7 @@ All LGPL-3. Every module but the first installs itself when what it needs is the
 - **Serial numbers**: Pick Up offers the pieces that are free until the return.
 - **Longer or shorter** after the invoice: a line with the difference.
 - **Schedule**: drag an order to another day, or draw a new one.
-- **Website**: the customer picks a period and sees the price and whether it is free. Paying holds the goods.
+- **Website**: the shop shows what is free on the days a customer wants. A calendar shows the days that are gone, and they see the price of their period. Paying holds the goods.
 
 Not there: kits, delivery planning, paying a rental in Point of Sale. The whole list is at the end of the decisions in
 [docs/DESIGN.md](docs/DESIGN.md).

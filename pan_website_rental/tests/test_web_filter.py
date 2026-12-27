@@ -182,7 +182,7 @@ class TestWebFilter(WebRentalCase):
         self.assertFalse(page.xpath("//*[contains(@class, 'o_pan_rent_filter')]"))
 
     def test_speed(self):
-        """X05: 500 bikes, each rented out now and then."""
+        """W18: 500 bikes, each rented out now and then."""
         products = self.env["product.product"].create(
             [
                 {
@@ -233,4 +233,3 @@ class TestWebFilter(WebRentalCase):
         # Not a query per product.
         self.assertLess(counts[1] - counts[0], 60)
         self.assertLess(times[1] - times[0], 5)
-        print("X05", counts, times)

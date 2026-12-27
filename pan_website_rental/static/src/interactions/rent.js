@@ -171,6 +171,8 @@ class Period extends Interaction {
         this.length = this.getLength(value) || this.length;
         if (value[1] !== stop) {
             this.picker.state.value = value;
+            // The picker is still writing the old ones in the fields.
+            Promise.resolve().then(() => this.picker.enable());
         }
     }
 

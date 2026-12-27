@@ -28,6 +28,6 @@ was read of Enterprise itself. `building`: on this branch, not proven yet; `not 
 | Services with people of Planning | building | |
 | Tasks, projects and timesheets on a rental order | building | To be looked at: Odoo's own should work |
 | Website: period, price, what is free, closed days, shortest rental | there | |
-| Website: a calendar that shows what is free | building | |
-| Shop: filter on the days one wants to rent | building | |
+| Website: a calendar that shows what is free | there | By the day; the hours are checked when they are chosen |
+| Shop: filter on the days one wants to rent | there | |
 | Schedule per product and piece | there | |

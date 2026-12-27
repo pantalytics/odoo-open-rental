@@ -45,7 +45,7 @@ class SaleOrderLine(models.Model):
     )
     pan_is_overdue = fields.Boolean(string="Late", compute="_compute_pan_is_overdue")
     pan_qty_lost = fields.Float(
-        string="Not Coming Back",
+        string="Lost",
         compute="_compute_pan_qty_returned",
         store=True,
         min_display_digits="Product Unit",
@@ -213,6 +213,12 @@ class SaleOrderLine(models.Model):
             quantity, self.product_uom_id, round=False
         )
 
+    def action_pan_open_order(self):
+        """From a row of what is rented to its order."""
+        self.ensure_one()
+        self.check_access("read")
+        return self.order_id._get_records_action()
+
     # ------------------------------------------------------------------------------------------ on a timeline
 
     @api.model
@@ -312,7 +318,8 @@ class SaleOrderLine(models.Model):
         return lines
 
     def _check_line_unlink(self):
-        """Costs of a return that did not happen after all are not kept as an empty line."""
+        """Costs of a return that did not happen after all are not kept as an empty line, nor those of a longer rental
+        that is short again."""
         lines = super()._check_line_unlink()
         return lines.filtered(
             lambda line: (
@@ -320,6 +327,11 @@ class SaleOrderLine(models.Model):
                 and (
                     line.pan_cost_kind not in ("late", "lost")
                     or line.product_uom_qty
+                    or line.invoice_lines
+                )
+                and (
+                    line.pan_cost_kind != "longer"
+                    or line.price_unit
                     or line.invoice_lines
                 )
             )

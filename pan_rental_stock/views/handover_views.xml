@@ -18,7 +18,7 @@
                 <field name="has_lots" column_invisible="1" />
                 <field name="is_serial" column_invisible="1" />
                 <field name="lot_known" column_invisible="1" />
-                <field name="lot_id" string="Lot/Serial" width="170px" column_invisible="not parent.has_lots" invisible="not has_lots" readonly="lot_known" force_save="1" options="{'no_create': True, 'no_open': True}" widget="many2one_barcode"
+                <field name="lot_id" string="Lot/Serial" class="o_pan_whole" column_invisible="not parent.has_lots" invisible="not has_lots" readonly="lot_known" force_save="1" options="{'no_create': True, 'no_open': True}" widget="many2one_barcode"
                     context="{'pan_pickup_line_id': is_serial and parent.kind == 'pickup' and order_line_id}"
                     domain="is_serial and parent.kind == 'pickup' and [('pan_pickup_line_id', '=', order_line_id), ('id', 'not in', parent.lot_ids)] or [('product_id', '=', product_id)]" />
             </xpath>
@@ -52,6 +52,24 @@
             <filter name="group_product" position="after">
                 <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}" groups="stock.group_stock_multi_warehouses" />
             </filter>
+        </field>
+    </record>
+    <record id="handover_kanban" model="ir.ui.view">
+        <field name="model">pan.rental.handover</field>
+        <field name="inherit_id" ref="pan_rental.handover_kanban" />
+        <field name="arch" type="xml">
+            <footer position="before">
+                <field name="lot_id" />
+            </footer>
+        </field>
+    </record>
+    <record id="rental_line_kanban" model="ir.ui.view">
+        <field name="model">sale.order.line</field>
+        <field name="inherit_id" ref="pan_rental.rental_line_kanban" />
+        <field name="arch" type="xml">
+            <footer position="before">
+                <field name="pan_lot_out_ids" widget="many2many_tags" />
+            </footer>
         </field>
     </record>
 </odoo>

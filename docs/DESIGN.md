@@ -97,7 +97,7 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     cart they come in. Order Again leaves rentals out. Something that is rented and sold can be in one cart both ways.
 25. **A cart keeps nothing** until the customer pays, and a change to the cart drops what was held. The period in the cart is
     saved by itself. Carts are not among the rental orders.
-26. **Not coming back** is said at the return, per line. The piece goes off the count, or out of stock with Inventory, and
+26. **Lost**, also broken or sold, is said at the return, per line. The piece goes off the count, or out of stock with Inventory, and
     becomes a line at the sales price that can be changed. Undo puts it back and takes the line off.
 27. **An undone return** may leave somebody else short, because it did happen: the user is told whose order. The pick-up of a
     piece that came back cannot be undone, the return first.
@@ -289,6 +289,14 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     makes it Units; somebody can still choose another unit after that.
 71. **More than 0.** A rental line is never below 0. With 0 a quotation says so and is not confirmed, except for what a customer
     may add. On a confirmed order 0 releases the line.
+
+### Undo on the schedule
+
+72. **A drag says what it did, and Undo puts back exactly that**: the period, every price as it was, also one typed by hand or
+    from an older price list, the line for a longer rental, the serial numbers, rooms and people. All of it or nothing: it is
+    refused when anybody changed the order since, or when the goods are promised to somebody else by now. The state
+    before goes to the browser and back with our signature, for the user who dragged, for one hour; nothing is stored.
+73. **Lost** is the one word for what does not come back: at the return, in the history, the report and on the invoice.
 
 Not there: kits, several periods on one order, planning of routes, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, goods from two warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.

@@ -31,7 +31,7 @@ class RentalHandover(models.Model):
         related="order_line_id.product_id", store=True, precompute=True
     )
     kind = fields.Selection(
-        [("pickup", "Pick-up"), ("return", "Return"), ("lost", "Not Coming Back")],
+        [("pickup", "Pick-up"), ("return", "Return"), ("lost", "Lost")],
         required=True,
         readonly=True,
     )

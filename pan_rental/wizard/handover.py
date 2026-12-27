@@ -146,7 +146,7 @@ class HandoverWizardLine(models.TransientModel):
     )
     quantity = fields.Float(string="Now", digits="Product Unit")
     lost = fields.Float(
-        string="Not Coming Back",
+        string="Lost",
         digits="Product Unit",
         help="Broken, stolen or sold: these do not come back.",
     )

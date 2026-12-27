@@ -27,7 +27,7 @@ class SaleOrderLine(models.Model):
         [
             ("late", "Late"),
             ("longer", "Longer"),
-            ("lost", "Not Coming Back"),
+            ("lost", "Lost"),
             ("deposit", "Deposit"),
             ("deposit_back", "Deposit Refund"),
             ("kept", "Kept from Deposit"),

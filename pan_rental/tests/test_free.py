@@ -2,6 +2,8 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from datetime import timedelta
 
+from lxml import etree
+
 from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -60,6 +62,26 @@ class TestFree(RentalCase):
         order = self.make_order(self.chair, 17)
         order.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
         self.assertIn("204 asked, 200 free", order.pan_rental_warning)
+
+    def test_unit_only_when_it_says_something(self):
+        order = self.make_order(self.chair, 2, confirm=True)
+        self.assertFalse(order.pan_has_other_unit)
+        dozens = self.make_order(self.chair, 2)
+        dozens.order_line.product_uom_id = self.env.ref("uom.product_uom_dozen")
+        self.assertTrue(dozens.pan_has_other_unit)
+        self.env.user.group_ids += self.env.ref("uom.group_uom")
+        arch = etree.fromstring(
+            order.get_view(self.env.ref("sale.view_order_form").id, "form")["arch"]
+        )
+        # Odoo adds one that nobody sees, for who may not see units.
+        [column] = [
+            column
+            for column in arch.xpath(
+                "//field[@name='order_line']/list/field[@name='product_uom_id']"
+            )
+            if column.get("column_invisible") not in ("1", "True")
+        ]
+        self.assertIn("not parent.pan_has_other_unit", column.get("column_invisible"))
 
     def test_not_counted(self):
         self.drill.pan_rental_pieces = 0

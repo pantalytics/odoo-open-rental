@@ -10,9 +10,7 @@ class DepositWizard(models.TransientModel):
     order_id = fields.Many2one("sale.order", required=True, readonly=True)
     currency_id = fields.Many2one(related="order_id.currency_id", related_sudo=False)
     deposit = fields.Monetary(compute="_compute_amounts")
-    costs = fields.Monetary(
-        string="Late and Not Coming Back", compute="_compute_amounts"
-    )
+    costs = fields.Monetary(string="Late and Lost", compute="_compute_amounts")
     keep = fields.Monetary(help="For damage, tax included.")
     reason = fields.Char()
     unpaid = fields.Monetary(

@@ -32,6 +32,17 @@ class SaleOrder(models.Model):
         help="Promised, but not enough pieces are free any more.",
     )
 
+    pan_has_other_unit = fields.Boolean(compute="_compute_pan_has_other_unit")
+
+    @api.depends("order_line.product_uom_id", "order_line.product_id.uom_id")
+    def _compute_pan_has_other_unit(self):
+        """Dozens of a product that is counted by the piece: only then the column Unit says something."""
+        for order in self:
+            order.pan_has_other_unit = any(
+                line.product_id and line.product_uom_id != line.product_id.uom_id
+                for line in order.order_line
+            )
+
     def _pan_get_warehouse(self):
         """Where the pieces are counted; nothing without Inventory."""
         return False

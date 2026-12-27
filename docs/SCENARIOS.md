@@ -104,11 +104,12 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | R10 | T | Cancels with the drill away | Refused, says why | must | unit |
 | R11 | T | Lets the customer sign for what was taken | A page with period, pieces, serial numbers | | unit |
 | R12 | T | What has to go out and come back today | A list for each, late ones first | must | unit, E07 |
-| R13 | P | 190 of 200 back, 10 are broken | Not Coming Back: a line at the sales price, 10 fewer chairs, Undo restores | must | unit, E26 |
+| R13 | P | 190 of 200 back, 10 are broken | Lost: a line at the sales price, 10 fewer chairs, Undo restores | must | unit, E26 |
 | R14 | T | Undoes a return while the drill is promised again | Done, and says whose order is short | must | unit |
 | R15 | T | Undoes the pick-up of a drill that is back and with the next customer | Refused | must | unit, random |
 | R16 | T | Inside the margin / after it | Orange, due / red, late | | unit |
 | R17 | T | Hundreds of days of all of this, in any order | Money, stock and what is free add up | must | random |
+| R18 | T | Rented Products, Pick-ups and Returns and the return on a phone | Product, customer, serial number, Lost and Undo in sight; a row opens the order | must | by a browser at 1440 and 390 |
 
 ## Stock and serial numbers
 
@@ -198,6 +199,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | G05 | T | Late or short | A warning sign | must | unit |
 | G06 | T | A colleague moved the bar in the meantime | Not moved over it, the screen refreshes | must | unit |
 | G07 | T | A late drill | The bar runs on to now | | unit |
+| G08 | T | Drags a confirmed order | A message with the new period and total, and Undo | must | unit, by a browser at 1440 |
+| G09 | T | Presses Undo, also after the price list or an invoice | Period, prices, lines, serial number and room as before | must | unit; period and total by a browser |
+| G10 | T | Presses Undo when a colleague changed the order, or the drill is with somebody else | Refused, nothing changes | must | unit |
+| G11 | T | Fills in 0 pieces on the schedule | Refused | must | unit |
 
 ## Website
 
@@ -255,6 +260,7 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | N18 | T | Switches Plan Shifts off, or uninstalls the module | Shifts that did not start are gone; after uninstalling they stay with the order | must | unit; uninstalling by hand |
 | N19 | B | Moves an order with rooms that is short to another shop | Goes on: a room belongs to no shop | must | unit |
 | N20 | B | The drill is back, the room is not free any more | The filter Short finds the order | must | unit |
+| N21 | B | An order without rooms or people | No column Resources | | unit, by a browser at 1440 |
 
 ## Around it
 
@@ -265,5 +271,5 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | X03 | T | Asks what the drills earned per month | A report by day, product, category | | unit |
 | X04 | T | 500 products, 5,000 orders, asks what is free | Within a second | | 0.03 s; the filter Short 0.7 s |
 | X05 | T | Comes from Enterprise | Every column has a place or a reason | must | [DESIGN](DESIGN.md#coming-from-enterprise) |
-| X06 | T | An order on a laptop, 1440 wide, everything installed | Price and amount in sight; Returned, Invoiced, Serial Numbers and Period to choose | must | E34 |
+| X06 | T | An order on a laptop, 1440 wide, everything installed | Price and amount in sight; Unit when it is not that of the product; Returned, Invoiced, Serial Numbers and Period to choose | must | E34 |
 | X07 | T | 100,000 rental lines, opens the Rental Analysis | In about two seconds, a pivot by month and product in about four; every number as before | must | lab: 100,000 rental and 9,686 cost lines, 647,371 days, two companies, PostgreSQL 16, on 4 shared CPUs at load 4 to 7. Totals 3.8 to 4.6 s, now 0.7 to 0.9; per month 3.6 to 6.0, now 0.6 to 0.8; product 4.0 to 4.4, now 0.8 to 0.9; category 3.5 to 5.8, now 0.8; month and product with totals 6.6 to 8.4, now 3.1 to 4.1; list 10.1 to 11.7, now 1.5 to 2.1. JIT no longer runs. Old and new query compared row by row: no difference |

@@ -366,3 +366,29 @@ class TestLots(RentalStockCase):
         rental.user_id = seller
         with Form(rental.with_user(seller)) as form, form.order_line.edit(0) as line:
             self.assertEqual(line.pan_lot_ids[:], self.a)
+
+    def test_undo_gives_the_same_piece(self):
+        """Moved to days on which the saw is with somebody else, and back."""
+        order = self.make_order(self.saw, days=1, confirm=True)
+        lot = order.order_line.pan_lot_ids
+        other = self.make_order(
+            self.saw, days=1, start=self.start + 7 * DAY, confirm=True
+        )
+        other.order_line.pan_lot_ids = lot
+        before = order._pan_get_undo_state()
+        week = {
+            "pan_rental_start": self.start + 7 * DAY,
+            "pan_rental_stop": self.start + 8 * DAY,
+        }
+        order.write(week)
+        self.assertNotEqual(order.order_line.pan_lot_ids, lot)
+        token = order._pan_offer_undo(before)["token"]
+        order._pan_undo_move(token)
+        self.assertEqual(order.order_line.pan_lot_ids, lot)
+        # Not when that one is promised by then.
+        order.write(week)
+        token = order._pan_offer_undo(before)["token"]
+        self.make_order(self.saw, days=1, confirm=True).order_line.pan_lot_ids = lot
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            order._pan_undo_move(token)
+        self.assertEqual(order.pan_rental_start, self.start + 7 * DAY)

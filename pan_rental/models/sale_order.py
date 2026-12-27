@@ -454,6 +454,7 @@ class SaleOrder(models.Model):
             "type": "ir.actions.act_window",
             "name": self.env._("Pick-ups and Returns"),
             "res_model": "pan.rental.handover",
-            "view_mode": "list",
+            "view_mode": "list,kanban",
+            "mobile_view_mode": "kanban",
             "domain": [("order_id", "=", self.id)],
         }

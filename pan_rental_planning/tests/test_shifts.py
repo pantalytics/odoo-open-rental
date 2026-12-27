@@ -270,3 +270,28 @@ class TestShifts(PlannedCase):
         found = self.env["pan.planning.shift"].search(action["domain"])
         self.assertIn(self.shifts(order), found)
         self.assertFalse(found.resource_id & self.people)
+
+    def test_undo_gives_the_same_room(self):
+        order = self.make_order(self.room, days=1, confirm=True)
+        room = order.order_line.pan_resource_ids
+        self.assertTrue(order.pan_has_resources)
+        self.shift(room, self.start + 7 * DAY)
+        before = order._pan_get_undo_state()
+        order.write(
+            {
+                "pan_rental_start": self.start + 7 * DAY,
+                "pan_rental_stop": self.start + 8 * DAY,
+            }
+        )
+        self.assertNotEqual(order.order_line.pan_resource_ids, room)
+        order._pan_undo_move(order._pan_offer_undo(before)["token"])
+        self.assertEqual(order.order_line.pan_resource_ids, room)
+        self.assertEqual(order._pan_get_undo_state(), before)
+
+    def test_no_column_without_resources(self):
+        order = self.make_order(self.drill, confirm=True)
+        self.assertFalse(order.pan_has_resources)
+        arch = self.env["sale.order"].get_view(
+            self.env.ref("sale.view_order_form").id, "form"
+        )["arch"]
+        self.assertIn("not parent.pan_has_resources", arch)

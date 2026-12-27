@@ -41,6 +41,7 @@
                 <widget name="web_ribbon" title="Due" bg_color="text-bg-warning" invisible="not pan_is_due" />
                 <field name="pan_is_late" invisible="1" />
                 <field name="pan_is_due" invisible="1" />
+                <field name="pan_has_other_unit" invisible="1" />
             </div>
             <xpath expr="//group[@name='order_details']" position="inside">
                 <field name="pan_rental_start" invisible="not pan_is_rental" required="pan_is_rental" readonly="state == 'cancel' or locked" />
@@ -86,7 +87,11 @@
                 <field name="pan_qty_returned" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="hide" />
                 <field name="pan_qty_lost" column_invisible="not parent.pan_is_rental or parent.state != 'sale'" invisible="not pan_is_rental" optional="hide" />
             </xpath>
-            <!-- Price and amount have to fit on a laptop: Invoiced is one of the columns to choose. -->
+            <!-- Price and amount have to fit on a laptop: Invoiced is one of the columns to choose, and Unit is there while
+                 it can be chosen, and after that when it is another one than that of the product. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_id']" position="attributes">
+                <attribute name="column_invisible">parent.pan_is_rental and parent.state == 'sale' and not parent.pan_has_other_unit</attribute>
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="attributes">
                 <attribute name="column_invisible">parent.state != 'sale' or parent.pan_is_rental</attribute>
             </xpath>

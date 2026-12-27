@@ -252,8 +252,8 @@ class TestShifts(PlannedCase):
     def test_orders_from_before(self):
         self.room.pan_is_planned = False
         order = self.make_order(self.room, 4, confirm=True)
-        self.room.pan_is_planned = True
-        post_init_hook(self.env)
+        manager = self.user("product manager", "product.group_product_manager")
+        self.room.with_user(manager).pan_is_planned = True
         shifts = self.shifts(order)
         self.assertEqual((len(shifts), len(shifts.resource_id)), (4, 3))
         post_init_hook(self.env)
@@ -287,6 +287,8 @@ class TestShifts(PlannedCase):
         order._pan_undo_move(order._pan_offer_undo(before)["token"])
         self.assertEqual(order.order_line.pan_resource_ids, room)
         self.assertEqual(order._pan_get_undo_state(), before)
+        # Nobody has to tell a room.
+        self.assertFalse(self.shifts(order).to_resend)
 
     def test_no_column_without_resources(self):
         order = self.make_order(self.drill, confirm=True)

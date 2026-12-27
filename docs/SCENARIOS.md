@@ -257,7 +257,7 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | N15 | B | 100 rooms and 5,000 shifts | Free in 0.2 s, confirming 0.5 s, the website calendar of 3 years 2.4 s | must | measured |
 | N16 | B | Puts the number of rooms on 0, and rents them to somebody else | The rooms are free | must | unit |
 | N17 | P | Divides a photographer over Ann and Bob, or a guest over two rooms; then the order changes | It stays; what does not fit any more goes, and the planners are told | must | unit |
-| N18 | T | Switches Plan Shifts off, or uninstalls the module | Shifts that did not start are gone; after uninstalling they stay with the order | must | unit; uninstalling by hand |
+| N18 | T | Switches Plan Shifts off or on, or uninstalls the module | Off is refused while confirmed rentals are not over; on gives those their shifts; after uninstalling the shifts stay with the order | must | unit; uninstalling by hand |
 | N19 | B | Moves an order with rooms that is short to another shop | Goes on: a room belongs to no shop | must | unit |
 | N20 | B | The drill is back, the room is not free any more | The filter Short finds the order | must | unit |
 | N21 | B | An order without rooms or people | No column Resources | | unit, by a browser at 1440 |

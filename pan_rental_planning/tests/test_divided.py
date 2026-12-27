@@ -7,7 +7,7 @@ from freezegun import freeze_time
 
 from odoo.exceptions import UserError
 from odoo.fields import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from .common import PlannedCase, utc
 
@@ -132,6 +132,17 @@ class TestDivided(PlannedCase):
         self.assertEqual(self.rows(), [(self.ann, utc(15, 9), utc(15, 15))])
         self.assertTrue(any("Check the shifts of Ann, Bob" in text for text in told))
 
+    def test_undo_only_with_both_parts(self):
+        before = self.order._pan_get_undo_state()
+        self.order.pan_rental_stop += HOUR
+        offer = self.order._pan_offer_undo(before)
+        self.order._pan_undo_move(offer["token"])
+        self.assertEqual(self.order._pan_get_undo_state(), before)
+        self.order.pan_rental_stop = utc(14, 11)
+        self.assertEqual(len(self.shifts(self.order)), 1)
+        # Bob's part is gone, and Undo cannot bring it back.
+        self.assertFalse(self.order._pan_offer_undo(before))
+
     def test_an_open_part(self):
         self.second.resource_id = False
         self.assertEqual(self.order.pan_shift_count, "0 / 1")
@@ -188,14 +199,33 @@ class TestReleased(PlannedCase):
         order.order_line.product_id = self.drill
         self.assertFalse(self.shifts(order))
 
-    def test_planning_switched_off(self):
-        running = self.make_order(self.room, confirm=True)
-        later = self.make_order(self.room, 2, self.start + 5 * DAY, confirm=True)
-        with freeze_time(self.start + HOUR):
-            self.room.product_tmpl_id.pan_is_planned = False
-        self.assertFalse(self.shifts(later))
-        # Somebody is in that room.
-        self.assertEqual(len(self.shifts(running)), 1)
+    def test_not_off_while_rented(self):
+        """Off would let go of the rooms, and stop counting them."""
+        order = self.make_order(self.room, 2, confirm=True)
+        shifts = self.shifts(order)
+        template = self.room.product_tmpl_id
+        for vals in (
+            {"pan_is_planned": False},
+            {"pan_rent_ok": False},
+            {"pan_planning_role_id": False},
+            {"type": "consu"},
+        ):
+            with self.subTest(vals), self.assertRaises(UserError):
+                template.write(vals)
+        with self.assertRaises(UserError), Form(template) as form:
+            form.pan_is_planned = False
+        template.invalidate_recordset()
+        self.assertEqual(self.shifts(order), shifts)
+        with freeze_time(order.pan_rental_stop + HOUR):
+            template.pan_is_planned = False
+        self.assertEqual(self.shifts(order), shifts)
+
+    def test_off_after_cancelling(self):
+        order = self.make_order(self.room, confirm=True)
+        self.make_order(self.room)
+        order._action_cancel()
+        self.room.pan_is_planned = False
+        self.assertFalse(self.room.pan_is_planned)
 
     def test_another_field_or_role(self):
         order = self.make_order(self.room, confirm=True)
@@ -203,8 +233,6 @@ class TestReleased(PlannedCase):
         self.assertEqual(len(self.shifts(order)), 1)
         self.room.pan_planning_role_id = self.photo_role
         self.assertEqual(len(self.shifts(order)), 1)
-        self.room.write({"pan_is_planned": False, "pan_planning_role_id": False})
-        self.assertFalse(self.shifts(order))
 
     def test_a_photographer_is_no_room(self):
         """What is free of the rooms does not count the photographer on the same order."""

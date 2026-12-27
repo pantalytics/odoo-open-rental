@@ -9,6 +9,8 @@ from odoo.addons.pan_planning.tools import take_turns
 from odoo.addons.pan_rental.models.product_product import LATE_AWAY
 from odoo.addons.pan_rental.tools import Use
 
+from ..away import is_material
+
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
@@ -149,20 +151,19 @@ class SaleOrderLine(models.Model):
         free = missing & away.get_free(start, stop, line.order_id)
         for shift in line.pan_shift_ids:
             if free and shift.resource_id not in had:
-                shift._write_shifts({"resource_id": free[0].id})
+                values = {"resource_id": free[0].id}
+                if is_material(free[0]):
+                    # There is nobody to tell.
+                    values["to_resend"] = False
+                shift._write_shifts(values)
                 free -= free[0]
 
-    def _pan_release_shifts(self, running=True):
-        """These rooms and people are free again. What is over stays: that was worked.
-
-        :param running: also what started already
-        """
+    def _pan_release_shifts(self):
+        """These rooms and people are free again. What is over stays: that was worked."""
         now = fields.Datetime.now()
         lines = self.sudo()
         for order, mine in lines.grouped("order_id").items():
-            shifts = mine.pan_shift_ids.filtered(
-                lambda shift: (shift.stop if running else shift.start) > now
-            )
+            shifts = mine.pan_shift_ids.filtered(lambda shift: shift.stop > now)
             names = shifts._pan_filter_told().resource_id.mapped("name")
             shifts.unlink()
             order._pan_tell_changed(names)

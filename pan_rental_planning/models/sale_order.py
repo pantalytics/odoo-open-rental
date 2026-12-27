@@ -106,6 +106,12 @@ class SaleOrder(models.Model):
             self.filtered("pan_is_rental")._pan_get_rental_lines()._pan_release_shifts()
         return result
 
+    def _pan_offer_undo(self, before):
+        """Not when a part of a divided shift went: Undo does not bring that back."""
+        had = sum(len(values["shifts"]) for __, values in before["lines"])
+        offer = super()._pan_offer_undo(before)
+        return len(self.sudo().order_line.pan_shift_ids) >= had and offer
+
     # ------------------------------------------------------------------------------------------------ shifts
 
     def _pan_plan_shifts(self):

@@ -6,6 +6,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.addons.pan_planning.availability import Availability, get_resources
 from odoo.addons.pan_rental.tools import Use
+from odoo.exceptions import UserError
 from odoo.fields import Domain
 
 from ..away import Away
@@ -39,20 +40,39 @@ class ProductTemplate(models.Model):
             vals.keys()
         ):
             return super().write(vals)
-        planned = self._pan_filter_planned()
+        before = self._pan_filter_planned()
         result = super().write(vals)
-        gone = planned - self._pan_filter_planned()
-        if gone:
-            # Nothing follows these shifts from now on. Who is in a room stays there until its shift ends.
-            self.env["sale.order.line"].sudo().search(
+        planned = self._pan_filter_planned()
+        if rented := (before - planned)._pan_get_rented_lines():
+            # The rooms would be let go of and not counted any more, with the guests still to come.
+            raise UserError(
+                self.env._(
+                    "%s has confirmed rentals that are not over. Until then it keeps Rental, Plan Shifts and a role.",
+                    ", ".join(rented.product_id.product_tmpl_id.mapped("name")),
+                )
+            )
+        (planned - before)._pan_plan_rented()
+        return result
+
+    def _pan_get_rented_lines(self):
+        """What was confirmed of these products, in any company, and is not over."""
+        return (
+            self.env["sale.order.line"]
+            .sudo()
+            .search(
                 [
-                    ("product_id.product_tmpl_id", "in", gone.ids),
+                    ("product_id.product_tmpl_id", "in", self.ids),
                     ("pan_is_rental", "=", True),
                     ("state", "=", "sale"),
-                    ("pan_shift_ids.start", ">", fields.Datetime.now()),
+                    ("pan_rental_stop", ">", fields.Datetime.now()),
                 ]
-            )._pan_release_shifts(running=False)
-        return result
+            )
+            .filtered(lambda line: line._pan_get_units() and not line._pan_is_back())
+        )
+
+    def _pan_plan_rented(self):
+        """Rentals that are running or still to come get their shifts now. What does not fit becomes an open shift."""
+        self._pan_get_rented_lines().order_id._pan_take(refuse=False)
 
 
 class ProductProduct(models.Model):

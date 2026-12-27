@@ -21,7 +21,11 @@ class SaleOrder(models.Model):
         for order in self:
             lines = order.sudo()._pan_get_planned_lines()
             asked = sum(line._pan_get_units() for line in lines)
-            planned = len(lines.pan_shift_ids.filtered("resource_id"))
+            planned = sum(
+                all(shift.resource_id for shift in track)
+                for line in lines
+                for track in line.pan_shift_ids._pan_get_tracks()
+            )
             order.pan_shift_count = f"{planned} / {asked}" if asked else False
             order.pan_is_unplanned = planned < asked
 
@@ -93,7 +97,7 @@ class SaleOrder(models.Model):
     def write(self, vals):
         result = super().write(vals)
         if vals.get("state") in ("draft", "sent", "cancel"):
-            self._pan_drop_shifts()
+            self.filtered("pan_is_rental")._pan_get_rental_lines()._pan_release_shifts()
         return result
 
     # ------------------------------------------------------------------------------------------------ shifts
@@ -113,46 +117,72 @@ class SaleOrder(models.Model):
             max(stop for __, stop in periods.values()),
             self.company_id,
         )
-        is_started = self._pan_is_started()
+        broken = []
         # What stays first, so that nobody else on this order gets it.
         for line, (start, stop) in periods.items():
-            away = aways[line.product_id]
-            gone = line.pan_shift_ids.browse()
-            if line._pan_get_kept() > 0:
-                mine = line.pan_shift_ids.sorted(lambda s: (not s.resource_id, s.id))
-                gone = mine[line._pan_get_units() :] | mine.filtered(
-                    lambda shift: not shift.resource_id
-                )
-                for shift in mine - gone:
-                    was = shift.pan_rental_start, shift.pan_rental_stop
-                    is_less = all(was) and was[0] <= start and stop <= was[1]
-                    if (
-                        not is_less
-                        and not is_started
-                        and not away.is_kept(shift, start, stop, self)
-                    ):
-                        gone |= shift
-            away.drop_own(self, gone)
-            (line.pan_shift_ids - gone)._pan_follow(start, stop)
+            gone, divided = self._pan_get_surplus(line, start, stop, aways)
+            broken += divided.resource_id.mapped("name")
+            aways[line.product_id].drop_own(self, gone)
+            for track in (line.pan_shift_ids - gone)._pan_get_tracks():
+                track._pan_follow(start, stop)
             gone.unlink()
         for line, (start, stop) in periods.items():
-            if (
-                line._pan_get_kept() > 0
-                and len(line.pan_shift_ids) < line._pan_get_units()
-            ):
+            missing = line._pan_get_units() - len(line.pan_shift_ids._pan_get_tracks())
+            if missing > 0 and not line._pan_is_back():
                 free = aways[line.product_id].get_free(start, stop, self)
-                self._pan_plan_line(line, start, stop, free)
+                self._pan_plan_line(line, start, stop, free, missing)
         changed = [
             name
             for id_, name in names.items()
             if not (shift := shifts.browse(id_).exists()) or shift.to_resend
         ]
         self._pan_tell_changed(changed)
+        self._pan_tell_changed(broken, divided=True)
 
-    def _pan_plan_line(self, line, start, stop, free):
+    def _pan_get_surplus(self, line, start, stop, aways):
+        """The shifts that do not go on with a line in this period, and of these the ones a planner had divided."""
+        now = fields.Datetime.now()
+        none = line.pan_shift_ids.browse()
+        gone, divided = none, none
+        if line._pan_is_back():
+            return gone, divided
+        units, made = line._pan_get_units(), 0
+        tracks = line.pan_shift_ids._pan_get_tracks()
+        for track in sorted(
+            tracks, key=lambda track: (not track.resource_id, track[0].id)
+        ):
+            if len(track) == 1 and not track.resource_id:
+                gone |= track
+                continue
+            # What a planner added counts, and is only taken away when nothing is rented.
+            made += any(shift.pan_rental_start for shift in track)
+            if not units or made > units:
+                gone |= track.filtered(lambda shift: shift.stop > now)
+                continue
+            was = track._pan_get_was()
+            is_less = was and was[0] <= start and stop <= was[1]
+            if (
+                is_less
+                or self._pan_is_started()
+                or aways[line.product_id].is_kept(track, start, stop, self)
+            ):
+                kept = none.union(
+                    *(row[0] for row in track._pan_get_moved(start, stop))
+                )
+                left = track - kept
+            else:
+                left = track
+            gone |= left
+            if left and len(track) > 1:
+                divided |= track
+        return gone, divided
+
+    def _pan_plan_line(self, line, start, stop, free, missing):
         """Auto Plan for exactly this period. A room is planned at once; people hear of it when the planner publishes."""
         units = line._pan_get_units()
-        result = line._pan_auto_plan(start, stop, units=units, among={line: free})
+        # Auto Plan counts shifts, also those of one piece that a planner divided.
+        count = len(line.pan_shift_ids) + missing
+        result = line._pan_auto_plan(start, stop, units=count, among={line: free})
         made = result["shifts"]
         left, __ = result["left"].get(line, (0, None))
         if left:
@@ -175,19 +205,9 @@ class SaleOrder(models.Model):
             lambda shift: shift.resource_id and is_material(shift.resource_id)
         )._write_shifts({"state": "published", "to_resend": False})
 
-    def _pan_drop_shifts(self):
-        """Not rented after all. What is over stays: that was worked."""
-        now = fields.Datetime.now()
-        for order in self.sudo().filtered("pan_is_rental"):
-            shifts = order._pan_get_rental_lines().pan_shift_ids.filtered(
-                lambda shift: shift.stop > now
-            )
-            names = shifts._pan_filter_told().resource_id.mapped("name")
-            shifts.unlink()
-            order._pan_tell_changed(names)
-
-    def _pan_tell_changed(self, names):
-        """People who were told about a shift hear of the change when a planner publishes: say so to the planners."""
+    def _pan_tell_changed(self, names, divided=False):
+        """People who were told about a shift hear of the change when a planner publishes: say so to the planners. And
+        what they divided over more people, and does not fit any more, is theirs to look at."""
         if not names:
             return
         planners = self.env.ref(PLANNER).sudo().all_user_ids
@@ -196,10 +216,15 @@ class SaleOrder(models.Model):
         ):
             if user == self.env.user:
                 continue
-            text = self.with_context(lang=user.lang).env._(
-                "%(order)s changed. Publish the schedule to tell %(names)s.",
-                order=self.name,
-                names=", ".join(sorted(set(names))),
+            env = self.with_context(lang=user.lang).env
+            values = {"order": self.name, "names": ", ".join(sorted(set(names)))}
+            text = (
+                env._("%(order)s changed. Check the shifts of %(names)s.", **values)
+                if divided
+                else env._(
+                    "%(order)s changed. Publish the schedule to tell %(names)s.",
+                    **values,
+                )
             )
             self.env["mail.thread"].sudo().with_context(lang=user.lang).message_notify(
                 subject=text,

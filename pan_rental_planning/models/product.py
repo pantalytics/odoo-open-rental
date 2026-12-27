@@ -24,6 +24,36 @@ class ProductTemplate(models.Model):
         for product in planned:
             product.product_tmpl_id.pan_rental_pieces = pieces[product]
 
+    def _pan_filter_planned(self):
+        return self.filtered(
+            lambda template: (
+                template.type == "service"
+                and template.pan_rent_ok
+                and template.pan_is_planned
+                and template.sudo().pan_planning_role_id
+            )
+        )
+
+    def write(self, vals):
+        if not {"type", "pan_rent_ok", "pan_is_planned", "pan_planning_role_id"} & (
+            vals.keys()
+        ):
+            return super().write(vals)
+        planned = self._pan_filter_planned()
+        result = super().write(vals)
+        gone = planned - self._pan_filter_planned()
+        if gone:
+            # Nothing follows these shifts from now on. Who is in a room stays there until its shift ends.
+            self.env["sale.order.line"].sudo().search(
+                [
+                    ("product_id.product_tmpl_id", "in", gone.ids),
+                    ("pan_is_rental", "=", True),
+                    ("state", "=", "sale"),
+                    ("pan_shift_ids.start", ">", fields.Datetime.now()),
+                ]
+            )._pan_release_shifts(running=False)
+        return result
+
 
 class ProductProduct(models.Model):
     """A room or a photographer: there are as many as have the role in Planning, and they are free when they are free
@@ -44,12 +74,7 @@ class ProductProduct(models.Model):
 
     def _pan_filter_planned(self):
         return self.filtered(
-            lambda product: (
-                product.type == "service"
-                and product.pan_rent_ok
-                and product.pan_is_planned
-                and product.sudo().pan_planning_role_id
-            )
+            lambda product: product.product_tmpl_id._pan_filter_planned()
         )
 
     def _pan_get_pieces(self, company, warehouse=False):

@@ -171,3 +171,48 @@ class TestFixedPrice(RentalCase):
                     ]
                 }
             )
+
+    def test_prices_of_another_company(self):
+        """On a product that both sell, and the form of the product still opens and saves."""
+        self.env.user.group_ids |= self.env.ref("product.group_product_pricelist")
+        other = self.env["res.company"].create({"name": "Other"})
+        shared = self.make_product("Shared", {self.day: 5}).product_tmpl_id
+        self.assertFalse(shared.company_id)
+        ours, theirs, everybody = self.env["product.pricelist"].create(
+            [
+                {
+                    "name": name,
+                    "company_id": company.id,
+                    "pan_rental_price_ids": [
+                        Command.create(
+                            {
+                                "product_tmpl_id": shared.id,
+                                "period_id": self.day.id,
+                                "price": price,
+                            }
+                        )
+                    ],
+                }
+                for name, company, price in (
+                    ("Ours", self.company, 4),
+                    ("Theirs", other, 3),
+                    ("Everybody", self.env["res.company"], 2),
+                )
+            ]
+        )
+        self.assertEqual(theirs.pan_rental_price_ids.price, 3)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        user = self.salesman(
+            "prices", "sales_team.group_sale_manager,product.group_product_manager"
+        )
+        Price = self.env["pan.rental.price"].with_user(user)
+        found = Price.search([("product_tmpl_id", "=", shared.id)])
+        self.assertEqual(sorted(found.mapped("price")), [2, 4, 5])
+        with self.assertRaises(AccessError):
+            Price.browse(theirs.pan_rental_price_ids.id).read(["price"])
+        with Form(shared.with_user(user)) as form:
+            self.assertEqual(len(form.pan_rental_price_ids), 3)
+            form.name = "Shared 2"
+        self.assertEqual(len(shared.pan_rental_price_ids), 4)
+        self.assertTrue(ours and everybody)

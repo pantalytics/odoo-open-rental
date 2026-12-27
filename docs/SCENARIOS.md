@@ -78,7 +78,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | V05 | P | Setting up, by the hour, on the order of a tent | A task and the buttons; the hours are invoiced, also of one month; the tent is not picked up by them | must | unit, looked at 1440 |
 | V06 | P | Rents out a photographer for a day at 100 who works 8 hours | 100, not 800 | must | unit |
 | V07 | P | Moves the return of an order with a task | The task is due then, unless somebody chose a date | | unit |
-| V08 | T | Updates with rooms that waited for a pick-up | They go by the clock; what is out is still returned | must | tried: upgraded from 19.0.1.3.1, looked with SQL |
+| V08 | T | Updates with rooms on confirmed orders | They keep their Pick Up and Return, nothing changes; new orders go by the clock | must | tried: upgraded from 19.0.1.3.1, the same six orders before and after in SQL |
+| V09 | B | Ticks Pick-up and Return, or sets a deposit, on a room that was rented before | Finished and running orders stay as they are, no credit note; the next order has a pick-up | must | unit |
+| V10 | B | Takes the deposit off the product while a guest has paid it | Return and Refund Deposit are still there | must | unit |
+| V11 | T | A shared product with a price on a pricelist of another company | Not seen by the first company, not even its amount | must | unit |
 
 ## Pick-up and return
 
@@ -237,6 +240,11 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | N13 | B | The rental schedule by Resource | A row per room and person | must | unit, looked at 1440 |
 | N14 | V | The website: all rooms are taken for days | Those days are in the list the calendar strikes through, and refused when asked | must | asked the running site by hand, days and offer |
 | N15 | B | 100 rooms and 5,000 shifts | Free in 0.2 s, confirming 0.5 s, the website calendar of 3 years 2.4 s | must | measured |
+| N16 | B | Puts the number of rooms on 0, and rents them to somebody else | The rooms are free | must | unit |
+| N17 | P | Divides a photographer over Ann and Bob, or a guest over two rooms; then the order changes | It stays; what does not fit any more goes, and the planners are told | must | unit |
+| N18 | T | Switches Plan Shifts off, or uninstalls the module | Shifts that did not start are gone; after uninstalling they stay with the order | must | unit; uninstalling by hand |
+| N19 | B | Moves an order with rooms that is short to another shop | Goes on: a room belongs to no shop | must | unit |
+| N20 | B | The drill is back, the room is not free any more | The filter Short finds the order | must | unit |
 
 ## Around it
 

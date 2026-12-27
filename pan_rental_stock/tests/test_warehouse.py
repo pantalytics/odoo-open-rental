@@ -19,6 +19,18 @@ class TestWarehouse(RentalStockCase):
             {"name": "North", "code": "NRD", "company_id": cls.company.id}
         )
 
+    def test_a_room_belongs_to_no_shop(self):
+        """Short already, and it does not get shorter in the other shop. What is in stock there is a new promise."""
+        room = self.make_product("Room", {self.day: 80}, pieces=2, type="service")
+        order = self.make_order(room, 2, confirm=True)
+        room.pan_rental_pieces = 1
+        order.warehouse_id = self.north
+        self.assertTrue(order.pan_is_short)
+        self.assertEqual(order.warehouse_id, self.north)
+        order = self.make_order(self.table, 2, confirm=True)
+        with self.assertRaises(UserError):
+            order.warehouse_id = self.north
+
     def count(self, product, warehouse):
         return product._pan_get_pieces(self.company, warehouse)[product]
 
@@ -135,6 +147,41 @@ class TestWarehouse(RentalStockCase):
         self.assertEqual(self.on_shelf(self.table), 5)
         with self.assertRaisesRegex(UserError, "chosen at the return"):
             order.warehouse_id = self.warehouse
+
+    def test_sold_goods_have_a_delivery(self):
+        """That one would stay in the first shop. Confirming again makes it in the other, for what is still to go."""
+        self.napkin.is_storable = True
+        self.put(self.napkin, 10)
+        for product in (self.table, self.napkin):
+            self.env["stock.quant"]._update_available_quantity(
+                product, self.north.lot_stock_id, 5
+            )
+        order = self.make_order(self.table, 1)
+        order.order_line = [
+            (0, 0, {"product_id": self.napkin.id, "product_uom_qty": 4})
+        ]
+        order.action_confirm()
+        delivery = order.picking_ids
+        delivery.move_ids.write({"quantity": 1, "picked": True})
+        delivery.with_context(skip_backorder=True)._action_done()
+        rest = order.picking_ids - delivery
+        self.assertEqual((delivery.state, len(rest)), ("done", 1))
+        seller = self.salesman("shop", "sales_team.group_sale_salesman_all_leads")
+        with self.assertRaisesRegex(UserError, rest.name), self.env.cr.savepoint():
+            order.with_user(seller).warehouse_id = self.north
+        self.assertEqual(order.warehouse_id, self.warehouse)
+        order._action_cancel()
+        order.action_draft()
+        order.warehouse_id = self.north
+        order.action_confirm()
+        self.assertEqual(rest.state, "cancel")
+        new = order.picking_ids - delivery - rest
+        self.assertEqual(new.location_id, self.north.lot_stock_id)
+        self.assertEqual(new.move_ids.product_uom_qty, 3)
+        free = self.table._pan_get_free(
+            order.pan_rental_start, order.pan_rental_stop, self.company, self.north
+        )
+        self.assertEqual(free[self.table], 4)
 
     def test_what_is_held_is_looked_up_again(self):
         order = self.make_order(self.table, 4)

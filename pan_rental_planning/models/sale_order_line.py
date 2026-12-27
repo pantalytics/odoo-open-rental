@@ -9,8 +9,6 @@ from odoo.addons.pan_planning.tools import take_turns
 from odoo.addons.pan_rental.models.product_product import LATE_AWAY
 from odoo.addons.pan_rental.tools import Use
 
-from ..away import is_material
-
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
@@ -63,6 +61,21 @@ class SaleOrderLine(models.Model):
             return super()._pan_get_units()
         return ceil(round(self._pan_in_product_unit(self.product_uom_qty), 2))
 
+    def _pan_is_back(self):
+        """Everything came back. A line of which the number is 0 never had anything."""
+        self.ensure_one()
+        return (
+            self.pan_qty_returned + self.pan_qty_lost > 0 and self._pan_get_kept() <= 0
+        )
+
+    def _pan_get_planned_tracks(self):
+        """The shifts per room or person that is known, or that a planner divided."""
+        return [
+            track
+            for track in self.pan_shift_ids._pan_get_tracks()
+            if len(track) > 1 or track.resource_id
+        ]
+
     def _pan_get_shift_period(self):
         """From when until when the customer has it: the period of the order, or what was picked up sooner and is all
         back sooner. While a part is still away nobody knows which one came back."""
@@ -72,7 +85,7 @@ class SaleOrderLine(models.Model):
         start = min(
             [start, *done.filtered(lambda h: h.kind == "pickup").mapped("date")]
         )
-        if done and self._pan_get_kept() <= 0:
+        if self._pan_is_back():
             last = max(done.filtered(lambda h: h.kind != "pickup").mapped("date"))
             # A shift is at least a minute.
             stop = min(stop, max(last, start + timedelta(minutes=1)))
@@ -85,16 +98,43 @@ class SaleOrderLine(models.Model):
         if self.pan_qty_out > 0 and stop < now:
             stop = now + LATE_AWAY
         rest = timedelta(hours=self.product_id.pan_preparation_hours)
-        shifts = self.pan_shift_ids.filtered("resource_id")
-        for shift in shifts:
-            begin, end = shift.start, shift.stop
-            if is_material(shift.resource_id):
-                # The customer has the room for the whole period, whatever a planner does with the shift.
-                begin, end = min(begin, start), max(end, stop)
-            yield Use(begin - rest, end, 1, self.order_id, (shift.resource_id.id,))
-        left = self._pan_get_units() - len(shifts)
+        tracks = self._pan_get_planned_tracks()
+        for track in tracks:
+            for shift, begin, end in track._pan_get_taken(start, stop):
+                ids = tuple(shift.resource_id.ids)
+                yield Use(begin - rest, end, 1, self.order_id, ids)
+        left = self._pan_get_units() - len(tracks)
         if left > 0:
             yield Use(start - rest, stop, left, self.order_id)
+
+    def write(self, vals):
+        if {"product_id", "pan_is_rental"} & vals.keys():
+            # The room of another product, or of what is sold from now on.
+            self.filtered(
+                lambda line: (
+                    line.pan_is_rental
+                    and (
+                        vals.get("product_id", line.product_id.id) != line.product_id.id
+                        or not vals.get("pan_is_rental", True)
+                    )
+                )
+            )._pan_release_shifts()
+        return super().write(vals)
+
+    def _pan_release_shifts(self, running=True):
+        """These rooms and people are free again. What is over stays: that was worked.
+
+        :param running: also what started already
+        """
+        now = fields.Datetime.now()
+        lines = self.sudo()
+        for order, mine in lines.grouped("order_id").items():
+            shifts = mine.pan_shift_ids.filtered(
+                lambda shift: (shift.stop if running else shift.start) > now
+            )
+            names = shifts._pan_filter_told().resource_id.mapped("name")
+            shifts.unlink()
+            order._pan_tell_changed(names)
 
     # ------------------------------------------------------------------------------------------ on a timeline
 

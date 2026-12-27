@@ -88,6 +88,7 @@ class SaleOrderLine(models.Model):
     @api.depends(
         "product_uom_id",
         "product_uom_qty",
+        "pan_has_pickup",
         "order_id.pan_rental_status",
         "pan_handover_ids.quantity",
         "pan_handover_ids.kind",
@@ -102,11 +103,6 @@ class SaleOrderLine(models.Model):
             if line.qty_delivered_method == "pan_rental":
                 quantities[line] = line._pan_get_delivered()
         return quantities
-
-    def _pan_has_pickup(self):
-        self.ensure_one()
-        template = self.product_id.product_tmpl_id
-        return not template or template._pan_has_pickup()
 
     def _pan_get_delivered(self):
         """What was picked up, or all of it once the rental runs when there is nothing to pick up."""
@@ -289,7 +285,11 @@ class SaleOrderLine(models.Model):
         )
 
     def _pan_refuse_counts(self, vals_list):
-        """Only a pick-up or return changes what is away."""
+        """Only a pick-up or return changes what is away, and only confirming says whether there is one."""
+        if not self.env.su and any("pan_has_pickup" in vals for vals in vals_list):
+            raise UserError(
+                self.env._("Pick-up and Return is set on the product, for new orders.")
+            )
         for line, vals in zip(self, vals_list):
             counted = {
                 "qty_delivered": line._pan_sum_handovers("pickup"),

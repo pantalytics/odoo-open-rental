@@ -91,9 +91,27 @@ class SaleOrder(models.Model):
                             order.name,
                         )
                     )
+            moved._pan_check_deliveries()
             # What is held for a customer who pays was looked up in the other shop.
             moved._pan_drop_hold()
         return super().write(vals)
+
+    def _pan_check_deliveries(self):
+        """Sold goods on a confirmed order have Odoo's own delivery, and that stays in the old shop. Cancelling only the
+        delivery leaves them without one; confirming again makes one in the new shop for what is still to deliver."""
+        for order in self.filtered(lambda order: order.state == "sale"):
+            pickings = order.sudo().picking_ids.filtered(
+                lambda picking: picking.state != "cancel"
+            )
+            if pickings:
+                raise UserError(
+                    self.env._(
+                        "%(order)s has delivery %(deliveries)s: to change the warehouse, cancel the order, set it "
+                        "to quotation, choose the warehouse and confirm again.",
+                        order=order.name,
+                        deliveries=", ".join(pickings.mapped("name")),
+                    )
+                )
 
     @api.model
     def _pan_get_short_at(self, warehouse, products):

@@ -89,6 +89,9 @@ class ProductProduct(models.Model):
 
     # -------------------------------------------------------------------------------------------------- free
 
+    def _pan_is_in_shop(self):
+        return self.is_storable
+
     def _pan_get_pieces(self, company, warehouse=False):
         """Goods with stock: what is in the warehouse, plus what customers have of it. Nobody types that number."""
         stored = self.filtered("is_storable")

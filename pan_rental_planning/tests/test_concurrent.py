@@ -84,3 +84,31 @@ class TestRoomConcurrent(test_concurrent.TestConcurrent):
         self.assertIsInstance(
             next(result for result in results if result is not True), UserError
         )
+
+    def test_both_waited_for_the_room(self):
+        """A serial number that goes to another shop plans the rest of its order again, for more orders at a time."""
+        with self.transaction() as cr:
+            env = self.env(cr)
+            room = env["resource.resource"].browse(self.room[0])
+            spare = room.copy({"pan_role_ids": [(6, 0, room.pan_role_ids.ids)]})
+            orders = env["sale.order"].browse(self.ids[0])
+            orders.action_confirm()
+            self.assertEqual(len(orders.order_line.pan_shift_ids), 2)
+            orders.order_line.pan_shift_ids.resource_id = False
+            self.env(cr).flush_all()
+            spare.unlink()
+        results = self.both(
+            *(
+                lambda env, order=order: (
+                    env["sale.order"].browse(order)._pan_choose_pieces() or True
+                )
+                for order in self.ids[0]
+            )
+        )
+        self.assertEqual(results, [True, True])
+        with self.transaction() as cr:
+            shifts = self.env(cr)["pan.planning.shift"].search(
+                [("role_id", "=", self.room[1])]
+            )
+            self.assertEqual(len(shifts), 2)
+            self.assertEqual(len(shifts.filtered("resource_id")), 1)

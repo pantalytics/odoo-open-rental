@@ -90,6 +90,10 @@ class ProductProduct(models.Model):
             )
         return result
 
+    def _pan_is_in_shop(self):
+        """Whether it is counted per shop, so that another shop is a new promise."""
+        return False
+
     def write(self, vals):
         if vals.get("pan_rental_pieces") and "pan_none_left" not in vals:
             # New ones: from now on 0 means not counted again.

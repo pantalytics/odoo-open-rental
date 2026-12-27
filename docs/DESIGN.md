@@ -175,8 +175,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 46. **A rented service goes by the clock**, such as a room, a storage unit or an insurance: Reserved until the start, Picked-up until
     the return, then Returned, without a button, and never late. It is delivered from the start. The status moves once an hour. The
     pieces are counted as always. A hotel that checks guests in ticks Pick-up and Return on the product. A deposit always has
-    one: it goes back at the return. With a drill on the same order, the drill says how far the order is. What was picked up before the
-    box was cleared is still returned.
+    one: it goes back at the return. With a drill on the same order, the drill says how far the order is. Whether a line has a pick-up is
+    kept on the line when the order is confirmed: the box or a deposit changes new orders and quotations, never a confirmed one.
 47. **Tasks and hours.** A service that is sold on a rental order works as Odoo does it: task, project, buttons, invoiced by the hour
     or milestone. A service that is rented has a price for its period: hours are kept and shown, and never multiply that
     price. Its task is due at the return and moves along until somebody chooses another date.
@@ -215,7 +215,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     in one warehouse are one shop: counted together, picked up where the goods lie.
 55. **Not free here** says how many are free in each other shop, on the order. Then: change the warehouse of the order, or move
     the goods with Odoo's internal transfer. Until that transfer is done they are free in neither shop. The warehouse
-    changes until the pick-up, and is checked again; while something is away it does not.
+    changes until the pick-up, and is checked again; while something is away it does not. With a delivery of sold goods
+    it is refused: cancel, set to quotation, choose the warehouse and confirm again.
 56. **Return To** is chosen at the return: the Default Warehouse of the user when it is filled in, otherwise where the order is
     from. The goods and the serial number are there from then on, and free there.
 57. **A serial number is promised by the shop where it is.** Does it arrive in another shop, by a return or a transfer, then the
@@ -251,9 +252,15 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 64. **The shift always follows the order**: another period, more, fewer, cancelled, back sooner. There is no setting on the role
     to turn that off. Who has the rental keeps it when still free, else somebody else gets it; not once it
     has started, then it is refused. While a part is still out nothing is freed: nobody knows which came back.
+    **Plan Shifts switched off** on a product releases the shifts of its rentals that have not started; who is in a room
+    keeps it until that shift ends. Is this module uninstalled, then the shifts stay as ordinary shifts of the order, because the
+    rooms are still rented: nothing moves them any more, and when the order is cancelled Planning tells the planners.
 65. **What a planner changes stays.** Somebody else: the order shows who, with or without the role. Other hours: they stay when
     the rental gets longer and move along when it starts at another moment. The customer keeps the room for the
     whole period of the order, whatever its shift says; a person is free outside their shift. An order never follows a shift.
+    A planner can divide one photographer over two people, or one room over two: choose the same order line on a new shift. That
+    stays too. Does a part not fit any more after a change, then it goes, or one person gets all of it, and the planners are
+    told to look. What a planner adds is only taken away when the number becomes 0.
 66. **Two at once**: the rooms and people of the role are locked besides the guard of the product, because another product or Auto
     Plan can take the same room. A copied week leaves rentals out, and a copied shift belongs to no order.
 
@@ -278,7 +285,8 @@ Read from the column names of a test database, never from code. Migrate fills th
 | `product.pricing` | `pan.rental.price`: product, variants, pricelist, period, price. A currency other than the pricelist's or the company's has no place: convert the price |
 | `sale.order.is_rental_order`, `rental_start_date`, `rental_return_date` | `pan_is_rental`, `pan_rental_start`, `pan_rental_stop` |
 | `sale.order.rental_status`, `next_action_date` | Computed here from the pick-ups and returns |
-| A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when they should go on by hand, and always for lines that are out now; off, the order goes by the clock |
+| A rented service with pick-ups in Enterprise | `product.template.pan_service_pickup` on when new orders should go on by hand; off, they go by the clock |
+| No column: whether a rented line is picked up and returned | `sale.order.line.pan_has_pickup`, on every rented line that is confirmed or cancelled. On for goods, for a service that was picked up or has a deposit, and for one that has to be picked up by hand; off for a service that goes by the clock. Empty counts as off. A quotation needs nothing, it is set at Confirm |
 | `sale.order.line.is_rental`, `reserved_lot_ids` | `pan_is_rental`, `pan_lot_ids` |
 | `sale.order.line.qty_delivered`, `qty_returned`, `pickedup_lot_ids`, `returned_lot_ids` | A `pan.rental.handover` per line, per piece when there are serial numbers; without the exact moment, take the start and the return of the order. `warehouse_id`: the one of the order |
 | `sale.order.line.reservation_begin` | Computed here: the start minus the preparation time |

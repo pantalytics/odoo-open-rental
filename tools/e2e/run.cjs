@@ -52,7 +52,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     });
     const customer = await admin.create("res.partner", {name: `Customer ${RUN}`});
     const [period, shelf] = [{}, (await admin.call("stock.warehouse", "search_read", [[["company_id", "=", company]], ["lot_stock_id"]]))[0].lot_stock_id[0]];
-    for (const name of ["hour", "day", "week"]) {
+    for (const name of ["hour", "day", "night", "week"]) {
         period[name] = await admin.ref(`pan_rental.period_${name}`);
     }
     const product = async (name, prices, vals = {}) => {
@@ -438,6 +438,8 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     const canoe = await product("Canoe", {day: 35}, {is_published: true});
     await stock(canoe.variant, 1);
     await order(canoe, 1, utc(1, 10), utc(5, 10));
+    const room = await product("Room", {night: 100}, {is_published: true, type: "service", is_storable: false});
+    await admin.call("product.product", "write", [[room.variant], {pan_rental_pieces: 5}]);
     for (const [size, phone] of [[1440, false], [390, true]]) {
         const s = await open(null, {phone});
         const field = phone ? "#pan_rent_start_menu" : "#pan_rent_start_side";
@@ -485,6 +487,34 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
                 await state(s), await s.page.locator(".o_pan_rent_total").innerText(), await narrow(s), clean(s),
             ];
             return same(got, [true, true, shown(input(6, 10)).slice(0, 10), shown(input(8, 10)).slice(0, 10), "Available", got[5], true, true]) === true && got[5].includes("70.00") || got;
+        });
+        await check(phone ? "E66" : "E65", `${size}: a room by the night costs its nights, on the card, on the page, with other days and in the cart`, async () => {
+            const total = async () => (await s.page.locator(".o_pan_rent_total").innerText()).replace(/[^\d.]/g, "");
+            const pick = async (first, last) => {
+                await s.page.click("#pan_rent_start");
+                await (await dayCell(s, day(first))).click();
+                await (await dayCell(s, day(last))).click();
+                await s.page.locator(".o_datetime_picker").getByText("Apply").click();
+                await s.settle(800);
+                return [await typed(s, "start"), await typed(s, "stop"), await total()];
+            };
+            await s.go(`shop?search=${RUN}`);
+            await choose(8, 10);
+            const card = (await cards()).includes("200.00 / 2 nights");
+            await shot(`shop-nights-${size}`, s);
+            await s.page.locator(`.oe_product_cart:has-text("${room.name}") .o_wsale_products_item_title a`).first().click();
+            await s.page.waitForSelector(".o_pan_rent");
+            await s.settle(800);
+            const page = [await typed(s, "start"), await typed(s, "stop"), await total()];
+            const longer = await pick(8, 11);
+            const oneDay = await pick(9, 9);
+            await shot(`page-nights-${size}`, s);
+            const fits = [await narrow(s), clean(s)];
+            await rent(s);
+            const cart = (await s.page.locator("#shop_cart").innerText()).includes("100.00");
+            const got = [card, page, longer, oneDay, cart, ...fits];
+            const night = (first, last, price) => [shown(input(first, 16)), shown(input(last, 10)), price];
+            return same(got, [true, night(8, 10, "200.00"), night(8, 11, "300.00"), night(9, 10, "100.00"), true, true, true]) === true || got;
         });
         await s.close();
     }

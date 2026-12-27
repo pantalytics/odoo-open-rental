@@ -213,6 +213,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W17 | B | Compares, searches or keeps a bike that is only rented | Its price per hour, never the sales price | must | http; the wishlist looked at |
 | W18 | B | A shop with 500 bikes, on chosen days | Within a second | | http: 0.6 s, 0.4 s without days |
 | W19 | B | In Arabic and in Dutch | The calendar in that language, from right to left | | looked at 1440 and 390 |
+| W20 | B | Chooses Tuesday to Thursday for a room at 100 a night, or Friday to Monday for a cottage at 300 a weekend | 200 and 300, on the card, the page, with other days and in the cart | must | http, E65, E66 |
+| W21 | B | A cabin with a price per day and one per night | The cheapest of the two that is free, with its own hours | must | http |
+| W22 | B | Opens the calendar of a room of which the nights before and after Wednesday are gone | Wednesday struck through; a day on which one leaves and nobody comes is not | must | http |
+| W23 | T | Sends nonsense, objects or very large numbers to the shop | No error of the server; what is no number is 1 | must | http |
 
 ## Rooms and people of Planning
 

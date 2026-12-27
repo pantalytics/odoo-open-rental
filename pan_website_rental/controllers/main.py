@@ -5,6 +5,26 @@ from odoo.http import request, route
 from odoo.tools import format_amount
 
 
+def read_number(value):
+    """A whole number of what a browser sent. What is no number is 0."""
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def read_quantity(value):
+    return min(max(read_number(value), 1), 1000000)
+
+
+def read_product(value):
+    """What somebody asks about, empty when there is no such product."""
+    number = read_number(value)
+    # The database has no higher ones, and refuses to look for them.
+    known = [number] if 0 < number < 2**31 else []
+    return request.env["product.product"].search([("id", "in", known)])
+
+
 class WebsiteRental(WebsiteSale):
     # ----------------------------------------------------------------------------------- the days in the shop
 
@@ -41,7 +61,7 @@ class WebsiteRental(WebsiteSale):
         days = self._pan_get_shop_days(post)
         if days and not days["problem"]:
             free = products._pan_get_web_totals(
-                days["start"], days["stop"], request.cart
+                days["first"], days["last"], request.cart
             )
             products = products.filtered(lambda product: product in free)
             count = len(products)
@@ -58,16 +78,12 @@ class WebsiteRental(WebsiteSale):
         result["pan_days"] = days
         if not days["problem"]:
             totals = values["products"]._pan_get_web_totals_shown(
-                days["start"], days["stop"], request.cart
-            )
-            length = website.company_id._pan_format_web_length(
-                days["start"], days["stop"]
+                days["first"], days["last"], request.cart
             )
             get_prices = values["get_product_prices"]
             result["get_product_prices"] = lambda product: {
                 **get_prices(product),
                 **totals.get(product.id, {}),
-                "pan_rental_length": length,
             }
         return result
 
@@ -75,7 +91,9 @@ class WebsiteRental(WebsiteSale):
         values = super()._prepare_product_values(product, category, **kwargs)
         if product.pan_rent_ok:
             values["pan_period"] = product._pan_get_web_start(
-                kwargs.get("rental_from"), kwargs.get("rental_to")
+                kwargs.get("rental_from"),
+                kwargs.get("rental_to"),
+                values["product_variant"],
             )
         return values
 
@@ -96,14 +114,13 @@ class WebsiteRental(WebsiteSale):
         if product_id is None:
             days = cart._pan_get_web_taken_days() if cart else set()
         else:
-            product = request.env["product.product"].search(
-                [("id", "=", int(product_id))]
-            )
+            product = read_product(product_id)
             if not product.pan_rent_ok or not product._is_add_to_cart_allowed():
                 return []
-            quantity = min(max(int(quantity or 1), 1), 1000000)
             in_cart = cart._pan_get_needs().get(product, 0.0) if cart else 0.0
-            days = product._pan_get_web_taken_days(quantity + in_cart, cart)
+            days = product._pan_get_web_taken_days(
+                read_quantity(quantity) + in_cart, cart
+            )
         return sorted(map(str, days))
 
     @route(
@@ -115,15 +132,29 @@ class WebsiteRental(WebsiteSale):
         sitemap=False,
         readonly=True,
     )
-    def pan_rent_offer(self, product_id, start, stop, quantity=1):
-        """The price of a period and whether it is free."""
-        product = request.env["product.product"].search([("id", "=", int(product_id))])
-        quantity = min(max(int(quantity or 1), 1), 1000000)
+    def pan_rent_offer(
+        self, product_id=None, start=None, stop=None, quantity=1, by_days=False
+    ):
+        """The price of a period and whether it is free.
+
+        :param by_days: the visitor chose days and no hours; the answer has the period with the hours that go with them
+        """
+        product, quantity = read_product(product_id), read_quantity(quantity)
         if not product:
             return {"problem": request.env._("This is not for rent."), "total": ""}
+        period = {}
+        if by_days and product.pan_rent_ok and product._is_add_to_cart_allowed():
+            days = product._pan_get_web_offers(start, stop, request.cart, quantity)
+            if days:
+                found = days[product]
+                period = request.website.company_id._pan_format_web_period(
+                    found["start"], found["stop"]
+                )
+                start, stop = period["start"], period["stop"]
         offer = product._pan_get_web_offer(start, stop, quantity, request.cart)
         total = offer["total"]
         return {
+            **period,
             "problem": offer["problem"],
             "total": ""
             if total is None
@@ -138,7 +169,7 @@ class WebsiteRental(WebsiteSale):
         website=True,
         sitemap=False,
     )
-    def pan_rent_period(self, start, stop):
+    def pan_rent_period(self, start=None, stop=None):
         """Another period for the cart. The answer is what is wrong with it, or nothing."""
         cart = request.cart
         if not cart or cart.state != "draft" or not cart._pan_get_rental_lines():

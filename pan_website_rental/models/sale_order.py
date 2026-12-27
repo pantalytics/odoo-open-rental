@@ -61,7 +61,9 @@ class SaleOrder(models.Model):
     def _pan_move_web_period(self, start, stop):
         """Another period for what is in the cart. All of it fits, or nothing changes and the answer says why."""
         self.ensure_one()
-        start, stop, problem = self.company_id._pan_read_web_period(start, stop)
+        start, stop, problem = self.company_id._pan_read_web_period(
+            start, stop, self._pan_is_by_night()
+        )
         if problem:
             return problem
         try:
@@ -76,6 +78,12 @@ class SaleOrder(models.Model):
             return str(error)
         self._verify_cart_after_update()
         return ""
+
+    def _pan_is_by_night(self):
+        """Whether all that is rented in this cart is only rented by the night."""
+        return self._pan_get_rental_lines().product_id._pan_is_by_night(
+            self.pricelist_id
+        )
 
     def _pan_get_cart_problem(self):
         """Why this cart cannot be ordered, or an empty text."""
@@ -99,7 +107,7 @@ class SaleOrder(models.Model):
         if not lines:
             return ""
         problem = self.company_id._pan_check_web_period(
-            self.pan_rental_start, self.pan_rental_stop
+            self.pan_rental_start, self.pan_rental_stop, self._pan_is_by_night()
         )
         if problem:
             return problem
@@ -161,7 +169,9 @@ class SaleOrder(models.Model):
         product = self.env["product.product"].browse(product_id)
         company = self.company_id
         start, stop, problem = company._pan_read_web_period(
-            pan_rental_start, pan_rental_stop
+            pan_rental_start,
+            pan_rental_stop,
+            product._pan_is_by_night(self.pricelist_id),
         )
         if not product.pan_rent_ok:
             problem = self.env._("This is not for rent.")

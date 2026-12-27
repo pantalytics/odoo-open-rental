@@ -18,6 +18,7 @@ was tried, and how, is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 | `pan_website_rental` | Renting on the website | eCommerce |
 | `pan_website_rental_stock` | The website with Inventory | the two above it |
 | `pan_rental_repair` | A piece in repair is not rented out | Repairs |
+| `pan_website_rental_comparison` | Comparing products shows the rental price | Product Comparison |
 | `pan_rental_loyalty` | Coupons leave the deposit alone | Coupons & Loyalty |
 | `pan_rental_pos` | A rental is paid from the sales order, not at the till | Point of Sale |
 

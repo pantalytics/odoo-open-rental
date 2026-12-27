@@ -1,8 +1,12 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import { localization } from "@web/core/l10n/localization";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
+import { redirect } from "@web/core/utils/urls";
 import { Interaction } from "@web/public/interaction";
+
+const { DateTime, Settings } = luxon;
 
 const ids = (elements) => [...elements].map((el) => parseInt(el.value)).filter(Boolean);
 
@@ -10,34 +14,164 @@ const ids = (elements) => [...elements].map((el) => parseInt(el.value)).filter(B
 const getRefusal = (error) =>
     error.exceptionName?.startsWith("odoo.exceptions.") ? error.data?.message || error.message : null;
 
-/** A start and a stop, and the words of the server below them. */
+/** Without a zone: the clock of the shop, wherever the visitor is. */
+const read = (text) => (text ? DateTime.fromISO(text) : false);
+const write = (moment) => (moment?.isValid ? moment.toISO({ includeOffset: false }).slice(0, 16) : "");
+
+/** When there was no time yet, and when one day ends, as the server reads days. */
+const OPEN = { hour: 10, minute: 0, second: 0, millisecond: 0 };
+const CLOSE = { ...OPEN, hour: 17 };
+
+/** A start and a stop with the date picker of Odoo, and the words of the server below them. */
 class Period extends Interaction {
+    static type = "datetime";
+
     setup() {
-        this.startEl = this.el.querySelector("#pan_rent_start");
-        this.stopEl = this.el.querySelector("#pan_rent_stop");
+        // Odoo takes the names of months and days from the browser, the rest of the page from the website. The digits
+        // stay those of the prices.
+        Settings.defaultLocale = `${document.documentElement.lang || "en"}-u-nu-latn`;
+        this.fieldsEl = this.el.querySelector(".o_pan_period");
+        this.startEl = this.fieldsEl.querySelector(".o_pan_start");
+        this.stopEl = this.fieldsEl.querySelector(".o_pan_stop");
         this.stateEl = this.el.querySelector(".o_pan_rent_state");
-        this.length = this.getLength() || 24 * 3600 * 1000;
+        const calendar = JSON.parse(this.fieldsEl.dataset.calendar);
+        this.closed = new Set(calendar.closed);
+        this.shortest = calendar.shortest;
+        /** The days that are not free, in order. */
+        this.taken = [];
+        this.known = [read(this.fieldsEl.dataset.start), read(this.fieldsEl.dataset.stop)];
+        this.length = this.getLength(this.known) || { days: 1 };
+        const { type } = this.constructor;
+        this.picker = this.services.datetime_picker.create({
+            target: this.fieldsEl,
+            getInputs: () => [this.startEl, this.stopEl],
+            // Nobody rents by the second.
+            format:
+                type === "date"
+                    ? localization.dateFormat
+                    : localization.dateTimeFormat.replace(/[^a-zA-Z]s+/, ""),
+            onChange: this.protectSyncAfterAsync(this.onPicked),
+            onApply: this.protectSyncAfterAsync(this.onApplied),
+            pickerProps: {
+                type,
+                range: true,
+                showWeekNumbers: false,
+                value: this.known,
+                minDate: read(calendar.now).startOf("day"),
+                maxDate: read(calendar.far),
+                ...this.getDayProps(),
+            },
+        });
+        this.picker.enable();
+        /** The return is the next one to be picked, not the start. */
+        this.wasStop = false;
+        this.registerCleanup(() => {
+            this.picker.close();
+            this.picker.disable();
+        });
     }
 
-    getLength() {
-        return new Date(this.stopEl.value) - new Date(this.startEl.value);
+    start() {
+        this.addListener(this.startEl, "focus", () => (this.wasStop = false));
+        this.addListener(this.stopEl, "focus", () => (this.wasStop = true));
+    }
+
+    // ------------------------------------------------------------------------------------ which days can be picked
+
+    getDayProps() {
+        return {
+            isDateValid: (day) => this.canPick(day),
+            dayCellClass: (day) => (this.taken.includes(day.toISODate()) ? "o_pan_taken" : ""),
+        };
+    }
+
+    /** A hint. The server looks at the whole period, and has the last word. */
+    canPick(day) {
+        const date = day.toISODate();
+        if (this.closed.has(day.weekday) || this.taken.includes(date)) {
+            return false;
+        }
+        const [start] = this.value;
+        if (this.picker?.state.focusedDateIndex !== 1 || !start) {
+            return true;
+        }
+        const [count, unit] = this.shortest;
+        const first = start.startOf("day");
+        const next = this.taken.find((taken) => taken > first.toISODate());
+        return (
+            day.endOf("day") >= (start.plus({ [unit]: count }) || first) &&
+            day >= first &&
+            (!next || date < next)
+        );
+    }
+
+    async loadDays(params) {
+        const taken = await this.waitFor(rpc("/shop/rent/days", params));
+        this.taken = taken;
+        // Another function, so that an open calendar shows it.
+        Object.assign(this.picker.state, this.getDayProps());
+    }
+
+    // --------------------------------------------------------------------------------------------------- the period
+
+    get value() {
+        return this.picker?.state.value || this.known;
+    }
+
+    get pickup() {
+        return write(this.value[0]);
+    }
+
+    get dropoff() {
+        return write(this.value[1]);
+    }
+
+    /** By the clock on the wall, or null when it is none. */
+    getLength([start, stop]) {
+        return start && stop && stop > start ? stop.diff(start, ["days", "minutes"]).toObject() : null;
+    }
+
+    /** While the calendar is open. What was picked last: the start, the return, or only a time. */
+    getPicked() {
+        const isStop = this.picker.state.focusedDateIndex === 1;
+        const picked = isStop === this.wasStop ? null : this.wasStop ? "stop" : "start";
+        this.wasStop = isStop;
+        return picked;
+    }
+
+    onPicked([start, stop]) {
+        const picked = this.getPicked();
+        if (picked === "start" && start) {
+            // As long as before, until somebody picks another return.
+            const first = this.known[0] ? start : start.set(OPEN);
+            this.picker.state.value = [first, first.plus(this.length)];
+        } else if (picked === "stop" && start && stop && !(stop > start)) {
+            // Twice the same day: that day.
+            const close = start.set(CLOSE);
+            this.picker.state.value = [start, close > start ? close : start.plus({ hours: 1 })];
+        }
+    }
+
+    /** The calendar is closed, or a date was typed. */
+    onApplied() {
+        const [start, stop] = this.value;
+        if (write(start) === write(this.known[0]) && write(stop) === write(this.known[1])) {
+            return;
+        }
+        this.settle();
+        this.onPeriod();
     }
 
     /** Another start moves the return along, so that nobody has to pick two dates to see a price. */
-    onStart() {
-        const start = new Date(this.startEl.value);
-        if (this.startEl.value && !(this.getLength() > 0)) {
-            const stop = new Date(start.getTime() + this.length - start.getTimezoneOffset() * 60000);
-            this.stopEl.value = stop.toISOString().slice(0, 16);
+    settle() {
+        const [start, stop] = this.value;
+        const moved = write(start) !== write(this.known[0]);
+        const value = start && moved && !(stop > start) ? [start, start.plus(this.length)] : [start, stop];
+        this.known = value;
+        this.length = this.getLength(value) || this.length;
+        if (value[1] !== stop) {
+            this.picker.state.value = value;
         }
-        this.onStop();
-    }
-
-    onStop() {
-        if (this.getLength() > 0) {
-            this.length = this.getLength();
-        }
-        this.onPeriod();
     }
 
     say(text, isProblem) {
@@ -50,11 +184,9 @@ class Period extends Interaction {
 export class Rent extends Period {
     static selector = ".js_main_product:has(.o_pan_rent)";
     dynamicContent = {
-        "#pan_rent_start": { "t-on-change": this.onStart },
-        "#pan_rent_stop": { "t-on-change": this.onStop },
-        "#pan_rent_quantity": { "t-on-input": this.debounced(this.onPeriod, 300) },
+        "#pan_rent_quantity": { "t-on-input": this.debounced(this.onProduct, 300) },
         ".o_pan_rent input": { "t-on-keydown": this.onKeydown },
-        'input.product_id[name="product_id"]': { "t-on-change": this.onPeriod },
+        'input.product_id[name="product_id"]': { "t-on-change": this.onProduct },
         ".o_pan_rent_add": { "t-on-click.prevent": this.locked(this.onRent, true) },
     };
 
@@ -67,6 +199,17 @@ export class Rent extends Period {
     }
 
     start() {
+        super.start();
+        this.onProduct();
+    }
+
+    /** Another variant or number is free on other days. */
+    onProduct() {
+        const asked = `${this.productId} ${this.quantity}`;
+        if (asked !== this.askedDays) {
+            this.askedDays = asked;
+            this.loadDays({ product_id: this.productId, quantity: this.quantity });
+        }
         this.onPeriod();
     }
 
@@ -92,8 +235,8 @@ export class Rent extends Period {
         const offer = await this.waitFor(
             rpc("/shop/rent/offer", {
                 product_id: this.productId,
-                start: this.startEl.value,
-                stop: this.stopEl.value,
+                start: this.pickup,
+                stop: this.dropoff,
                 quantity: this.quantity,
             })
         );
@@ -130,8 +273,8 @@ export class Rent extends Period {
                                 custom_value: el.value,
                             })
                         ),
-                        pan_rental_start: this.startEl.value,
-                        pan_rental_stop: this.stopEl.value,
+                        pan_rental_start: this.pickup,
+                        pan_rental_stop: this.dropoff,
                     },
                     { isBuyNow: true }
                 )
@@ -154,8 +297,6 @@ const REST = 1500;
 export class RentPeriod extends Period {
     static selector = ".o_pan_rent_period";
     dynamicContent = {
-        "#pan_rent_start": { "t-on-change": this.onStart },
-        "#pan_rent_stop": { "t-on-change": this.onStop },
         _root: { "t-on-focusout": this.onLeave },
         _document: { "t-on-click": this.onCheckout },
     };
@@ -163,12 +304,13 @@ export class RentPeriod extends Period {
     setup() {
         super.setup();
         this.saved = this.period;
+        this.loadDays({});
         this.saving = null;
         this.saveLater = this.debounced(() => this.save(), REST);
     }
 
     get period() {
-        return `${this.startEl.value} ${this.stopEl.value}`;
+        return `${this.pickup} ${this.dropoff}`;
     }
 
     onPeriod() {
@@ -177,7 +319,7 @@ export class RentPeriod extends Period {
     }
 
     onLeave(ev) {
-        if (!this.el.contains(ev.relatedTarget)) {
+        if (!this.picker.isOpen() && !this.el.contains(ev.relatedTarget)) {
             this.save();
         }
     }
@@ -189,6 +331,8 @@ export class RentPeriod extends Period {
             return;
         }
         ev.preventDefault();
+        this.picker.close();
+        this.settle();
         if (await this.waitFor(this.save(link.href))) {
             window.location = link.href;
         }
@@ -205,8 +349,8 @@ export class RentPeriod extends Period {
         while (this.period !== this.saved) {
             const asked = this.period;
             const { problem } = await rpc("/shop/rent/period", {
-                start: this.startEl.value,
-                stop: this.stopEl.value,
+                start: this.pickup,
+                stop: this.dropoff,
             });
             if (asked !== this.period) {
                 continue;
@@ -226,5 +370,37 @@ export class RentPeriod extends Period {
     }
 }
 
+/** Which days somebody wants to rent, beside the other filters of the shop. */
+export class RentFilter extends Period {
+    static selector = ".o_pan_rent_filter";
+    static type = "date";
+
+    onPicked([start, stop]) {
+        if (this.getPicked() === "stop" && start && stop) {
+            this.picker.close();
+        }
+    }
+
+    /** Twice the same day is one day. */
+    settle() {
+        const [start, stop] = this.value;
+        this.known = [start, start && stop && stop < start ? start : stop];
+    }
+
+    /** With one of the two there is nothing to look for yet. */
+    onPeriod() {
+        const [first, last] = this.known.map((day) => write(day).slice(0, 10));
+        if (!first || !last) {
+            return;
+        }
+        document.querySelector(".o_wsale_products_grid_table_wrapper")?.classList.add("opacity-50");
+        const url = new URL(this.el.dataset.url, window.location.origin);
+        url.searchParams.set("rental_from", first);
+        url.searchParams.set("rental_to", last);
+        redirect(`${url.pathname}${url.search}`);
+    }
+}
+
+registry.category("public.interactions").add("pan_website_rental.filter", RentFilter);
 registry.category("public.interactions").add("pan_website_rental.rent", Rent);
 registry.category("public.interactions").add("pan_website_rental.period", RentPeriod);

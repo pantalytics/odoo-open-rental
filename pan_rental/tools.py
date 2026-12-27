@@ -3,6 +3,7 @@
 """Time and counting, without a database."""
 
 import math
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 
@@ -94,6 +95,44 @@ def most_at_once(uses, start, stop):
         now += quantity
         most = max(most, now)
     return most
+
+
+def add_length(start, count, unit, tz):
+    """``count`` hours, days, weeks or months after ``start`` (UTC), by the clock on the wall as ``count_periods``."""
+    if unit == "hour":
+        return start + timedelta(hours=count)
+    whole, part = divmod(count, 1)
+    if unit == "month":
+        length = relativedelta(months=int(whole)) + timedelta(days=30 * part)
+    else:
+        length = timedelta(days=count * (7 if unit == "week" else 1))
+    return to_utc(to_wall(start, tz) + length, tz)
+
+
+def full_days(uses, room, start, stop, tz):
+    """The days from ``start`` to ``stop`` (UTC) on which more than ``room`` is away from midnight to midnight, of
+    ``uses``: (start, stop, quantity). Of the first day only what is left of it counts."""
+    steps = defaultdict(float)
+    for begin, end, quantity in uses:
+        if begin < stop and end > start:
+            steps[max(begin, start)] += quantity
+            steps[min(end, stop)] -= quantity
+    days, now, since = set(), 0.0, None
+    for moment in sorted(steps):
+        now += steps[moment]
+        short = round(now - room, 6) > 0
+        if short and since is None:
+            since = moment
+        elif not short and since is not None:
+            first, last = to_wall(since, tz), to_wall(moment, tz)
+            day = first.replace(hour=0, minute=0, second=0, microsecond=0)
+            if first > day and since > start:
+                day += timedelta(days=1)
+            while day + timedelta(days=1) <= last:
+                days.add(day.date())
+                day += timedelta(days=1)
+            since = None
+    return days
 
 
 def late_costs(hours, per_day, per_hour):

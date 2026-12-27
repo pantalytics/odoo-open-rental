@@ -26,6 +26,11 @@ const utc = (days, hour) => {
     return moment.toISOString().slice(0, 19).replace("T", " ");
 };
 const stamp = (moment) => moment.toISOString().slice(0, 19).replace("T", " ");
+// As an American visitor reads and types it.
+const shown = (text) => {
+    const hour = Number(text.slice(11, 13));
+    return `${text.slice(5, 7)}/${text.slice(8, 10)}/${text.slice(0, 4)} ${pad(hour % 12 || 12)}:${text.slice(14, 16)} ${hour < 12 ? "AM" : "PM"}`;
+};
 const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || got;
 
 (async () => {
@@ -33,7 +38,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     const [me] = await admin.call("res.users", "search_read", [[["login", "=", "admin"]], ["company_id"]]);
     const company = me.company_id[0];
     await admin.call("res.company", "write", [[company], {
-        pan_rental_tz: "Europe/Amsterdam", pan_late_margin_hours: 1, pan_rental_min_hours: 0, pan_closed_sun: false,
+        pan_rental_tz: "Europe/Amsterdam", pan_late_margin_hours: 1, pan_rental_min_duration: 0, pan_closed_sun: false,
     }]);
     const [wire] = await admin.call("payment.provider", "search", [[["code", "=", "custom"], ["company_id", "=", company]]]);
     await admin.call("payment.provider", "write", [[wire], {state: "enabled", is_published: true}]);
@@ -283,11 +288,17 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     });
 
     // ------------------------------------------------------------------------------------------------ the website
+    const type = async (screen, field, moment) => {
+        const box = screen.page.locator(`#pan_rent_${field}`);
+        await box.fill(shown(moment));
+        await box.press("Enter");
+    };
+    const typed = (screen, field) => screen.page.inputValue(`#pan_rent_${field}`);
     const visitor = async (screen, start, stop, quantity = 1, what = bike) => {
         const url = await admin.get("product.template", what.id, "website_url");
         await screen.go(url.slice(1));
-        await screen.page.fill("#pan_rent_start", start);
-        await screen.page.fill("#pan_rent_stop", stop);
+        await type(screen, "start", start);
+        await type(screen, "stop", stop);
         await screen.page.fill("#pan_rent_quantity", String(quantity));
         await screen.settle(800);
     };
@@ -332,25 +343,25 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     await check("E15", "Another start moves the return along", async () => {
         const w = await open(null);
         await visitor(w, input(0, 10), input(0, 13));
-        await w.page.fill("#pan_rent_start", input(1, 10));
+        await type(w, "start", input(1, 10));
         await w.settle(800);
-        const got = await w.page.inputValue("#pan_rent_stop");
+        const got = await typed(w, "stop");
         await w.close();
-        return same(got, input(1, 13));
+        return same(got, shown(input(1, 13)));
     });
     await check("E16", "Another period in the cart: the price follows", async () => {
         await v.go("shop/cart");
-        await v.page.fill("#pan_rent_stop", input(1, 10));
+        await type(v, "stop", input(1, 10));
         await v.page.waitForFunction(() => document.querySelector("#shop_cart")?.innerText.includes("20.00"));
         return clean(v);
     });
     await check("E17", "A period that ends before it starts is refused, and the cart stays", async () => {
-        await v.page.fill("#pan_rent_stop", input(-1, 10));
+        await type(v, "stop", input(-1, 10));
         await v.page.locator("a[name=website_sale_main_button]:visible").first().click();
         await v.settle(800);
         const said = `${await state(v)} ${v.page.url().endsWith("/shop/cart") ? "" : v.page.url()}`;
         await v.go("shop/cart");
-        return said.includes("after the pick-up") && (await v.page.inputValue("#pan_rent_stop")) === input(1, 10) || said;
+        return said.includes("after the pick-up") && (await typed(v, "stop")) === shown(input(1, 10)) || said;
     });
     await check("E18", "A helmet beside it is bought", async () => {
         const url = await admin.get("product.template", helmet.id, "website_url");
@@ -412,6 +423,69 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         return true;
     });
 
+    // The calendar of Odoo opens under the two dates; the days of other months are in it too, but grey.
+    const dayCell = async (screen, date) => {
+        const title = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"}).format(date);
+        const picker = screen.page.locator(".o_datetime_picker");
+        for (let i = 0; i < 4 && !(await picker.innerText()).includes(title); i++) {
+            await picker.locator(".o_next").click();
+        }
+        return picker.locator(".o_date_item_cell:not(.o_out_of_range)").filter({hasText: new RegExp(`^\\s*${date.getUTCDate()}\\s*$`)}).first();
+    };
+    const canoe = await product("Canoe", {day: 35}, {is_published: true});
+    await stock(canoe.variant, 1);
+    await order(canoe, 1, utc(1, 10), utc(5, 10));
+    for (const [size, phone] of [[1440, false], [390, true]]) {
+        const s = await open(null, {phone});
+        const field = phone ? "#pan_rent_start_menu" : "#pan_rent_start_side";
+        const choose = async (first, last) => {
+            if (phone) {
+                await s.page.locator('button[data-bs-target="#o_wsale_offcanvas"]:visible').first().click();
+                await s.settle(500);
+            }
+            await s.page.click(field);
+            await (await dayCell(s, day(first))).click();
+            await Promise.all([s.page.waitForURL("**rental_from=**"), (await dayCell(s, day(last))).click()]);
+            await s.settle();
+        };
+        const cards = async () => (await s.page.locator(".oe_product_cart").allInnerTexts()).join(" | ");
+        await check(phone ? "E62" : "E60", `${size}: the shop on chosen days shows what is free then, and the page starts with them`, async () => {
+            await s.go(`shop?search=${RUN}`);
+            await choose(8, 10);
+            const later = await cards();
+            await shot(`shop-days-${size}`, s);
+            await s.go(`shop?search=${RUN}&rental_from=${input(2, 10).slice(0, 10)}&rental_to=${input(3, 10).slice(0, 10)}`);
+            const taken = await cards();
+            await s.page.locator(`.oe_product_cart:has-text("${bike.name}") .o_wsale_products_item_title a`).first().click();
+            await s.page.waitForSelector(".o_pan_rent");
+            await s.settle(600);
+            const got = [
+                later.includes(canoe.name), later.includes("70.00 / 2 days"), later.includes(helmet.name),
+                taken.includes(canoe.name), taken.includes(bike.name),
+                await typed(s, "start"), await typed(s, "stop"), await narrow(s), clean(s),
+            ];
+            return same(got, [true, true, false, false, true, shown(input(2, 10)), shown(input(3, 10)), true, true]) === true || [got, later];
+        });
+        await check(phone ? "E63" : "E61", `${size}: the calendar strikes through the days that are not free, and takes the others`, async () => {
+            await s.go((await admin.get("product.template", canoe.id, "website_url")).slice(1));
+            await s.settle(600);
+            await s.page.click("#pan_rent_start");
+            const gone = await dayCell(s, day(2));
+            const closed = [await gone.isDisabled(), (await gone.getAttribute("class")).includes("o_pan_taken")];
+            await shot(`calendar-${size}`, s);
+            await (await dayCell(s, day(6))).click();
+            await (await dayCell(s, day(8))).click();
+            await s.page.locator(".o_datetime_picker").getByText("Apply").click();
+            await s.settle(800);
+            const got = [
+                ...closed, (await typed(s, "start")).slice(0, 10), (await typed(s, "stop")).slice(0, 10),
+                await state(s), await s.page.locator(".o_pan_rent_total").innerText(), await narrow(s), clean(s),
+            ];
+            return same(got, [true, true, shown(input(6, 10)).slice(0, 10), shown(input(8, 10)).slice(0, 10), "Available", got[5], true, true]) === true && got[5].includes("70.00") || got;
+        });
+        await s.close();
+    }
+
     // On a phone: the bikes are two, one is kept, so one is left.
     const p = await open(null, {phone: true});
     await check("E20", "On a phone: from the page to the cart, nothing falls off the screen", async () => {
@@ -424,7 +498,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         return same([first, await narrow(p)], [true, true]);
     });
     await check("E25", "On a phone: another date and straight to checkout, that is the period they pay for", async () => {
-        await p.page.fill("#pan_rent_stop", input(0, 13));
+        await type(p, "stop", input(0, 13));
         await p.page.locator("a[name=website_sale_main_button]:visible").first().click();
         await p.page.waitForURL((url) => !url.pathname.endsWith("/shop/cart"));
         await p.settle();
@@ -432,7 +506,7 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
         const period = p.page.locator(".o_pan_order_period");
         const [seen, said] = [await period.isVisible(), await period.innerText()];
         await p.go("shop/cart");
-        return same([seen, said.includes("1:00"), await p.page.inputValue("#pan_rent_stop")], [true, true, input(0, 13)]) || said;
+        return same([seen, said.includes("1:00"), await typed(p, "stop")], [true, true, shown(input(0, 13))]) || said;
     });
     await check("E21", "The last one is gone before they pay: the cart says so, checkout does not go on", async () => {
         await order(bike, 1, utc(0, 9), utc(0, 18));

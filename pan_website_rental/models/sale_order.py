@@ -4,6 +4,7 @@ from odoo import api, models
 from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
+from odoo.http import request
 
 
 class SaleOrder(models.Model):
@@ -122,6 +123,24 @@ class SaleOrder(models.Model):
             self._pan_format_shortage(*shortage)
             for shortage in self._pan_get_shortages()[self]
         )
+
+    def _pan_get_web_warehouse(self):
+        """Where the pieces of this cart are counted, also when there is no cart yet."""
+        website = request.website
+        return (
+            self
+            or self.sudo().new(
+                {"company_id": website.company_id.id, "website_id": website.id}
+            )
+        )._pan_get_warehouse()
+
+    def _pan_get_web_taken_days(self):
+        """The days on which something of this cart is not free."""
+        self.ensure_one()
+        days = set()
+        for product, quantity in self._pan_get_needs().items():
+            days |= product._pan_get_web_taken_days(quantity, self)
+        return days
 
     # -------------------------------------------------------------------------------------------------- cart
 

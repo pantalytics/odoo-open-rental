@@ -3,7 +3,7 @@
 {
     "name": "Open Rental: Website and Inventory",
     "summary": "The stock check of the shop is for what is sold, not for what is rented",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Website/Website",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-rental",

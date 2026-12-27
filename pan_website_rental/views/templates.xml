@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
+    <!-- The date picker of Odoo opens under them. suffix: when they are twice on a page. -->
     <template id="period_fields">
-        <div class="row g-2">
-            <div class="col-12 col-sm-6">
-                <label class="form-label mb-1" for="pan_rent_start">Pick-up</label>
-                <input type="datetime-local" class="form-control" id="pan_rent_start" t-att-value="period['start']" t-att-min="period['now']" />
+        <div
+            class="o_pan_period row g-2"
+            t-att-data-start="period['start']"
+            t-att-data-stop="period['stop']"
+            t-att-data-calendar="json.dumps(website.company_id._pan_get_web_calendar())"
+        >
+            <div t-attf-class="col-12 #{'' if narrow else 'col-sm-6'}">
+                <label class="form-label mb-1" t-attf-for="pan_rent_start#{suffix or ''}">Pick-up</label>
+                <input type="text" class="o_pan_start form-control" t-attf-id="pan_rent_start#{suffix or ''}" autocomplete="off" inputmode="none" />
             </div>
-            <div class="col-12 col-sm-6">
-                <label class="form-label mb-1" for="pan_rent_stop">Return</label>
-                <input type="datetime-local" class="form-control" id="pan_rent_stop" t-att-value="period['stop']" t-att-min="period['now']" />
+            <div t-attf-class="col-12 #{'' if narrow else 'col-sm-6'}">
+                <label class="form-label mb-1" t-attf-for="pan_rent_stop#{suffix or ''}">Return</label>
+                <input type="text" class="o_pan_stop form-control" t-attf-id="pan_rent_stop#{suffix or ''}" autocomplete="off" inputmode="none" />
             </div>
         </div>
     </template>
@@ -17,10 +23,10 @@
         <div class="o_pan_rent o_not_editable border rounded p-3 mb-4" data-free.translate="Available">
             <div t-if="'pan_rental_price' in rental_vals" class="h5 mb-3">
                 <span t-out="rental_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
-                <span class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t></span>
+                <span t-if="rental_vals['pan_rental_period']" class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t></span>
             </div>
             <t t-call="pan_website_rental.period_fields">
-                <t t-set="period" t-value="product._pan_get_web_start()" />
+                <t t-set="period" t-value="pan_period" />
             </t>
             <div class="row g-2 mt-1 align-items-end">
                 <div class="col-4">
@@ -53,14 +59,114 @@
         </xpath>
     </template>
 
+    <!-- What renting costs, wherever a product is on a card. -->
+    <template id="card_price">
+        <t t-if="'pan_rental_total' in rental_vals">
+            <t t-if="rental_vals['pan_rental_from']">From </t><t t-out="rental_vals['pan_rental_total']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_length']" />
+        </t>
+        <t t-elif="'pan_rental_price' in rental_vals">
+            <t t-out="rental_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /><t t-if="rental_vals['pan_rental_period']"> / <t t-out="rental_vals['pan_rental_period']" /></t><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t>
+        </t>
+    </template>
+
     <template id="products_item" inherit_id="website_sale.products_item">
         <xpath expr="//div[hasclass('product_price')]/span" position="before">
-            <span t-if="product._pan_is_only_rented() and 'pan_rental_price' in template_price_vals" class="mb-0 fw-bold">
-                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in template_price_vals"> · <t t-out="template_price_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_day_period']" /></t>
+            <span t-if="product._pan_is_only_rented()" class="mb-0 fw-bold">
+                <t t-call="pan_website_rental.card_price">
+                    <t t-set="rental_vals" t-value="template_price_vals" />
+                </t>
             </span>
         </xpath>
         <xpath expr='//span[@t-out="template_price_vals[&apos;price_reduce&apos;]"]' position="attributes">
             <attribute name="t-if">not product._pan_is_only_rented() and (template_price_vals['price_reduce'] or not website.prevent_zero_price_sale)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('product_price')]" position="inside">
+            <div t-if="product.pan_rent_ok and not product._pan_is_only_rented() and 'pan_rental_price' in template_price_vals" class="o_pan_also_rented small text-muted">
+                Rent: <t t-call="pan_website_rental.card_price">
+                    <t t-set="rental_vals" t-value="template_price_vals" />
+                </t>
+            </div>
+        </xpath>
+        <!-- A page of its own, such as the wishlist, brings the sales price and a button that cannot work. -->
+        <xpath expr="//t[@t-if='product_price']" position="before">
+            <t t-if="product_price and product._pan_is_only_rented()" t-set="product_price">
+                <div class="product_price fw-bold">
+                    <t t-call="pan_website_rental.card_price">
+                        <t t-set="rental_vals" t-value="product._get_sales_prices(website)[product.id]" />
+                    </t>
+                </div>
+            </t>
+            <t t-if="product_actions and product._pan_is_only_rented()" t-set="product_actions">
+                <div class="o_wsale_product_action_row">
+                    <a class="o_wsale_product_btn_primary btn btn-primary" t-att-href="product_href">Rent</a>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="price_dynamic_filter_template_product_product" inherit_id="website_sale.price_dynamic_filter_template_product_product">
+        <xpath expr="//span[@name='product_price']" position="after">
+            <span t-if="data.get('pan_rental_period') and data.get('pan_only_rented')" class="mb-0 fw-bold"> / <t t-out="data['pan_rental_period']" /></span>
+        </xpath>
+    </template>
+
+    <!-- The option Rental Date of the shop page in the website editor switches this one. -->
+    <template id="filter_rental_date" name="Filter by Rental Date" active="True">
+        <div class="o_pan_rent_filter py-3" t-att-data-url="keep(rental_from=0, rental_to=0)">
+            <div class="h6 mb-2"><b>Rental Date</b></div>
+            <t t-call="pan_website_rental.period_fields">
+                <t t-set="period" t-value="{'start': pan_days and pan_days['first'], 'stop': pan_days and pan_days['last']}" />
+            </t>
+        </div>
+    </template>
+
+    <template id="products" inherit_id="website_sale.products">
+        <xpath expr="//aside[@id='products_grid_before']//a[starts-with(@t-att-href, 'keep(attribute_values=0')]/.." position="before">
+            <t t-if="pan_rentals" t-call="pan_website_rental.filter_rental_date">
+                <t t-set="suffix" t-value="'_side'" />
+                <t t-set="narrow" t-value="True" />
+            </t>
+        </xpath>
+        <xpath expr="//aside[@id='products_grid_before']//a[starts-with(@t-att-href, 'keep(attribute_values=0')]/.." position="attributes">
+            <attribute name="t-if">attrib_values or tags or pan_days or (show_price_filter and isFilteringByPrice)</attribute>
+        </xpath>
+        <xpath expr="//aside[@id='products_grid_before']//a[starts-with(@t-att-href, 'keep(attribute_values=0')]" position="attributes">
+            <attribute name="t-att-href">keep(attribute_values=0, tags=0, min_price=0, max_price=0, rental_from=0, rental_to=0)</attribute>
+        </xpath>
+        <xpath expr="//button[@data-bs-target='#o_wsale_offcanvas']/span" position="attributes">
+            <attribute name="t-if">isFilteringByPrice or attrib_set or tags or pan_days</attribute>
+        </xpath>
+        <xpath expr="//header[@id='o_wsale_products_header']" position="inside">
+            <div t-if="pan_days" class="o_pan_shop_days">
+                <span class="badge text-bg-primary fw-normal base-fs">
+                    <i class="fa fa-calendar me-1" role="img" title="Rental Date" />
+                    <t t-out="pan_days['first']" t-options="{'widget': 'date'}" /><t t-if="pan_days['last'] != pan_days['first']"> - <t t-out="pan_days['last']" t-options="{'widget': 'date'}" /></t>
+                    <a class="text-reset ms-1" title="Clear Rental Date" t-att-href="keep(rental_from=0, rental_to=0)"><i class="oi oi-close" role="img" /></a>
+                </span>
+                <div t-if="pan_days['problem']" class="alert alert-warning mt-2 mb-0" role="alert" t-out="pan_days['problem']" />
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('mb256')]/t[@t-if='not search']" position="before">
+            <h3 t-if="pan_days and not pan_days['problem']" class="mt8">Nothing available on these days</h3>
+        </xpath>
+        <xpath expr="//div[hasclass('mb256')]/t[@t-if='not search']" position="attributes">
+            <attribute name="t-if" />
+            <attribute name="t-elif">not search</attribute>
+        </xpath>
+    </template>
+
+    <template id="offcanvas" inherit_id="website_sale.o_wsale_offcanvas">
+        <xpath expr="//div[@id='o_wsale_offcanvas_content']/t[@t-if='show_attribute_filters']" position="before">
+            <div t-if="show_attribute_filters and pan_rentals" class="accordion-item px-4">
+                <t t-call="pan_website_rental.filter_rental_date">
+                    <t t-set="suffix" t-value="'_menu'" />
+                </t>
+            </div>
+        </xpath>
+        <xpath expr="//a[starts-with(@t-att-href, 'keep(attribute_values=0')]" position="attributes">
+            <attribute name="t-attf-class">btn btn-{{navClass}} d-flex py-1 mb-2 {{(not attrib_values and not isFilteringByPrice and not tags and not pan_days) and 'disabled' }}</attribute>
+            <attribute name="t-att-aria-disabled">(not attrib_values and not isFilteringByPrice and not tags and not pan_days) and 'true' or 'false'</attribute>
+            <attribute name="t-att-href">keep(attribute_values=0, tags=0, min_price=0, max_price=0, rental_from=0, rental_to=0)</attribute>
         </xpath>
     </template>
 

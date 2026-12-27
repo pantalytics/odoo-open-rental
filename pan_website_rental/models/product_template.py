@@ -31,20 +31,27 @@ class ProductTemplate(models.Model):
             )
         )[:1]
 
-    def _pan_get_shortest_price(self, pricelist):
+    def _pan_get_shortest_price(self, pricelist, product=None):
         """The price of the shortest period, to show in the shop."""
-        return self._pan_get_web_prices(pricelist)[:1]
+        return self._pan_get_web_prices(pricelist, product)[:1]
 
-    def _pan_get_web_prices(self, pricelist):
-        """The shortest period first."""
+    def _pan_get_web_prices(self, pricelist, product=None):
+        """The shortest period first. With a variant only its own, those that name it before the others."""
         self.ensure_one()
         prices = self.sudo().pan_rental_price_ids.filtered(
             lambda price: (
                 price.period_id
                 and (not price.pricelist_id or price.pricelist_id == pricelist)
+                and (
+                    not product
+                    or not price.product_ids
+                    or product.id in price.product_ids.ids
+                )
             )
         )
         prices = prices.filtered("pricelist_id") or prices
+        if product:
+            prices = prices.filtered("product_ids") or prices
         return prices.sorted(
             lambda price: (
                 price.period_id.unit_order,
@@ -68,6 +75,13 @@ class ProductTemplate(models.Model):
             website=website,
         )
 
+    def _pan_convert_web_price(self, price, website, product=None):
+        """The amount of a rental price as the shop shows it."""
+        amount = price.currency_id._convert(
+            price.price, website.currency_id, website.company_id, round=False
+        )
+        return self._pan_get_web_price(amount, website, product)
+
     def _get_sales_prices(self, website):
         result = super()._get_sales_prices(website)
         for template in self:
@@ -85,52 +99,108 @@ class ProductTemplate(models.Model):
             ):
                 if not price:
                     continue
-                amount = price.currency_id._convert(
-                    price.price, website.currency_id, website.company_id, round=False
-                )
                 result[template.id].update(
                     {
-                        f"pan_rental_{name}price": template._pan_get_web_price(
-                            amount, website
+                        f"pan_rental_{name}price": template._pan_convert_web_price(
+                            price, website
                         ),
-                        f"pan_rental_{name}period": price.period_id.name,
+                        f"pan_rental_{name}period": price._pan_get_web_period(),
                     }
                 )
         return result
 
-    def _pan_get_web_start(self):
-        """How the page of the product starts: the period of the cart, or one to begin with."""
+    def _pan_get_web_totals(self, start, stop, order):
+        """What is free for a period: ``{product: [(variant, price of one piece)]}``. What is not for rent then, or not
+        free, is not in it. One search for all of them."""
+        website = request.website
+        company = website.company_id
+        tz = company._pan_get_rental_tz()
+        variants = self.filtered("pan_rent_ok").product_variant_ids
+        free = variants._pan_get_web_free_all(start, stop, order)
+        result = {}
+        for variant in variants:
+            if (
+                free[variant] is not None
+                and variant.uom_id.compare(free[variant], 1) < 0
+            ):
+                continue
+            total = variant._pan_get_rental_total(
+                start, stop, request.pricelist, tz, website.currency_id, company
+            )
+            if total is not None:
+                result.setdefault(variant.product_tmpl_id, []).append((variant, total))
+        return result
+
+    def _pan_get_web_totals_shown(self, start, stop, order):
+        """For the cards of one page: the lowest price for the period, and whether another variant costs more."""
+        website = request.website
+        result = {}
+        for template, totals in self._pan_get_web_totals(start, stop, order).items():
+            amounts = {
+                website.currency_id.round(
+                    template._pan_get_web_price(total, website, variant)
+                )
+                for variant, total in totals
+            }
+            result[template.id] = {
+                "pan_rental_total": min(amounts),
+                "pan_rental_from": len(amounts) > 1,
+            }
+        return result
+
+    def _pan_get_web_start(self, first=None, last=None):
+        """How the page of the product starts: the days chosen in the shop, the period of the cart, or one to begin
+        with."""
         self.ensure_one()
         cart = request.cart
         company = request.website.company_id
-        if cart.pan_is_rental:
+        days = company._pan_read_web_days(first, last, cart)
+        if days and days["start"]:
+            period = days["start"], days["stop"]
+        elif cart.pan_is_rental:
             period = cart.pan_rental_start, cart.pan_rental_stop
         else:
             shortest = self._pan_get_shortest_price(request.pricelist).period_id
-            hours = shortest.duration * HOURS[shortest.unit] if shortest else 24
+            hours = shortest and shortest.duration * HOURS[shortest.unit] or 24
             period = company._pan_propose_web_period(hours)
         return company._pan_format_web_period(*period)
 
     def _get_combination_info(self, *args, **kwargs):
         info = super()._get_combination_info(*args, **kwargs)
-        if self._pan_is_only_rented():
-            # Its sales price is not a price: no Contact Us because it is 0.
-            info["prevent_zero_price_sale"] = False
-            info.update(
-                self._get_sales_prices(request.website).get(self.id, {})
-                if request
-                else {}
-            )
-            info["pan_only_rented"] = True
+        if not request or not self._pan_is_only_rented():
+            return info
+        # Its sales price is not a price: wherever the shop shows one, it is that of the shortest period.
+        website = request.website
+        variant = self.env["product.product"].browse(info["product_id"])
+        price = self._pan_get_shortest_price(request.pricelist, variant)
+        amount = self._pan_convert_web_price(price, website, variant) if price else 0.0
+        info.update(self._get_sales_prices(website)[self.id])
+        info.update(
+            {
+                "price": amount,
+                "list_price": amount,
+                "has_discounted_price": False,
+                "compare_list_price": 0,
+                "base_unit_price": 0,
+                # Without any price: no amount, and Contact Us.
+                "prevent_zero_price_sale": not price,
+                "pan_only_rented": True,
+                "pan_rental_price": amount,
+                "pan_rental_period": price._pan_get_web_period(),
+            }
+        )
+        if "product_tracking_info" in info:
+            info["product_tracking_info"]["price"] = amount
         return info
 
     def _search_render_results_prices(self, mapping, combination_info):
         if not combination_info.get("pan_only_rented"):
             return super()._search_render_results_prices(mapping, combination_info)
-        if "pan_rental_price" not in combination_info:
+        if combination_info["prevent_zero_price_sale"]:
             return None, None
         price = self.env["ir.qweb.field.monetary"].value_to_html(
             combination_info["pan_rental_price"],
             {"display_currency": mapping["detail"]["display_currency"]},
         )
-        return price + Markup(" / %s") % combination_info["pan_rental_period"], None
+        period = combination_info["pan_rental_period"]
+        return Markup("%s / %s") % (price, period) if period else price, None

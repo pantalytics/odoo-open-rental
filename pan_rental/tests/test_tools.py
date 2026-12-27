@@ -1,11 +1,19 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from datetime import datetime
+from datetime import date, datetime
 from types import SimpleNamespace
 
 from odoo.tests import BaseCase, tagged
 
-from ..tools import count_periods, late_costs, most_at_once, to_utc, to_wall
+from ..tools import (
+    add_length,
+    count_periods,
+    full_days,
+    late_costs,
+    most_at_once,
+    to_utc,
+    to_wall,
+)
 
 TZ = "Europe/Amsterdam"
 
@@ -84,3 +92,53 @@ class TestTools(BaseCase):
         self.assertEqual(late_costs(0, 15, 4), 0)
         self.assertEqual(late_costs(2.5, 0, 4), 12)
         self.assertEqual(late_costs(30, 15, 0), 15)
+
+    def test_add_length(self):
+        """By the clock on the wall, also over the change of the clock and a short month."""
+
+        def add(start, count, unit):
+            stop = add_length(to_utc(datetime(*start), TZ), count, unit, TZ)
+            return to_wall(stop, TZ)
+
+        self.assertEqual(add((2031, 3, 29, 10), 1, "day"), datetime(2031, 3, 30, 10))
+        self.assertEqual(add((2031, 3, 29, 10), 24, "hour"), datetime(2031, 3, 30, 11))
+        self.assertEqual(add((2031, 3, 29, 10), 2, "week"), datetime(2031, 4, 12, 10))
+        self.assertEqual(add((2031, 1, 31, 10), 1, "month"), datetime(2031, 2, 28, 10))
+        self.assertEqual(add((2031, 1, 14, 10), 1.5, "day"), datetime(2031, 1, 15, 22))
+
+    def test_full_days(self):
+        """Only a day without any moment left, and together counts too."""
+
+        def moment(day, hour, month=1):
+            return to_utc(datetime(2031, month, day, hour), TZ)
+
+        def days(uses, room=0, start=moment(1, 0), stop=moment(31, 0)):
+            return sorted(full_days(uses, room, start, stop, TZ))
+
+        away = (moment(14, 10), moment(17, 9), 1)
+        self.assertEqual(days([away]), [date(2031, 1, 15), date(2031, 1, 16)])
+        self.assertFalse(days([away], room=1))
+        # Two after each other, without a hole.
+        self.assertEqual(
+            days(
+                [(moment(14, 0), moment(14, 12), 1), (moment(14, 12), moment(15, 0), 1)]
+            ),
+            [date(2031, 1, 14)],
+        )
+        # Two pieces, both away on one day only.
+        self.assertEqual(
+            days([away, (moment(16, 0), moment(20, 0), 1)], room=1), [date(2031, 1, 16)]
+        )
+        # What is left of today is gone.
+        self.assertEqual(
+            days([away], start=moment(15, 11)), [date(2031, 1, 15), date(2031, 1, 16)]
+        )
+        # The day of 23 hours.
+        self.assertEqual(
+            days(
+                [(moment(30, 0, 3), moment(31, 0, 3), 1)],
+                start=moment(1, 0, 3),
+                stop=moment(30, 0, 4),
+            ),
+            [date(2031, 3, 30)],
+        )

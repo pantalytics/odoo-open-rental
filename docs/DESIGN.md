@@ -24,6 +24,7 @@ in parts), a bike hirer (by the hour, on a website, paid at once). [SCENARIOS.md
 | `pan_rental_schedule` | The timeline, a row per product or per piece | `pan_rental`, `pan_web_gantt` |
 | `pan_website_rental` | Renting on the website | `pan_rental`, `website_sale` |
 | `pan_rental_repair` | A piece in repair is not free | `pan_rental_stock`, `repair` |
+| `pan_website_rental_comparison` | Comparing products shows the rental price | `pan_website_rental`, `website_sale_comparison` |
 | `pan_rental_loyalty` | A coupon does not count a deposit | `pan_rental`, `sale_loyalty` |
 | `pan_rental_pos` | The till does not take the payment of a rental | `pan_rental`, `pos_sale` |
 
@@ -158,6 +159,22 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     there already. A rental without a deposit is refused as well, because of the goods. Sales orders are settled as before,
     and what a till took before this module was there is refunded at the till.
 
+### The shop by its days
+
+43. **Rental Date in the shop** asks for days, not hours: pick-up and return at 10:00, one day from 10:00 to 17:00, and the
+    page of the product starts with that and has the hours. While it is on, only what is for rent, has a price and is free then
+    is shown, with the price for those days; goods that are only sold are left out. The days are in the address of the page
+    and nowhere else. A closed day or too short: the shop says so and hides nothing. The filter and sorting by price keep looking at
+    the sales price, as Odoo searches it in the database.
+44. **The calendar** strikes a day through when it has no moment left on which the number asked is free. A day of which only
+    a few hours are left can be picked, and the words below say whether the hours fit. The server gives a list of days and
+    nothing else: no numbers, no hours, no orders. It is Odoo's own date picker; with a keyboard the date is typed.
+45. **The price of what is only rented** is that of its shortest period, wherever the shop shows a price: cards, search,
+    wishlist, comparison, search engines. Without a rental price there is Contact Us, never the sales price. It is not in the
+    product feed for Google, which has no price per day.
+46. **The shortest rental** keeps its unit, and days, weeks and months go by the clock on the wall. Hours at which the shop
+    is open are not there: they need a time per day of the week, and holidays, and then belong to the counter as well.
+
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 
@@ -178,7 +195,7 @@ Read from the column names of a test database, never from code. Migrate fills th
 | `res.company.extra_hour`, `extra_day`, `min_extra_hour`, `extra_product`, `padding_time` | `pan_late_price_hour`, `pan_late_price_day`, `pan_late_margin_hours`, `pan_rental_cost_product_id`, `pan_preparation_hours` |
 | `res.company.rental_loc_id` | `pan_rental_location_id`; the stock that lies there stays there |
 | `res.company.renting_forbidden_mon` to `_sun` | `pan_closed_mon` to `pan_closed_sun` |
-| `res.company.renting_minimal_time_duration`, `_unit` | `pan_rental_min_hours`, in hours; a month is 720 |
+| `res.company.renting_minimal_time_duration`, `_unit` | `pan_rental_min_duration`, `pan_rental_min_unit` (`hour`, `day`, `week`, `month`) |
 | `website.tz` | `pan_rental_tz` of the company; two websites of one company with two clocks have no place |
 | `group_rental_stock_picking` | No place: rentals here never make a delivery order. Finish or cancel those that are open first |
 | `rental.order.wizard`, `sale.rental.report` | No data: a dialog and a report |

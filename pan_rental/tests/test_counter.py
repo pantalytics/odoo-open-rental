@@ -215,6 +215,8 @@ class TestCounter(DepositCase):
 
     def test_the_unit_that_is_in_use(self):
         """Ticking Rental does not make 10 units of the 10 hours somebody ordered."""
+        # The unit is on the form for who works with units.
+        self.env.user.group_ids += self.env.ref("uom.group_uom")
         hour = self.env.ref("uom.product_uom_hour")
         advice = self.env["product.product"].create(
             {"name": "Advice", "type": "service", "uom_id": hour.id}
@@ -232,6 +234,8 @@ class TestCounter(DepositCase):
         self.assertEqual(order.order_line[1].product_uom_id, hour)
 
     def test_hours_that_somebody_chose(self):
+        # The unit is on the form for who works with units.
+        self.env.user.group_ids += self.env.ref("uom.group_uom")
         hour = self.env.ref("uom.product_uom_hour")
         photographer = self.make_product("Photographer", {self.day: 90}, type="service")
         photographer.uom_id = hour

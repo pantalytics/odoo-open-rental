@@ -38,6 +38,10 @@ class SaleOrderLine(models.Model):
         key = (self.extra_tax_data or {}).get("computation_key") or ""
         return self.is_downpayment and key.endswith(DEPOSIT_DOWN)
 
+    def _can_be_edited_on_portal(self):
+        """The deposit follows the pieces a customer chooses, and so do the other costs."""
+        return super()._can_be_edited_on_portal() and not self.pan_cost_of_id
+
     def _pan_is_held(self):
         self.ensure_one()
         return self.pan_cost_kind in DEPOSIT or self._pan_is_deposit_down()

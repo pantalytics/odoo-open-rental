@@ -162,14 +162,20 @@ class SaleOrder(models.Model):
         "pan_rental_stop",
         "order_line.pan_is_rental",
         "order_line.product_uom_qty",
-        "order_line.qty_delivered",
         "order_line.pan_qty_out",
+        "order_line.pan_qty_returned",
+        "order_line.pan_qty_lost",
+        "order_line.product_id.type",
+        "order_line.product_id.pan_service_pickup",
+        "order_line.product_id.pan_deposit",
     )
     def _compute_pan_rental_status(self):
         for order in self:
             lines = order._pan_get_rental_lines()
             confirmed = order.pan_is_rental and order.state == "sale"
-            waiting = confirmed and any(line._pan_get_waiting() > 0 for line in lines)
+            waiting = confirmed and any(
+                line._pan_get_open("pickup") > 0 for line in lines
+            )
             out = confirmed and any(line.pan_qty_out > 0 for line in lines)
             order.pan_can_pickup = waiting
             order.pan_can_return = out
@@ -177,6 +183,8 @@ class SaleOrder(models.Model):
                 order.pan_rental_status = False
             elif order.state != "sale":
                 order.pan_rental_status = order.state
+            elif order._pan_goes_by_clock():
+                order.pan_rental_status = order._pan_get_clock_status()
             else:
                 picked = any(line._pan_get_picked() > 0 for line in lines)
                 order.pan_rental_status = (

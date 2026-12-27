@@ -29,8 +29,9 @@
                             <field name="pan_none_left" invisible="not pan_none_left" />
                             <label for="pan_preparation_hours" />
                             <div><field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours</div>
+                            <field name="pan_service_pickup" invisible="type != 'service' or pan_deposit" />
                         </group>
-                        <group string="Late Return" name="pan_late">
+                        <group string="Late Return" name="pan_late" invisible="type == 'service' and not pan_service_pickup and not pan_deposit">
                             <label for="pan_late_price_day" string="Per Day" />
                             <field name="pan_late_price_day" nolabel="1" />
                             <label for="pan_late_price_hour" string="Per Hour" />

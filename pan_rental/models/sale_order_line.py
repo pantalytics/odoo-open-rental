@@ -75,12 +75,20 @@ class SaleOrderLine(models.Model):
     @api.depends("pan_is_rental")
     def _compute_qty_delivered_method(self):
         super()._compute_qty_delivered_method()
-        for line in self:
-            if line.pan_is_rental:
-                line.qty_delivered_method = "pan_rental"
+
+    def _compute_field_value(self, field):
+        """What is rented counts by its pick-ups, also a service that Project or Timesheets counts by its hours. Those
+        apps may come after this one in the order of overrides, so it is said here, after all of them."""
+        super()._compute_field_value(field)
+        if field.name == "qty_delivered_method":
+            for line in self:
+                if line.pan_is_rental:
+                    line.qty_delivered_method = "pan_rental"
 
     @api.depends(
         "product_uom_id",
+        "product_uom_qty",
+        "order_id.pan_rental_status",
         "pan_handover_ids.quantity",
         "pan_handover_ids.kind",
         "pan_handover_ids.undone",
@@ -92,10 +100,22 @@ class SaleOrderLine(models.Model):
         quantities = super()._prepare_qty_delivered()
         for line in self:
             if line.qty_delivered_method == "pan_rental":
-                quantities[line] = line._pan_in_line_unit(
-                    line._pan_sum_handovers("pickup")
-                )
+                quantities[line] = line._pan_get_delivered()
         return quantities
+
+    def _pan_has_pickup(self):
+        self.ensure_one()
+        template = self.product_id.product_tmpl_id
+        return not template or template._pan_has_pickup()
+
+    def _pan_get_delivered(self):
+        """What was picked up, or all of it once the rental runs when there is nothing to pick up."""
+        self.ensure_one()
+        picked = self._pan_in_line_unit(self._pan_sum_handovers("pickup"))
+        if self._pan_has_pickup() or picked:
+            return picked
+        started = self.order_id.pan_rental_status in ("return", "returned")
+        return self.product_uom_qty if started else 0.0
 
     def _pan_sum_handovers(self, kind):
         """In the unit of the product."""
@@ -164,7 +184,9 @@ class SaleOrderLine(models.Model):
 
     def _pan_get_open(self, kind):
         """How many there are to pick up or to return."""
-        return self._pan_get_waiting() if kind == "pickup" else self._pan_get_out()
+        if kind != "pickup":
+            return self._pan_get_out()
+        return self._pan_get_waiting() if self._pan_has_pickup() else 0.0
 
     def _pan_get_lots(self, kind):
         """The ids of the pieces that can still be picked up or returned, for goods that are followed one by one."""
@@ -279,10 +301,12 @@ class SaleOrderLine(models.Model):
                 - counted["pan_qty_returned"]
                 - counted["pan_qty_lost"]
             )
+            counted = {
+                name: line._pan_in_line_unit(count) for name, count in counted.items()
+            }
+            counted["qty_delivered"] = line._pan_get_delivered()
             if line.pan_is_rental and any(
-                line.product_uom_id.compare(
-                    vals[name] or 0.0, line._pan_in_line_unit(count)
-                )
+                line.product_uom_id.compare(vals[name] or 0.0, count)
                 for name, count in counted.items()
                 if name in vals
             ):

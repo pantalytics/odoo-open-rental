@@ -34,4 +34,8 @@
         <field name="name">Month</field>
         <field name="unit">month</field>
     </record>
+    <record id="period_fixed" model="pan.rental.period">
+        <field name="name">Fixed Price</field>
+        <field name="duration">0</field>
+    </record>
 </odoo>

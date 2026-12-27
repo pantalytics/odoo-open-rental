@@ -48,8 +48,22 @@ class RentalPrice(models.Model):
                 or self.env.company.currency_id
             )
 
-    @api.depends("period_id", "price", "currency_id")
+    @api.depends("period_id.name", "period_id.duration", "price", "currency_id")
     def _compute_display_name(self):
         for price in self:
             amount = price.currency_id.format(price.price) if price.currency_id else ""
-            price.display_name = f"{amount} / {price.period_id.name or ''}"
+            period = price.period_id
+            price.display_name = (
+                f"{amount} / {period.name or ''}"
+                if period.duration or not period
+                else f"{amount} ({period.name})"
+            )
+
+    @api.onchange("product_tmpl_id")
+    def _onchange_product_tmpl_id(self):
+        """The variants of another product would make a price that is never used."""
+        self.product_ids = self.product_ids.filtered(
+            lambda product: (
+                product.product_tmpl_id._origin == self.product_tmpl_id._origin
+            )
+        )

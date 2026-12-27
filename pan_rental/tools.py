@@ -53,8 +53,11 @@ def count_periods(start, stop, period, tz):
     """How many times ``period`` it takes to get from ``start`` to ``stop`` (UTC): whole ones, at least one.
 
     An hour is an hour. The others go by the clock on the wall: a day ends at the same time the next day.
+    A period of 0 is a fixed price: always once.
     """
-    length = max(period.duration, 1)
+    if not period.duration:
+        return 1
+    length = period.duration
     if period.unit == "hour":
         return max(
             1, math.ceil((stop - start).total_seconds() / 3600 / length - SECOND)

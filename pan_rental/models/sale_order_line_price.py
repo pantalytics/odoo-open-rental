@@ -64,7 +64,9 @@ class SaleOrderLine(models.Model):
                 )
             line.pan_rental_price_id = price
             line.pan_rental_price_text = (
-                f"{count} × {price.period_id.name}" if price else False
+                f"{count} × {price.period_id.name}"
+                if price.period_id.duration
+                else price.period_id.name
             )
 
     @api.depends("pan_is_rental")

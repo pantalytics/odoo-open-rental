@@ -160,6 +160,7 @@
                 <filter name="to_return" string="To Return" domain="[('pan_can_return', '=', True)]" />
                 <filter name="not_done" string="Open" domain="[('pan_rental_status', 'not in', ('returned', 'cancel'))]" />
                 <separator />
+                <filter name="today" string="To Do Today" domain="[('pan_next_action_date', '&lt;', 'today +1d')]" />
                 <filter name="late" string="Late" domain="[('pan_is_late', '=', True)]" />
                 <filter name="due" string="Due" domain="[('pan_is_due', '=', True)]" />
                 <filter name="short" string="Short" domain="[('pan_is_short', '=', True)]" />
@@ -172,13 +173,56 @@
                 <filter name="start" string="Pick-up Date" date="pan_rental_start" />
                 <filter name="stop" string="Return Date" date="pan_rental_stop" />
                 <group>
-                    <filter name="group_status" string="Status" context="{'group_by': 'pan_rental_status'}" />
+                    <filter name="group_status" string="Rental Status" context="{'group_by': 'pan_rental_status'}" />
                     <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}" />
                     <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}" />
                     <filter name="group_start" string="Pick-up Date" context="{'group_by': 'pan_rental_start:day'}" />
                     <filter name="group_stop" string="Return Date" context="{'group_by': 'pan_rental_stop:day'}" />
                 </group>
             </search>
+        </field>
+    </record>
+
+    <!-- Only where all orders are: To Pick Up and To Return are one status each. -->
+    <record id="sale_order_search_panel" model="ir.ui.view">
+        <field name="name">sale.order.search.panel.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="sale_order_search" />
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <searchpanel>
+                    <field name="pan_rental_status" string="Rental Status" enable_counters="1" />
+                    <field name="invoice_status" string="Invoice Status" enable_counters="1" />
+                </searchpanel>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_pivot" model="ir.ui.view">
+        <field name="name">sale.order.pivot.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot sample="1">
+                <field name="pan_rental_start" type="row" interval="month" />
+                <field name="pan_rental_status" type="col" />
+                <field name="amount_untaxed" type="measure" />
+            </pivot>
+        </field>
+    </record>
+
+    <record id="sale_order_graph" model="ir.ui.view">
+        <field name="name">sale.order.graph.pan.rental</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <graph sample="1">
+                <field name="pan_rental_start" interval="month" />
+                <field name="pan_rental_status" />
+                <field name="amount_untaxed" type="measure" />
+            </graph>
         </field>
     </record>
 
@@ -198,10 +242,10 @@
         <field name="name">Rental Orders</field>
         <field name="path">rental</field>
         <field name="res_model">sale.order</field>
-        <field name="view_mode">list,kanban,form,calendar,activity</field>
-        <field name="search_view_id" ref="sale_order_search" />
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+        <field name="search_view_id" ref="sale_order_search_panel" />
         <field name="domain">[('pan_is_rental', '=', True), ('pan_is_cart', '=', False)]</field>
-        <field name="context">{'default_pan_is_rental': True, 'sale_show_partner_name': True, 'search_default_not_done': 1}</field>
+        <field name="context">{'default_pan_is_rental': True, 'sale_show_partner_name': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Make the first rental</p>
             <p><a type="action" name="%(product_action)d">Add what you rent out first</a></p>
@@ -229,13 +273,13 @@
         <field name="view_mode">list</field>
         <field name="view_id" ref="sale_order_list" />
         <field name="act_window_id" ref="order_action" />
-        <field name="sequence">1</field>
+        <field name="sequence">2</field>
     </record>
     <record id="order_action_kanban" model="ir.actions.act_window.view">
         <field name="view_mode">kanban</field>
         <field name="view_id" ref="sale_order_kanban" />
         <field name="act_window_id" ref="order_action" />
-        <field name="sequence">2</field>
+        <field name="sequence">1</field>
     </record>
     <record id="order_action_form" model="ir.actions.act_window.view">
         <field name="view_mode">form</field>
@@ -248,6 +292,18 @@
         <field name="view_id" ref="sale_order_calendar" />
         <field name="act_window_id" ref="order_action" />
         <field name="sequence">4</field>
+    </record>
+    <record id="order_action_pivot" model="ir.actions.act_window.view">
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="sale_order_pivot" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">5</field>
+    </record>
+    <record id="order_action_graph" model="ir.actions.act_window.view">
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="sale_order_graph" />
+        <field name="act_window_id" ref="order_action" />
+        <field name="sequence">6</field>
     </record>
     <record id="pickup_action_list" model="ir.actions.act_window.view">
         <field name="view_mode">list</field>

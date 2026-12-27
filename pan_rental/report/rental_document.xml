@@ -44,8 +44,8 @@
                         <tr t-foreach="doc._pan_get_rental_lines()" t-as="line">
                             <td><span t-field="line.product_id" /><t t-foreach="line._pan_get_document_details()" t-as="detail"><br /><span class="small" t-out="detail" /></t></td>
                             <td class="text-end"><span t-field="line.product_uom_qty" /> <span t-field="line.product_uom_id" groups="uom.group_uom" /></td>
-                            <td class="text-end"><span t-field="line.qty_delivered" /></td>
-                            <td class="text-end"><span t-field="line.pan_qty_returned" /></td>
+                            <td class="text-end"><span t-if="line._pan_has_pickup()" t-field="line.qty_delivered" /></td>
+                            <td class="text-end"><span t-if="line._pan_has_pickup()" t-field="line.pan_qty_returned" /></td>
                         </tr>
                     </tbody>
                 </table>

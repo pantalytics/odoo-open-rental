@@ -6,10 +6,10 @@
             <list editable="bottom">
                 <field name="name" placeholder="e.g. Weekend" />
                 <field name="duration" />
-                <field name="unit" />
-                <field name="overnight" invisible="unit != 'day'" />
-                <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day'" />
-                <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day'" />
+                <field name="unit" invisible="not duration" />
+                <field name="overnight" invisible="unit != 'day' or not duration" />
+                <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
                 <field name="active" widget="boolean_toggle" />
             </list>
         </field>
@@ -25,13 +25,13 @@
                             <label for="duration" />
                             <div class="d-flex gap-2">
                                 <field name="duration" class="oe_inline" />
-                                <field name="unit" class="oe_inline" />
+                                <field name="unit" class="oe_inline" invisible="not duration" />
                             </div>
                         </group>
                         <group>
-                            <field name="overnight" invisible="unit != 'day'" />
-                            <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day'" />
-                            <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day'" />
+                            <field name="overnight" invisible="unit != 'day' or not duration" />
+                            <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                            <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
                         </group>
                     </group>
                 </sheet>

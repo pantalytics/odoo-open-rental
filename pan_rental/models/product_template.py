@@ -43,6 +43,11 @@ class ProductTemplate(models.Model):
         help="What a customer pays for each piece and gets back at the return.",
     )
 
+    pan_service_pickup = fields.Boolean(
+        string="Pick-up and Return",
+        help="Somebody records when it starts and ends. Off: it goes by the clock of the order.",
+    )
+
     _check_pan_deposit = models.Constraint(
         "CHECK(pan_deposit >= 0)", "The deposit is 0 or more."
     )
@@ -65,6 +70,12 @@ class ProductTemplate(models.Model):
                     self.env._("Settings"),
                 )
             raise UserError(text)
+
+    def _pan_has_pickup(self):
+        """Whether somebody hands it over. A room or an insurance starts and ends by the clock, unless there is a
+        deposit: that goes back at the return."""
+        self.ensure_one()
+        return self.type != "service" or self.pan_service_pickup or self.pan_deposit > 0
 
     @api.depends("pan_rental_price_ids.price", "pan_rental_price_ids.period_id")
     def _compute_pan_rental_price_text(self):
@@ -93,6 +104,34 @@ class ProductTemplate(models.Model):
                     template.pan_rental_pieces
                 )
 
+    @api.model
+    def _get_configurator_price(
+        self, product_or_template, quantity, date, currency, pricelist, **kwargs
+    ):
+        """In the dialog for variants and optional products: for the period of the order it was opened from."""
+        start = fields.Datetime.to_datetime(kwargs.pop("pan_rental_start", None))
+        stop = fields.Datetime.to_datetime(kwargs.pop("pan_rental_stop", None))
+        product = product_or_template
+        if start and stop and product.pan_rent_ok:
+            if not product.is_product_variant:
+                product = product.product_variant_id
+            company = self.env.company
+            price = product and product._pan_get_rental_total(
+                start,
+                stop,
+                pricelist,
+                company._pan_get_rental_tz(),
+                currency,
+                company,
+                date,
+            )
+            if product:
+                uom = kwargs.get("uom") or product.uom_id
+                return product.uom_id._compute_price(price or 0.0, uom), False
+        return super()._get_configurator_price(
+            product_or_template, quantity, date, currency, pricelist, **kwargs
+        )
+
     @api.model_create_multi
     def create(self, vals_list):
         templates = super().create(vals_list)
@@ -101,3 +140,24 @@ class ProductTemplate(models.Model):
             if vals.get("pan_rental_pieces"):
                 template.pan_rental_pieces = vals["pan_rental_pieces"]
         return templates
+
+    def copy(self, default=None):
+        """A price for some variants is for the same ones of the copy, and never for all of them."""
+        copies = super().copy(default)
+        for template, copy in zip(self, copies):
+            variants = {
+                product.product_template_attribute_value_ids.product_attribute_value_id: product
+                for product in copy.product_variant_ids
+            }
+            for price in copy.pan_rental_price_ids.filtered("product_ids"):
+                values = price.product_ids.mapped(
+                    lambda product: (
+                        product.product_template_attribute_value_ids.product_attribute_value_id
+                    )
+                )
+                found = [variants[value].id for value in values if value in variants]
+                if found:
+                    price.product_ids = [(6, 0, found)]
+                else:
+                    price.unlink()
+        return copies

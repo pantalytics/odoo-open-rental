@@ -10,7 +10,11 @@ class RentalPeriod(models.Model):
 
     name = fields.Char(required=True, translate=True)
     active = fields.Boolean(default=True)
-    duration = fields.Integer(required=True, default=1)
+    duration = fields.Integer(
+        required=True,
+        default=1,
+        help="0: a fixed price, however long the rental takes.",
+    )
     unit = fields.Selection(
         [
             ("hour", "Hours"),
@@ -31,15 +35,19 @@ class RentalPeriod(models.Model):
     return_time = fields.Float(default=10.0)
 
     _check_duration = models.Constraint(
-        "CHECK(duration > 0)", "A period takes at least 1."
+        "CHECK(duration >= 0)", "A duration is 0 or more."
     )
     _check_times = models.Constraint(
         "CHECK(pickup_time >= 0 AND pickup_time < 24 AND return_time >= 0 AND return_time < 24)",
         "A time is between 0:00 and 23:59.",
     )
 
-    @api.depends("unit")
+    @api.depends("unit", "duration")
     def _compute_unit_order(self):
+        """The shortest first, a fixed price last."""
         units = ["hour", "day", "week", "month", "year"]
         for period in self:
-            period.unit_order = units.index(period.unit) if period.unit else 0
+            if not period.duration:
+                period.unit_order = len(units)
+            else:
+                period.unit_order = units.index(period.unit) if period.unit else 0

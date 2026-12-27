@@ -18,7 +18,7 @@ const {RUN, Session, check, done, open, quit} = require("./lib.cjs");
     });
     await check("F02", "A product typed on the order is rented, and the order says it has no price", async () => {
         await s.go("odoo/action-pan_rental.order_action");
-        await page.click(".o_list_button_add");
+        await page.click(".o_list_button_add, .o-kanban-button-new");
         const type = async (locator, text) => {
             await locator.click();
             await locator.fill(text);

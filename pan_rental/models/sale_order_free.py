@@ -213,7 +213,11 @@ class SaleOrder(models.Model):
     def _pan_get_short_others(self, product):
         """Orders that wait for a product and are short of it while this order has it."""
         self.ensure_one()
-        others = self.sudo()._pan_get_others(product).filtered("pan_can_pickup")
+        others = (
+            self.sudo()
+            ._pan_get_others(product)
+            .filtered(lambda order: order.state == "sale" and order._pan_is_waiting())
+        )
         shortages = others._pan_get_shortages()
         return others.filtered(
             lambda order: product in [short[0] for short in shortages[order]]
@@ -300,7 +304,13 @@ class SaleOrder(models.Model):
         return ""
 
     def _pan_is_waiting(self):
-        return any(line._pan_get_waiting() > 0 for line in self._pan_get_rental_lines())
+        """Whether pieces are still to come. A room that nobody hands over is, until the period is over."""
+        now = fields.Datetime.now()
+        return any(
+            line._pan_get_waiting() > 0
+            and (line._pan_has_pickup() or line.pan_rental_stop > now)
+            for line in self._pan_get_rental_lines()
+        )
 
     @api.model
     def _search_pan_is_short(self, operator, value):
@@ -308,7 +318,11 @@ class SaleOrder(models.Model):
             return NotImplemented
         domain = Domain(
             [
+                "|",
                 ("pan_can_pickup", "=", True),
+                "&",
+                ("pan_rental_status", "in", ("pickup", "return")),
+                ("order_line.product_id.type", "=", "service"),
                 ("pan_rental_stop", ">", fields.Datetime.now()),
             ]
         )

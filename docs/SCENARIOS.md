@@ -78,7 +78,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | V05 | P | Setting up, by the hour, on the order of a tent | A task and the buttons; the hours are invoiced, also of one month; the tent is not picked up by them | must | unit, looked at 1440 |
 | V06 | P | Rents out a photographer for a day at 100 who works 8 hours | 100, not 800 | must | unit |
 | V07 | P | Moves the return of an order with a task | The task is due then, unless somebody chose a date | | unit |
-| V08 | T | Updates with rooms that waited for a pick-up | They go by the clock; what is out is still returned | must | tried: upgraded from 19.0.1.3.1, looked with SQL |
+| V08 | T | Updates with rooms on confirmed orders | They keep their Pick Up and Return, nothing changes; new orders go by the clock | must | tried: upgraded from 19.0.1.3.1, the same six orders before and after in SQL |
+| V09 | B | Ticks Pick-up and Return, or sets a deposit, on a room that was rented before | Finished and running orders stay as they are, no credit note; the next order has a pick-up | must | unit |
+| V10 | B | Takes the deposit off the product while a guest has paid it | Return and Refund Deposit are still there | must | unit |
+| V11 | T | A shared product with a price on a pricelist of another company | Not seen by the first company, not even its amount | must | unit |
 
 ## Pick-up and return
 

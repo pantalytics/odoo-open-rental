@@ -165,9 +165,7 @@ class SaleOrder(models.Model):
         "order_line.pan_qty_out",
         "order_line.pan_qty_returned",
         "order_line.pan_qty_lost",
-        "order_line.product_id.type",
-        "order_line.product_id.pan_service_pickup",
-        "order_line.product_id.pan_deposit",
+        "order_line.pan_has_pickup",
     )
     def _compute_pan_rental_status(self):
         for order in self:

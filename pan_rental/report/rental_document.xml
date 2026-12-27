@@ -26,8 +26,12 @@
             <t t-set="layout_document_title">Rental <span t-field="doc.name" /></t>
             <t t-set="rental_period" t-value="doc._pan_format_period()" />
             <div class="page">
-                <div class="row mb-4">
-                    <div class="col"><strong>Pick-up</strong><div t-out="rental_period[0]" /></div>
+                <div t-if="doc.partner_shipping_id != doc.partner_id" class="mb-4">
+                    <strong>Delivery Address</strong>
+                    <div t-field="doc.partner_shipping_id" t-options='{"widget": "contact", "fields": ["address", "name", "phone"], "no_marker": True}' />
+                </div>
+                <div class="row mb-4" name="period">
+                    <div class="col" name="pickup"><strong>Pick-up</strong><div t-out="rental_period[0]" /></div>
                     <div class="col"><strong>Return</strong><div t-out="rental_period[1]" /></div>
                     <div class="col"><strong>Duration</strong><div t-field="doc.pan_rental_duration" /></div>
                 </div>

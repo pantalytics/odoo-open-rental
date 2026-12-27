@@ -13,8 +13,7 @@ from odoo.tests import BaseCase, get_db_name, tagged
 from odoo.tools import mute_logger
 
 
-@tagged("post_install", "-at_install")
-class TestConcurrent(BaseCase):
+class ConcurrentCase(BaseCase):
     """Two people at the same moment, each in a transaction of its own that is committed: a test in one transaction
     proves nothing about that. What is made here is removed at the end."""
 
@@ -122,6 +121,9 @@ class TestConcurrent(BaseCase):
                 thread.join(90)
         return results
 
+
+@tagged("post_install", "-at_install")
+class TestConcurrent(ConcurrentCase):
     def test_the_last_piece(self):
         orders = self.ids[0]
         results = self.both(

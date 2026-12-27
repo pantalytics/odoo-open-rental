@@ -84,22 +84,17 @@ class RentalHandover(models.Model):
             # What was free again may be promised to somebody else by now. It did happen: this order is short then.
             handover.order_id._pan_take(refuse=False)
             if handover.kind == "return":
-                short |= handover.order_id._pan_get_short_others(line.product_id)
+                short |= handover._pan_get_short_others()
         if not short:
             return True
-        names = ", ".join(short.mapped("name"))
-        for order in self.order_id:
-            order.message_post(body=self.env._("Short because of this: %s", names))
-        return {
-            "type": "ir.actions.client",
-            "tag": "display_notification",
-            "params": {
-                "type": "warning",
-                "message": self.env._("Not enough free any more for %s.", names),
-                "sticky": True,
-                "next": {"type": "ir.actions.client", "tag": "soft_reload"},
-            },
-        }
+        return self.order_id._pan_tell_short(
+            short, {"type": "ir.actions.client", "tag": "soft_reload"}
+        )
+
+    def _pan_get_short_others(self):
+        """Whose order is short because this return is undone."""
+        self.ensure_one()
+        return self.order_id._pan_get_short_others(self.product_id)
 
     def _pan_get_still_out(self):
         """How many of what was handed over here the customer has, in the unit of the product."""

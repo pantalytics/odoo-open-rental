@@ -108,6 +108,7 @@ class SaleOrder(models.Model):
     def _pan_hand_over(self, kind, items, date=None, charge_late=True):
         self._pan_lock_handover()
         items = [(line, quantity, dict(extra or {})) for line, quantity, extra in items]
+        self._pan_set_warehouse(kind, items)
         self._pan_check_lots(kind, items)
         handovers = super()._pan_hand_over(kind, items, date, charge_late)
         for handover in handovers:
@@ -122,6 +123,25 @@ class SaleOrder(models.Model):
                 if line._pan_get_waiting() > 0:
                     line._pan_set_lots(line.pan_lot_ids - line._pan_get_lots_back())
         return handovers
+
+    def _pan_set_warehouse(self, kind, items):
+        """Picked up where the order is from; brought back there, or to another shop of the company."""
+        guarded = self.env["product.product"]
+        for line, __, extra in items:
+            if kind == "lost":
+                extra.pop("warehouse_id", None)
+                continue
+            asked = kind == "return" and extra.get("warehouse_id")
+            warehouse = self.env["stock.warehouse"].sudo().browse(asked or ())
+            if not asked:
+                warehouse = self.warehouse_id.sudo()
+            elif warehouse.company_id != self.company_id:
+                raise UserError(self.env._("Choose a warehouse of this company."))
+            extra["warehouse_id"] = warehouse.id
+            if warehouse != self.warehouse_id and line.product_id.is_storable:
+                guarded |= line.product_id
+        # It does not come back to where somebody may be counting on it right now.
+        self.env["pan.rental.guard"].sudo()._take(guarded)
 
     def _pan_check_lots(self, kind, items):
         Lot = self.env["stock.lot"]

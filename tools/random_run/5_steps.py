@@ -166,12 +166,18 @@ def do_handover(kind):
         return None
     by_id = {line.id: line for line in order.lines}
     some, lose = dice.random() < 0.5, kind == "return" and dice.random() < 0.15
+    place = order.house
+    if kind == "return" and dice.random() < 0.25:
+        place = dice.choice(get_houses(order.company)).id
     items, lost = [], []
 
     def apply():
         dialog = as_user(order.company)["pan.rental.handover.wizard"].create(
             {"order_id": order.id, "kind": kind, "date": clock[0]}
         )
+        if dialog.warehouse_id.id != order.house:
+            raise ValueError("not where it was picked up")
+        dialog.warehouse_id = place
         for row in dialog.line_ids:
             if lose and row.there >= 1 and dice.random() < 0.5:
                 row.lost = 1
@@ -220,10 +226,10 @@ def do_handover(kind):
         line, pieces, costs = by_id[handover.order_line_id.id], handover.quantity, 0
         if handover.kind == "pickup":
             line.picked += pieces
-            move_shelf(line.name, order, -pieces)
+            move_shelf(line.name, place, -pieces)
         elif handover.kind == "return":
             line.back += pieces
-            move_shelf(line.name, order, pieces)
+            move_shelf(line.name, place, pieces)
             if is_late:
                 costs = get_late(order.stop, clock[0]) * RATE[order.company] * pieces
         else:
@@ -233,15 +239,89 @@ def do_handover(kind):
                 tents[order.company] -= pieces
         order.costs += costs
         line.history.append(
-            [handover.id, handover.kind, pieces, costs, handover.lot_id.id]
+            [handover.id, handover.kind, pieces, costs, handover.lot_id.id, place]
         )
+        if handover.kind != "lost" and handover.warehouse_id.id != place:
+            differ(("handed over in", handover.warehouse_id.name, place))
     order.read_lots()
+    if place != order.house:
+        read_all_lots()
     return order
 
 
-def move_shelf(name, order, pieces):
+def move_shelf(name, house, pieces):
     if name != "tent":
-        shelf[name, order.house] += pieces
+        shelf[name, house] += pieces
+
+
+def get_houses(company):
+    return [house for house in houses if house.company_id.id == company]
+
+
+def read_all_lots():
+    """A drill that is in another shop now is not promised here any more."""
+    env.invalidate_all()
+    for order in orders:
+        order.read_lots()
+
+
+def do_house():
+    """The order is picked up in the other shop after all."""
+    order = pick(
+        lambda o: o.state in ("draft", "sale") and len(get_houses(o.company)) > 1
+    )
+    if not order:
+        return None
+    old = order.house
+    order.house = dice.choice([h.id for h in get_houses(order.company) if h.id != old])
+    wanted = not any(line.away for line in order.lines) and (
+        order.state == "draft" or fits(order)
+    )
+    if attempt(
+        lambda: order.screen.write({"warehouse_id": order.house}), wanted, order.id
+    ):
+        order.read_lots()
+    else:
+        order.house = old
+    return order
+
+
+def do_transfer():
+    """Odoo's own internal transfer between two shops."""
+    source, target = dice.sample(get_houses(AMS.id), 2)
+    name = dice.choice(["chair", "rope", "paint", "drill", "drill"])
+    quants = su["stock.quant"].search(
+        [
+            ("product_id", "=", products[name].id),
+            ("location_id", "=", source.lot_stock_id.id),
+            ("quantity", ">=", 1),
+        ]
+    )
+    if not quants:
+        return
+    quant = dice.choice(quants)
+    quantity = dice.randint(1, min(4, int(quant.quantity)))
+    places = {"location_id": source.lot_stock_id.id}
+    places["location_dest_id"] = target.lot_stock_id.id
+
+    def move():
+        product = {"product_id": products[name].id}
+        line = {**places, **product, "lot_id": quant.lot_id.id, "quantity": quantity}
+        su["stock.move"].with_company(AMS).create(
+            {
+                **places,
+                **product,
+                "company_id": AMS.id,
+                "product_uom_qty": quantity,
+                "picked": True,
+                "move_line_ids": [(0, 0, line)],
+            }
+        )._action_done()
+
+    if attempt(move, True):
+        shelf[name, source.id] -= quantity
+        shelf[name, target.id] += quantity
+        read_all_lots()
 
 
 def do_undo():
@@ -250,7 +330,7 @@ def do_undo():
         return None
     line = dice.choice([line for line in order.lines if line.history])
     row = dice.choice(line.history)
-    handover, kind, pieces, costs, lot = row
+    handover, kind, pieces, costs, lot, place = row
     wanted = True
     if kind == "pickup":
         wanted = line.away >= pieces
@@ -274,10 +354,10 @@ def do_undo():
     line.history.remove(row)
     if kind == "pickup":
         line.picked -= pieces
-        move_shelf(line.name, order, pieces)
+        move_shelf(line.name, place, pieces)
     elif kind == "return":
         line.back -= pieces
-        move_shelf(line.name, order, -pieces)
+        move_shelf(line.name, place, -pieces)
         if line.name == "drill":
             twice.add(lot)
     else:
@@ -289,6 +369,8 @@ def do_undo():
     order.costs -= costs
     line.settle(order)
     order.read_lots()
+    if place != order.house:
+        read_all_lots()
     return order
 
 
@@ -429,6 +511,8 @@ ACTS = {
     "sell": (3, do_sell),
     "ship": (2, do_ship),
     "count": (3, do_count),
+    "transfer": (4, do_transfer),
+    "house": (4, do_house),
     "invoice": (8, do_invoice),
     "credit": (3, do_credit),
     "refund": (12, do_refund),

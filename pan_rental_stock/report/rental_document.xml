@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="report_rental_document" inherit_id="pan_rental.report_rental_document">
+        <xpath expr="//div[@name='pickup']" position="inside">
+            <t t-if="doc.pan_has_warehouses">
+                <div t-field="doc.warehouse_id.name" />
+                <div t-field="doc.warehouse_id.sudo().partner_id" t-options='{"widget": "contact", "fields": ["address"], "no_marker": True}' />
+            </t>
+        </xpath>
+    </template>
+</odoo>

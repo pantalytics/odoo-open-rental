@@ -59,7 +59,7 @@ class Line:
             factor,
         )
         self.picked = self.back = self.lost = 0
-        self.history = []  # [handover id, kind, pieces, costs, lot]
+        self.history = []  # [handover id, kind, pieces, costs, lot, house]
         self.lots, self.lots_out = set(), set()
         self.first = None  # unit price of the first period, once that does not follow the period any more
         self.longer = []  # [unit price, quantity, invoiced]
@@ -159,7 +159,7 @@ class Order:
             record = su["sale.order.line"].browse(line.id)
             line.lots = set(record.pan_lot_ids.ids)
             line.lots_out = set()
-            for _id, kind, _pieces, _costs, lot in line.history:
+            for _id, kind, _pieces, _costs, lot, _house in line.history:
                 (line.lots_out.add if kind == "pickup" else line.lots_out.discard)(lot)
 
 

@@ -3,3 +3,6 @@
 from . import test_rental_stock
 from . import test_lots
 from . import test_pickup_lots
+from . import test_warehouse
+from . import test_concurrent
+from . import test_set

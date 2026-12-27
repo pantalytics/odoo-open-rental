@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="action_report_delivery_list" model="ir.actions.report">
+        <field name="name">Delivery List</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pan_rental.report_delivery_list</field>
+        <field name="report_file">pan_rental.report_delivery_list</field>
+        <field name="print_report_name">'Delivery List'</field>
+        <field name="binding_model_id" ref="sale.model_sale_order" />
+        <field name="domain" eval="[('pan_is_rental', '=', True)]" />
+        <field name="group_ids" eval="[(4, ref('sales_team.group_sale_salesman'))]" />
+    </record>
+    <template id="report_delivery_list">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <h2>Delivery List</h2>
+                    <t t-set="days" t-value="docs._pan_get_stops()" />
+                    <p t-if="not days">Nothing to pick up or to return.</p>
+                    <t t-foreach="days" t-as="day">
+                        <h4 class="mt-4" t-out="day[0]" />
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="day[1]" t-as="stop" style="page-break-inside: avoid;">
+                                    <td style="width: 15%;">
+                                        <strong t-out="stop['time']" /><br />
+                                        <span t-if="stop['kind'] == 'pickup'">Deliver</span><span t-else="">Collect</span><br />
+                                        <span class="small" t-field="stop['order'].name" />
+                                    </td>
+                                    <td style="width: 40%;">
+                                        <div t-field="stop['order'].partner_shipping_id" t-options='{"widget": "contact", "fields": ["name", "address", "phone"], "no_marker": True}' />
+                                    </td>
+                                    <td>
+                                        <div t-foreach="stop['rows']" t-as="row">
+                                            <t t-out="row[1]" /> <span groups="uom.group_uom" t-field="row[2].name" /> <t t-out="row[0]" />
+                                            <span class="small" t-if="row[3]" t-out="', '.join(row[3])" />
+                                        </div>
+                                    </td>
+                                    <td style="width: 5%;"><div class="border border-dark" style="width: 16px; height: 16px;" /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

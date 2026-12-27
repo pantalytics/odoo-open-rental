@@ -22,6 +22,8 @@ drill = env["product.product"].create(
 if stock:
     shelf = env["stock.warehouse"].search([], limit=1).lot_stock_id
     env["stock.quant"]._update_available_quantity(drill, shelf, 5)
+    # A second shop, for the return.
+    second = env["stock.warehouse"].create({"name": "CI Second", "code": "CI2"})
 else:
     drill.pan_rental_pieces = 5
 order = env["sale.order"].create(
@@ -44,6 +46,10 @@ assert line.qty_delivered == 2 and order.amount_untaxed == 90, (
 )
 order_id, line_id = order.id, line.id
 order._create_invoices().action_post()
+if stock:
+    extra = {"warehouse_id": second.id}
+    order._pan_hand_over("return", [(line, 1, extra)], charge_late=False)
+    assert drill.with_context(warehouse_id=second.id).qty_available == 1
 quotation = order.copy()
 quotation_id, drill_id = quotation.id, drill.id
 env.cr.commit()

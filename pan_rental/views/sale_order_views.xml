@@ -98,6 +98,7 @@
             <list sample="1" decoration-danger="pan_is_late or pan_is_short" decoration-warning="pan_is_due" decoration-muted="state == 'cancel'">
                 <field name="name" readonly="1" decoration-bf="1" />
                 <field name="partner_id" readonly="1" />
+                <field name="partner_shipping_id" string="Delivery Address" groups="account.group_delivery_invoice_address" readonly="1" optional="hide" />
                 <field name="pan_rental_start" />
                 <field name="pan_rental_stop" />
                 <field name="user_id" widget="many2one_avatar_user" optional="show" />

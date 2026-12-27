@@ -12,7 +12,9 @@ class ProductTemplate(models.Model):
         "pan.rental.price", "product_tmpl_id", string="Rental Prices", copy=True
     )
     pan_rental_price_text = fields.Char(
-        string="Rental Price", compute="_compute_pan_rental_price_text"
+        string="Rental Price",
+        compute="_compute_pan_rental_price_text",
+        compute_sudo=True,
     )
     pan_rental_pieces = fields.Float(
         string="Pieces for Rent",

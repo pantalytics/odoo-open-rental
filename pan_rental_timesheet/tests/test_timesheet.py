@@ -187,3 +187,27 @@ class TestTimesheet(RentalCase):
         self.env.invalidate_all()
         with Form(order.with_user(billing)) as form:
             self.assertEqual(form.partner_id, self.partner)
+
+    def test_two_rooms_are_not_two_hours(self):
+        """Whatever is filled in first."""
+        hour = self.env.ref("uom.product_uom_hour")
+        unit = self.env.ref("uom.product_uom_unit")
+        self.env.user.group_ids |= self.env.ref("uom.group_uom")
+        steps = {
+            "type": "service",
+            "service_policy": "ordered_prepaid",
+            "pan_rent_ok": True,
+        }
+        for model in ("product.template", "product.product"):
+            for names in (
+                ("type", "service_policy", "pan_rent_ok"),
+                ("pan_rent_ok", "type", "service_policy"),
+            ):
+                form = Form(self.env[model])
+                form.name = "Room"
+                for name in names:
+                    form[name] = steps[name]
+                    if name == "service_policy" and not form.pan_rent_ok:
+                        self.assertEqual(form.uom_id, hour)
+                self.assertEqual(form.uom_id, unit)
+                self.assertEqual(form.save().uom_id, unit)

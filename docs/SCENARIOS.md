@@ -28,13 +28,15 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | A11 | T | Confirms a product without any price | Refused, with the name of the product | must | unit |
 | A12 | T | Prices with tax included, a customer without tax | As Odoo does with sales prices | | unit |
 | A13 | T | A price is added after the quotation was made | Says so, one click takes it over; not confirmed for nothing | must | unit, F04 |
-| A14 | B | A weekend at one price | 3 nights, from 12:00 to 10:00; any day of the week | | unit |
+| A14 | B | A weekend at one price | 3 nights, at any hour; any day of the week | | unit |
 | A15 | P | Insurance at 15 whatever the length, for an hour, a day, 400 days | 15 each time; the line says Fixed Price | must | unit |
 | A16 | T | A van at 40 a day and 100 at most, for 1, 2 and 3 days | 40, 80, 100 | must | unit |
 | A17 | T | A fixed price, longer after the invoice, and back late | Nothing for longer; late costs as always | must | unit |
 | A18 | B | A fixed price in the shop | The amount without a period; the day price first when there is one | | http, looked at 1440 and 390 |
 | A19 | T | Fills in rental prices on a pricelist, and copies it | The order has them, and so has the copy; a salesperson cannot write them | must | unit, looked at 1440 and 390 |
 | A20 | T | Copies a product with a price per variant | Each variant of the copy has its own | | unit |
+| A21 | B | A cabin at 90 a night, 10:00 to 10:00 or 15:00 to 11:00 the next day | 90, and the form says 1 night | must | unit, looked at 1440 and 390 |
+| A22 | T | Makes a room for rent with Timesheets installed | Its unit is Units, whatever is filled in first | must | unit |
 
 ## Orders and what is free
 
@@ -66,6 +68,9 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | O24 | P | Puts a chair that is only rented on a quotation template, as an option | Possible; the customer takes 10 online, with price and deposit; the deposit cannot be taken off | must | unit, http |
 | O25 | T | Chooses a product with optional products | The dialog shows prices for the period of the order | must | http, looked at 1440 |
 | O26 | T | A quotation with a header and a product page of the PDF Quote Builder | Three pages, the start filled in | | tried in a shell |
+| O27 | B | Types chair on a rental order | The chairs for rent first, then the chair protectors | must | unit, looked at 1440 |
+| O28 | B | Types -1 or 0 pieces | Below 0 is refused; 0 is named on the form and not confirmed, on a confirmed order it releases | must | unit |
+| O29 | B | Clears the return | The form asks for the return, not for a price | must | unit, looked at 1440 |
 
 ## Services
 
@@ -150,7 +155,7 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | Id | Who | What | Expected | Must | How |
 |---|---|---|---|---|---|
 | D01 | T | A saw with a deposit of 50 | A line of its own, no discount, no period price | must | unit, E28 |
-| D02 | T | No Deposit Account chosen | Refused, says what is missing and where | must | unit |
+| D02 | T | No Deposit Account chosen | The product keeps its deposit; confirming the first order is refused, with a button to the settings | must | unit |
 | D03 | T | Posts the invoice | On the liability account, no tax, not in the sales figures | must | unit, random |
 | D04 | T | All back | Refund Deposit: a credit note for all of it; held is 0 | must | unit |
 | D05 | T | Damage of 20 | 30 goes back, 20 is income with its tax | must | unit, E31 |
@@ -180,6 +185,7 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | D29 | T | A rental that was open at the till already, or a quotation that became one | Refused when it is paid | must | unit |
 | D30 | T | Settles a sales order that is no rental at the till | As without this app | must | unit |
 | D31 | T | A rental that the till took before the update | Refunded at the till, and the session closes | | unit |
+| D32 | B | Reads the total to a customer before saving | Deposit and Total with Deposit are there, and are what the order becomes | must | unit, looked at 1440 and 390 |
 
 ## Schedule
 

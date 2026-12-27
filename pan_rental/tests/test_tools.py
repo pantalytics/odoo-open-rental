@@ -67,9 +67,16 @@ class TestTools(BaseCase):
     def test_nights(self):
         night = period("day", overnight=True)
         self.assertEqual(self.count((2031, 1, 14, 16), (2031, 1, 16, 10), night), 2)
-        self.assertEqual(self.count((2031, 1, 14, 12), (2031, 1, 16, 10), night), 3)
-        self.assertEqual(self.count((2031, 1, 14, 16), (2031, 1, 16, 14), night), 3)
+        self.assertEqual(self.count((2031, 1, 14, 12), (2031, 1, 16, 10), night), 2)
+        self.assertEqual(self.count((2031, 1, 14, 16), (2031, 1, 16, 14), night), 2)
         self.assertEqual(self.count((2031, 1, 14, 17), (2031, 1, 14, 20), night), 1)
+        # 23:30 and 0:30 in Amsterdam: the clock on the wall says which day it is, not UTC.
+        self.assertEqual(
+            self.count((2031, 1, 14, 23, 30), (2031, 1, 16, 0, 30), night), 2
+        )
+        weekend = period("day", 3, overnight=True)
+        self.assertEqual(self.count((2031, 1, 17, 9), (2031, 1, 20, 18), weekend), 1)
+        self.assertEqual(self.count((2031, 1, 17, 9), (2031, 1, 21, 9), weekend), 2)
 
     def test_wall_and_back(self):
         moment = datetime(2031, 7, 1, 8)

@@ -122,13 +122,24 @@ class TestDeposit(DepositCase):
         self.assertEqual(-sum(income.mapped("balance")), 9)
 
     def test_no_account(self):
-        """Named, and never on another account."""
-        order = self.make_order(self.chair, 3)
+        """Named, and never on another account. The product keeps what was typed: the first order asks for it."""
         self.company.pan_deposit_account_id = False
-        with self.refused(UserError, "Hire has no Deposit Account"):
+        self.drill.pan_deposit = 10
+        self.assertEqual(self.drill.pan_deposit, 10)
+        order = self.make_order(self.chair, 3)
+        with self.refused(RedirectWarning, "Hire has no Deposit Account") as caught:
             order.action_confirm()
-        with self.refused(RedirectWarning, "Hire has no Deposit Account"):
-            self.drill.pan_deposit = 10
+        action = self.env.ref("pan_rental.settings_action")
+        self.assertEqual(caught.exception.args[1:3], (action.id, "Settings"))
+        # Who may not open the settings gets no button to them.
+        salesman = self.salesman("counter", "sales_team.group_sale_salesman_all_leads")
+        with self.refused(UserError, "Hire has no Deposit Account"):
+            order.with_user(salesman).action_confirm()
+        self.assertEqual(order.state, "draft")
+        # A customer who signed is not bothered with it.
+        order.with_context(sale_include_signature=True)._validate_order()
+        self.assertEqual(order.state, "draft")
+        self.assertIn("Hire has no Deposit Account", order.activity_ids.note)
         self.company.pan_deposit_account_id = self.account
         order.action_confirm()
         self.company.pan_deposit_account_id = False

@@ -26,6 +26,11 @@ class ProductProduct(models.Model):
         help="The last one did not come back. Off: not counted again.",
     )
 
+    @api.onchange("pan_rent_ok", "type")
+    def _onchange_unit_of_rental(self):
+        for product in self:
+            product.uom_id = product.product_tmpl_id._pan_get_rental_unit()
+
     # ------------------------------------------------------------------------------------------------- price
 
     def _pan_get_rental_price(self, start, stop, pricelist, tz):

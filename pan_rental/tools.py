@@ -50,6 +50,11 @@ def as_time(hours):
     return timedelta(minutes=min(minutes, 24 * 60 - 1))
 
 
+def count_nights(start, stop, tz):
+    """The midnights between two moments (UTC), on the clock on the wall."""
+    return (to_wall(stop, tz).date() - to_wall(start, tz).date()).days
+
+
 def count_periods(start, stop, period, tz):
     """How many times ``period`` it takes to get from ``start`` to ``stop`` (UTC): whole ones, at least one.
 
@@ -63,17 +68,10 @@ def count_periods(start, stop, period, tz):
         return max(
             1, math.ceil((stop - start).total_seconds() / 3600 / length - SECOND)
         )
-    first, last = to_wall(start, tz), to_wall(stop, tz)
     if period.overnight and period.unit == "day":
-        nights = (last.date() - first.date()).days
-        # Coming before the pick-up time, or staying after the return time, takes a night more.
-        nights += first < first.replace(hour=0, minute=0, second=0) + as_time(
-            period.pickup_time
-        )
-        nights += last > last.replace(hour=0, minute=0, second=0) + as_time(
-            period.return_time
-        )
-        return max(1, math.ceil(nights / length))
+        # Whoever comes early or leaves late stays no night more.
+        return max(1, math.ceil(count_nights(start, stop, tz) / length))
+    first, last = to_wall(start, tz), to_wall(stop, tz)
     days = (last - first).total_seconds() / 86400
     if period.unit in ("day", "week"):
         length *= 7 if period.unit == "week" else 1

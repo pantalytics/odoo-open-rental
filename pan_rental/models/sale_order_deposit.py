@@ -1,7 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import RedirectWarning, UserError
 
 # Lines about money that is held, or that comes out of it.
 DEPOSIT = ("deposit", "deposit_back")
@@ -154,10 +154,14 @@ class SaleOrderLine(models.Model):
             deposit = line._pan_get_deposit_lines()[:1]
             if not deposit or line.order_id.locked or line.state == "cancel":
                 continue
-            back = -sum(line._pan_get_refund_lines().mapped("qty_invoiced"))
-            quantity = max(line._pan_get_kept_pieces() + back, deposit.qty_invoiced)
+            quantity = line._pan_get_deposit_quantity(deposit)
             if deposit.product_uom_id.compare(deposit.product_uom_qty, quantity):
                 deposit.product_uom_qty = quantity
+
+    def _pan_get_deposit_quantity(self, deposit):
+        self.ensure_one()
+        back = -sum(self._pan_get_refund_lines().mapped("qty_invoiced"))
+        return max(self._pan_get_kept_pieces() + back, deposit.qty_invoiced)
 
     def _pan_is_free_to_go(self):
         """On no invoice or credit note."""
@@ -239,7 +243,17 @@ class SaleOrderLine(models.Model):
     def _pan_check_deposit_account(self):
         for line in self:
             if line.pan_cost_kind == "deposit" and line.price_unit:
-                line.company_id._pan_get_deposit_account()
+                company = line.company_id
+                if company._pan_get_deposit_account(check=False):
+                    continue
+                text = company._pan_format_no_deposit_account()
+                if self.env.user.has_group("base.group_system"):
+                    raise RedirectWarning(
+                        text,
+                        self.env.ref("pan_rental.settings_action").id,
+                        self.env._("Settings"),
+                    )
+                raise UserError(text)
 
     def _pan_get_deposit_account(self):
         """What was held on an account goes off that same account."""

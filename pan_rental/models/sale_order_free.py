@@ -128,6 +128,17 @@ class SaleOrder(models.Model):
             free=format_quantity(self.env, free),
         )
 
+    def _pan_explain_free(self, product, quantity, free):
+        """What a customer reads who asks for more than there are, or an empty text."""
+        if free is None or product.uom_id.compare(quantity, free) <= 0:
+            return ""
+        if product.uom_id.compare(free, 0) <= 0:
+            return self.env._("Not available in this period.")
+        return self.env._(
+            "Only %s available in this period.",
+            format_quantity(self.env, product.uom_id.round(free)),
+        )
+
     def _pan_get_promised(self):
         """What confirmed orders have now, to compare with after a change."""
         return {

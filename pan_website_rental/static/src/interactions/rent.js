@@ -16,6 +16,7 @@ const getRefusal = (error) =>
 
 /** Without a zone: the clock of the shop, wherever the visitor is. */
 const read = (text) => (text ? DateTime.fromISO(text) : false);
+const readTime = (moment) => write(moment).slice(11);
 const write = (moment) => (moment?.isValid ? moment.toISO({ includeOffset: false }).slice(0, 16) : "");
 
 /** When there was no time yet, and when one day ends, as the server reads days. */
@@ -63,6 +64,9 @@ class Period extends Interaction {
             },
         });
         this.picker.enable();
+        /** Somebody chose hours, instead of only days. */
+        this.hasOwnHours = false;
+        this.isOneDay = false;
         /** The return is the next one to be picked, not the start. */
         this.wasStop = false;
         this.registerCleanup(() => {
@@ -140,16 +144,28 @@ class Period extends Interaction {
     }
 
     onPicked([start, stop]) {
-        const picked = this.getPicked();
+        let picked = this.getPicked();
+        const [, before] = this.shown || this.known;
+        if (!picked && this.wasStop && stop < start && before && !stop.hasSame(before, "day")) {
+            // Twice the same day, with a return earlier on the day: Odoo then waits for another return.
+            picked = "stop";
+            this.wasStop = false;
+            this.picker.state.focusedDateIndex = 0;
+        }
         if (picked === "start" && start) {
             // As long as before, until somebody picks another return.
             const first = this.known[0] ? start : start.set(OPEN);
             this.picker.state.value = [first, first.plus(this.length)];
         } else if (picked === "stop" && start && stop && !(stop > start)) {
-            // Twice the same day: that day.
-            const close = start.set(CLOSE);
-            this.picker.state.value = [start, close > start ? close : start.plus({ hours: 1 })];
+            // Twice the same day: that day, or for what goes by the night until the next one.
+            const [first, last] = this.known;
+            const isNight = first && last && !last.hasSame(first, "day") && readTime(last) < readTime(first);
+            const close = start.set(isNight ? { hour: last.hour, minute: last.minute } : CLOSE);
+            const later = isNight ? close.plus({ days: 1 }) : start.plus({ hours: 1 });
+            this.isOneDay = true;
+            this.picker.state.value = [start, close > start ? close : later];
         }
+        this.shown = this.value;
     }
 
     /** The calendar is closed, or a date was typed. */
@@ -167,13 +183,27 @@ class Period extends Interaction {
         const [start, stop] = this.value;
         const moved = write(start) !== write(this.known[0]);
         const value = start && moved && !(stop > start) ? [start, start.plus(this.length)] : [start, stop];
-        this.known = value;
+        const isTime = value.some((moment, i) => readTime(moment) !== readTime(this.known[i]));
+        this.hasOwnHours ||= isTime && !this.isOneDay;
+        this.isOneDay = false;
+        this.keep(value);
+    }
+
+    /** The period from now on. */
+    keep(value) {
+        this.known = this.shown = value;
         this.length = this.getLength(value) || this.length;
-        if (value[1] !== stop) {
+        if (value.some((moment, i) => write(moment) !== write(this.value[i]))) {
             this.picker.state.value = value;
             // The picker is still writing the old ones in the fields.
             Promise.resolve().then(() => this.picker.enable());
         }
+    }
+
+    /** Several days and no hours of their own: the server knows which hours go with those days. */
+    get isByDays() {
+        const [start, stop] = this.value;
+        return Boolean(!this.hasOwnHours && start && stop && !stop.hasSame(start, "day"));
     }
 
     say(text, isProblem) {
@@ -208,19 +238,23 @@ export class Rent extends Period {
     /** Another variant or number is free on other days. */
     onProduct() {
         const asked = `${this.productId} ${this.quantity}`;
+        // The page starts with the period of the server.
+        const isFirst = !this.askedDays;
         if (asked !== this.askedDays) {
             this.askedDays = asked;
             this.loadDays({ product_id: this.productId, quantity: this.quantity });
         }
-        this.onPeriod();
+        this.onPeriod(!isFirst);
     }
 
     get productId() {
         return parseInt(this.el.querySelector('input.product_id[name="product_id"]').value) || 0;
     }
 
+    /** As it is on the screen, 0 when it is no whole number. The server refuses less than 1. */
     get quantity() {
-        return Math.max(parseInt(this.quantityEl.value) || 1, 1);
+        const quantity = Number(this.quantityEl.value);
+        return Number.isInteger(quantity) ? quantity : 0;
     }
 
     onKeydown(ev) {
@@ -230,7 +264,7 @@ export class Rent extends Period {
         }
     }
 
-    async onPeriod() {
+    async onPeriod(canMove = true) {
         // Only the answer to the last question counts.
         const asked = ++this.asked;
         this.buttonEl.disabled = true;
@@ -240,10 +274,14 @@ export class Rent extends Period {
                 start: this.pickup,
                 stop: this.dropoff,
                 quantity: this.quantity,
+                by_days: canMove && this.isByDays,
             })
         );
         if (asked !== this.asked) {
             return;
+        }
+        if (offer.start) {
+            this.keep([read(offer.start), read(offer.stop)]);
         }
         this.totalEl.textContent = offer.total;
         this.say(offer.problem || this.el.querySelector(".o_pan_rent").dataset.free, offer.problem);
@@ -286,7 +324,7 @@ export class Rent extends Period {
             if (!refusal) {
                 throw error;
             }
-            await this.onPeriod();
+            await this.onPeriod(false);
             this.say(refusal, true);
             this.buttonEl.disabled = true;
         }
@@ -306,6 +344,7 @@ export class RentPeriod extends Period {
     setup() {
         super.setup();
         this.saved = this.period;
+        this.savedValue = this.value;
         this.loadDays({});
         this.saving = null;
         this.saveLater = this.debounced(() => this.save(), REST);
@@ -359,10 +398,16 @@ export class RentPeriod extends Period {
             }
             if (problem) {
                 this.next = null;
-                this.say(problem, true);
+                // The fields say what the cart has, and the words which days were refused.
+                const refused = `${this.startEl.value} - ${this.stopEl.value}`;
+                this.keep(this.savedValue);
+                this.say(`${refused}: ${problem}`, true);
+                // On a phone Checkout is far below it.
+                this.el.scrollIntoView({ block: "center" });
                 return false;
             }
             this.saved = asked;
+            this.savedValue = this.value;
             if (!this.next) {
                 // Other prices, and perhaps other lines.
                 window.location.reload();

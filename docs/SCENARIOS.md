@@ -221,6 +221,14 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W17 | B | Compares, searches or keeps a bike that is only rented | Its price per hour, never the sales price | must | http; the wishlist looked at |
 | W18 | B | A shop with 500 bikes, on chosen days | Within a second | | http: 0.6 s, 0.4 s without days |
 | W19 | B | In Arabic and in Dutch | The calendar in that language, from right to left | | looked at 1440 and 390 |
+| W20 | B | Chooses Tuesday to Thursday for a room at 100 a night, or Friday to Monday for a cottage at 300 a weekend | 200 and 300, on the card, the page, with other days and in the cart | must | http, E65, E66 |
+| W21 | B | A cabin with a price per day and one per night | The cheapest of the two that is free, with its own hours | must | http |
+| W22 | B | Opens the calendar of a room of which the nights before and after Wednesday are gone | Wednesday struck through; a day on which one leaves and nobody comes is not | must | http |
+| W23 | T | Sends nonsense, objects or very large numbers to the shop | No error of the server; what is no number is 1 | must | http |
+| W24 | P | Raises the optional chairs on a quotation online to 60 of 50 | Only 50 available, and the number stays as it was | must | http, E71, E72 |
+| W25 | T | Rents a drill that is also sold, in a hurry | Rent stands out, the other button says Buy; the cart says which line is rented, for which days, and which is bought | must | http, E67, E68 |
+| W26 | B | Chooses other days in the cart that are not free, and presses Checkout | They stay in the cart and read which days were refused; the fields have the days of the cart again | must | E69, E70 |
+| W27 | B | Rents 0 or -3 | Rent is off, and the server refuses it | must | http, E67, E68 |
 
 ## Rooms and people of Planning
 

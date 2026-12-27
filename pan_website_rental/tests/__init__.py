@@ -6,3 +6,5 @@ from . import test_web_filter
 from . import test_web_price
 from . import test_web_deposit
 from . import test_web_fixed_price
+from . import test_web_nights
+from . import test_web_forged

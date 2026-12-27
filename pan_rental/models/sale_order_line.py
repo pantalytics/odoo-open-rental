@@ -188,6 +188,19 @@ class SaleOrderLine(models.Model):
         """The ids of the pieces that can still be picked up or returned, for goods that are followed one by one."""
         return ()
 
+    def _pan_explain_quantity(self):
+        """Why a customer cannot have this many, or an empty text. Other lines may have some of the same product."""
+        self.ensure_one()
+        order = self.order_id
+        if not self.pan_is_rental or not self.product_id:
+            return ""
+        free = order._pan_get_free()[order].get(self.product_id)
+        if free is None:
+            return ""
+        own = self._pan_in_product_unit(self.product_uom_qty)
+        others = order._pan_get_needs().get(self.product_id, 0.0) - own
+        return order._pan_explain_free(self.product_id, own, free - max(others, 0.0))
+
     def _pan_in_product_unit(self, quantity):
         self.ensure_one()
         return self.product_uom_id._compute_quantity(

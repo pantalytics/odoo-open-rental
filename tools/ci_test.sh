@@ -4,7 +4,7 @@
 # and take the modules off again. Three times:
 #   alone     pan_rental only, so without Inventory, Website and the timeline
 #   with      everything here but pan_rental_planning, with Inventory, the website and the timeline
-#   planning  everything, with Planning as well: the tests of pan_rental and pan_rental_planning
+#   planning  everything, with Planning as well: the tests of pan_rental, pan_rental_stock and pan_rental_planning
 #
 # Default: the official Odoo image, Docker only (CI and laptops).
 # GANTT=/path/to/odoo-open-planning: where pan_web_gantt is, the timeline of
@@ -118,4 +118,4 @@ for file in "$here"/*/__manifest__.py; do
 done
 [[ " $runs " != *" alone "* ]] || run alone pan_rental pan_rental
 [[ " $runs " != *" with "* ]] || run with "$all" "$all"
-[[ " $runs " != *" planning "* ]] || run planning "$all,pan_rental_planning" pan_rental,pan_rental_planning
+[[ " $runs " != *" planning "* ]] || run planning "$all,pan_rental_planning" pan_rental,pan_rental_stock,pan_rental_planning

@@ -246,9 +246,15 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 64. **The shift always follows the order**: another period, more, fewer, cancelled, back sooner. There is no setting on the role
     to turn that off. Who has the rental keeps it when still free, else somebody else gets it; not once it
     has started, then it is refused. While a part is still out nothing is freed: nobody knows which came back.
+    **Plan Shifts switched off** on a product releases the shifts of its rentals that have not started; who is in a room
+    keeps it until that shift ends. Is this module uninstalled, then the shifts stay as ordinary shifts of the order, because the
+    rooms are still rented: nothing moves them any more, and when the order is cancelled Planning tells the planners.
 65. **What a planner changes stays.** Somebody else: the order shows who, with or without the role. Other hours: they stay when
     the rental gets longer and move along when it starts at another moment. The customer keeps the room for the
     whole period of the order, whatever its shift says; a person is free outside their shift. An order never follows a shift.
+    A planner can divide one photographer over two people, or one room over two: choose the same order line on a new shift. That
+    stays too. Does a part not fit any more after a change, then it goes, or one person gets all of it, and the planners are
+    told to look. What a planner adds is only taken away when the number becomes 0.
 66. **Two at once**: the rooms and people of the role are locked besides the guard of the product, because another product or Auto
     Plan can take the same room. A copied week leaves rentals out, and a copied shift belongs to no order.
 

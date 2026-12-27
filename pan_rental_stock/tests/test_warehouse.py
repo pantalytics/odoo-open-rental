@@ -19,6 +19,18 @@ class TestWarehouse(RentalStockCase):
             {"name": "North", "code": "NRD", "company_id": cls.company.id}
         )
 
+    def test_a_room_belongs_to_no_shop(self):
+        """Short already, and it does not get shorter in the other shop. What is in stock there is a new promise."""
+        room = self.make_product("Room", {self.day: 80}, pieces=2, type="service")
+        order = self.make_order(room, 2, confirm=True)
+        room.pan_rental_pieces = 1
+        order.warehouse_id = self.north
+        self.assertTrue(order.pan_is_short)
+        self.assertEqual(order.warehouse_id, self.north)
+        order = self.make_order(self.table, 2, confirm=True)
+        with self.assertRaises(UserError):
+            order.warehouse_id = self.north
+
     def count(self, product, warehouse):
         return product._pan_get_pieces(self.company, warehouse)[product]
 

@@ -71,6 +71,34 @@ class TestClock(RentalCase):
             order,
         )
 
+    def test_two_orders_at_once_and_there_are_none(self):
+        orders = self.make_order(self.room) | self.make_order(self.room)
+        self.room.pan_rental_pieces = 0
+        self.room.pan_none_left = True
+        with self.assertRaisesRegex(UserError, "there are none"):
+            orders.action_confirm()
+
+    def test_a_room_short_with_the_drill_back(self):
+        """The drill came back early; the filter Short still finds the room that is not free."""
+        order = self.make_order(self.drill)
+        order.order_line = [Command.create({"product_id": self.room.id})]
+        order.action_confirm()
+        now = fields.Datetime.now()
+        order.write({"pan_rental_start": now - DAY, "pan_rental_stop": now + 5 * DAY})
+        self.hand_over(order, "pickup")
+        self.hand_over(order, "return")
+        self.assertEqual(order.pan_rental_status, "returned")
+        self.room.pan_rental_pieces = 0
+        self.room.pan_none_left = True
+        self.env.invalidate_all()
+        self.assertTrue(order.pan_is_short)
+        self.assertEqual(
+            self.env["sale.order"].search(
+                [("pan_is_short", "=", True), ("id", "=", order.id)]
+            ),
+            order,
+        )
+
     def test_the_drill_says_how_far_the_order_is(self):
         order = self.make_order(
             order_line=[

@@ -199,20 +199,6 @@ class ResCompany(models.Model):
         length = to_wall(stop, tz) - to_wall(start, tz)
         return self.env["sale.order"]._pan_format_hours(length.total_seconds() / 3600)
 
-    def _pan_count_web_nights(self, start, stop, period):
-        """How many nights this is, 0 when ``period`` is not by the night or somebody comes early or leaves late."""
-        if not period._pan_is_by_night():
-            return 0
-        first, last = (
-            to_wall(moment, self._pan_get_rental_tz()) for moment in (start, stop)
-        )
-        midnight = {"hour": 0, "minute": 0, "second": 0}
-        if first < first.replace(**midnight) + as_time(
-            period.pickup_time
-        ) or last > last.replace(**midnight) + as_time(period.return_time):
-            return 0
-        return (last.date() - first.date()).days
-
     def _pan_read_web_walls(self, walls, by_night=False):
         start, stop, problem = self._pan_read_web_period(
             *(wall.strftime(WALL) for wall in walls), by_night

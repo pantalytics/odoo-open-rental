@@ -56,17 +56,29 @@
                     confirm="This replaces the prices typed by hand." groups="!product.group_product_pricelist"
                     invisible="not pan_is_rental or not show_update_pricelist or state in ['sale', 'cancel']" />
             </xpath>
+            <field name="tax_totals" position="after">
+                <div class="d-flex flex-column align-items-end" colspan="2" invisible="not pan_total_deposit">
+                    <div class="d-flex gap-3">
+                        <label for="pan_new_deposit" />
+                        <field name="pan_new_deposit" />
+                    </div>
+                    <div class="d-flex gap-3 fw-bold">
+                        <label for="pan_total_deposit" />
+                        <field name="pan_total_deposit" />
+                    </div>
+                </div>
+            </field>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
-                <attribute name="context">{'default_list_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
+                <attribute name="context">{'default_list_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental, 'pan_rentable_first': parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
-                <attribute name="context">{'default_lst_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
+                <attribute name="context">{'default_lst_price': price_unit, 'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental, 'pan_rentable_first': parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
                 <attribute name="domain">['|', ('sale_ok', '=', True), ('pan_rent_ok', 'in', parent.pan_is_rental and [True] or [])]</attribute>
-                <attribute name="context">{'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental}</attribute>
+                <attribute name="context">{'default_uom_id': product_uom_id, 'partner_id': parent.partner_id, 'default_pan_rent_ok': parent.pan_is_rental, 'default_sale_ok': not parent.pan_is_rental, 'pan_rentable_first': parent.pan_is_rental}</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
                 <field name="pan_is_rental" column_invisible="not parent.pan_is_rental" invisible="display_type or not product_id" readonly="state not in ('draft', 'sent')" optional="hide" />

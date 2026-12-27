@@ -44,7 +44,9 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
    Percentage and discount rules of a pricelist do not touch a rental price.
 4. **Days are on the clock**: a day ends at the same time the next day, also when the clock changes; a month on the same
    date. An hour is an hour. The clock is the company's (`Time Zone` in the settings), whoever looks.
-5. **Overnight periods** count nights, from the pick-up time to the return time the next day.
+5. **Overnight periods** count nights by date: the midnights between pick-up and return on the clock of the company, at
+   least 1. Whoever comes at 10:00 or leaves at noon pays no night more. The pick-up and return time of the period are what
+   the shop proposes, not what is counted. The order says how many nights it is.
 6. **The server sets the price.** What a screen worked out is worked out again when it is saved. A price typed by hand
    stays, and Update Prices appears when the period changes.
 7. **Free** = the pieces there are, minus the most that is away at one moment in the period. Away: confirmed orders, from
@@ -99,8 +101,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     becomes a line at the sales price that can be changed. Undo puts it back and takes the line off.
 27. **An undone return** may leave somebody else short, because it did happen: the user is told whose order. The pick-up of a
     piece that came back cannot be undone, the return first.
-28. **Weekend** is a period of 3 nights, pick-up from 12:00 and return at 10:00. It does not know which day it is: from
-    Tuesday it costs the same.
+28. **Weekend** is a period of 3 nights, so Friday to Monday at any hour. It does not know which day it is: from Tuesday it
+    costs the same.
 29. **Prices, periods and hand-overs are written by the app only.** Who may sell cannot change a count of what was picked up,
     a price rule or somebody else's order, also not outside the screens.
 30. **Quantities of a pick-up and return** are in the unit of the product, whatever the order was made in. Money on a part of
@@ -110,8 +112,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 
 31. **A deposit is money held, not income.** An amount per piece on the product, a line of its own on the quotation, the
     order, the website and the invoice: no period, no pricelist, no discount. It is booked on the **Deposit Account** of
-    the company, a liability account that somebody chooses once in Settings. Nothing is guessed: without one a product
-    gets no deposit, and an order with one is not confirmed or invoiced, with the name of what is missing. No tax,
+    the company, a liability account that somebody chooses once in Settings. Nothing is guessed: without one
+    an order with a deposit is not confirmed or invoiced, with the name of what is missing. No tax,
     unless somebody sets it on the product Deposit. Choose an account that allows reconciliation: Odoo then matches what
     came in with what went back, and shows an exchange difference as such.
 32. **How many.** The deposit line is for the pieces the customer has or still gets, plus those already refunded, and never
@@ -198,7 +200,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     What is priced by the night has the pick-up and return time of its period instead, everywhere on the website: a room from
     Tuesday to Thursday is 2 nights, from 16:00 to 10:00. One day chosen is one night. With a price per day and one per night
     both are worked out for the chosen days, and the cheapest that is free wins, with its own hours; at the same price the longest,
-    and one day stays a day. The hours are on the page, and the cart charges those. Who chooses other hours pays for those.
+    and one day stays a day. The hours are on the page and can be changed; the nights are counted by
+    date, so the shop and the counter charge the same.
     Rented and sold: Rent is the main button and the sale is called Buy, less heavy. With days chosen the shop has no cart button on
     such a card. In the cart each of them says Rent, with its days, or Buy.
 51. **The calendar** strikes a day through when it has no moment left on which the number asked is free. A day of which only
@@ -275,13 +278,25 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     than the query. Days and amounts stored on the order line would be faster still, but they change with the time zone of the
     company, the rate and the unit, and every import would have to fill them.
 
+### In a hurry at the counter
+
+68. **The deposit is said before saving.** Saving makes its line; until then the form shows Deposit and Total with Deposit
+    under the total. A missing Deposit Account does not refuse the product, which would lose what was typed: the first order
+    with a deposit is refused when it is confirmed, with a button to the settings for who may open them.
+69. **What is rented goes first** where somebody adds a product to a rental order, also before a favorite. What is sold is still
+    there, under it.
+70. **A rented service counts in Units.** Timesheets makes the unit of a service Hours, and 2 would be two rooms. Ticking Rental
+    makes it Units; somebody can still choose another unit after that.
+71. **More than 0.** A rental line is never below 0. With 0 a quotation says so and is not confirmed, except for what a customer
+    may add. On a confirmed order 0 releases the line.
+
 ### Undo on the schedule
 
-68. **A drag says what it did, and Undo puts back exactly that**: the period, every price as it was, also one typed by hand or
+72. **A drag says what it did, and Undo puts back exactly that**: the period, every price as it was, also one typed by hand or
     from an older price list, the line for a longer rental, the serial numbers, rooms and people. All of it or nothing: it is
     refused when anybody changed the order since, or when the goods are promised to somebody else by now. The state
     before goes to the browser and back with our signature, for the user who dragged, for one hour; nothing is stored.
-69. **Lost** is the one word for what does not come back: at the return, in the history, the report and on the invoice.
+73. **Lost** is the one word for what does not come back: at the return, in the history, the report and on the invoice.
 
 Not there: kits, several periods on one order, planning of routes, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, goods from two warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.

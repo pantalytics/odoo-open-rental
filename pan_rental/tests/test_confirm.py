@@ -215,7 +215,9 @@ class TestConfirm(RentalCase):
         order = self.make_order(tent, start=friday)
         order.pan_rental_stop = datetime(2031, 1, 20, 8, 0)
         self.assertEqual(order.amount_untaxed, 60)
-        order.pan_rental_stop = datetime(2031, 1, 20, 12, 0)
+        order.pan_rental_stop = datetime(2031, 1, 20, 17, 0)
+        self.assertEqual(order.amount_untaxed, 60)
+        order.pan_rental_stop = datetime(2031, 1, 21, 8, 0)
         self.assertEqual(order.amount_untaxed, 120)
 
     def test_none_at_all(self):

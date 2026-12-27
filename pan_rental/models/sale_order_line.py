@@ -1,7 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from ..tools import format_quantity
 from .sale_order_deposit import DEPOSIT, REFUND
@@ -250,6 +250,34 @@ class SaleOrderLine(models.Model):
             if pieces[product] is not None
         }
 
+    def _pan_has_no_quantity(self):
+        """What a customer may add on the quotation is there with 0."""
+        self.ensure_one()
+        return bool(
+            self.product_id
+            and self.product_uom_id.compare(self.product_uom_qty, 0) <= 0
+            and not self._is_line_optional()
+        )
+
+    def _pan_check_quantity(self):
+        for line in self.filtered(lambda line: line._pan_has_no_quantity()):
+            raise UserError(line._pan_format_no_quantity())
+
+    def _pan_format_no_quantity(self):
+        return self.env._(
+            "%s: the quantity has to be more than 0.",
+            self.product_id.with_context(display_default_code=False).display_name,
+        )
+
+    @api.constrains("product_uom_qty", "pan_is_rental")
+    def _check_pan_quantity(self):
+        for line in self:
+            if (
+                line.pan_is_rental
+                and line.product_uom_id.compare(line.product_uom_qty, 0) < 0
+            ):
+                raise ValidationError(line._pan_format_no_quantity())
+
     # -------------------------------------------------------------------------------------------------- crud
 
     @api.model_create_multi
@@ -383,7 +411,7 @@ class SaleOrderLine(models.Model):
             for line in rentals:
                 picked, unit = line._pan_get_picked(), line.product_id.uom_id
                 asked = line._pan_in_product_unit(vals["product_uom_qty"])
-                if unit.compare(asked, picked) < 0:
+                if picked and unit.compare(asked, picked) < 0:
                     raise UserError(
                         self.env._(
                             "%(product)s: %(quantity)s are picked up, the order cannot be for less.",

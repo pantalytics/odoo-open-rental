@@ -5,6 +5,7 @@
 from odoo import fields
 from odoo.exceptions import (
     AccessError,
+    RedirectWarning,
     UserError,
 )
 from odoo.fields import Command
@@ -364,7 +365,7 @@ class TestDepositRefund(DepositCase):
                 "order_line": [Command.create({"product_id": self.chair.id})],
             }
         )
-        with self.refused(UserError, "Second has no Deposit Account"):
+        with self.refused(RedirectWarning, "Second has no Deposit Account"):
             order.action_confirm()
         other.pan_deposit_account_id = self.make_account(other)
         order.action_confirm()

@@ -6,6 +6,7 @@ from datetime import timedelta
 from odoo import fields, models
 from odoo.addons.pan_rental.tools import (
     as_time,
+    count_nights,
     full_days,
     most_at_once,
     to_utc,
@@ -203,13 +204,10 @@ class ProductProduct(models.Model):
         price = self._pan_get_rental_price(
             start, stop, request.pricelist, company._pan_get_rental_tz()
         )[0]
-        nights = company._pan_count_web_nights(start, stop, price.period_id)
-        if nights:
-            return (
-                self.env._("1 night")
-                if nights == 1
-                else self.env._("%s nights", nights)
-            )
+        if price.period_id._pan_is_by_night():
+            nights = count_nights(start, stop, company._pan_get_rental_tz())
+            if nights:
+                return self.env["sale.order"]._pan_format_nights(nights)
         return company._pan_format_web_length(start, stop)
 
     def _pan_get_web_free(self, start, stop, order):

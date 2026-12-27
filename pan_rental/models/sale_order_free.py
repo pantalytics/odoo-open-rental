@@ -281,6 +281,11 @@ class SaleOrder(models.Model):
                 # Whether it is free, and what it costs, is of no use before the dates are right.
                 texts = [problem]
             elif order in open_orders and order.state != "sale":
+                texts += [
+                    line._pan_format_no_quantity()
+                    for line in order._pan_get_rental_lines()
+                    if line._pan_has_no_quantity()
+                ]
                 for product in (
                     order._pan_get_rental_lines()
                     .filtered(
@@ -312,20 +317,6 @@ class SaleOrder(models.Model):
             )
             order.pan_rental_warning = "\n".join(texts)
             order.pan_is_short = bool(short) and order.state == "sale"
-
-    def _pan_get_period_problem(self):
-        """What is wrong with the period of a quotation, or an empty text."""
-        self.ensure_one()
-        start, stop = self.pan_rental_start, self.pan_rental_stop
-        if self.state == "sale" or not start or not stop:
-            return ""
-        if stop <= start:
-            return self.env._("The return is before the pick-up.")
-        # Somebody at the counter takes some time to fill in an order that starts now.
-        margin = max(self.company_id._pan_get_late_margin(), timedelta(hours=1))
-        if start < fields.Datetime.now() - margin:
-            return self.env._("The pick-up is in the past.")
-        return ""
 
     def _pan_is_waiting(self):
         """Whether pieces are still to come. A room that nobody hands over is, until the period is over."""

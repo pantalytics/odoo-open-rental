@@ -5,7 +5,6 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import format_datetime
 
 from ..tools import to_utc, to_wall
 
@@ -39,9 +38,6 @@ class SaleOrder(models.Model):
         tracking=True,
         index="btree_not_null",
         default=lambda self: self._pan_default_stop(),
-    )
-    pan_rental_duration = fields.Char(
-        string="Duration", compute="_compute_pan_rental_duration"
     )
     pan_is_due = fields.Boolean(
         string="Due",
@@ -112,43 +108,6 @@ class SaleOrder(models.Model):
                 )
 
     # ----------------------------------------------------------------------------------------------- compute
-
-    @api.depends("pan_rental_start", "pan_rental_stop")
-    def _compute_pan_rental_duration(self):
-        for order in self:
-            start, stop = order.pan_rental_start, order.pan_rental_stop
-            if not start or not stop or stop <= start:
-                order.pan_rental_duration = False
-                continue
-            hours = (stop - start).total_seconds() / 3600
-            order.pan_rental_duration = order._pan_format_hours(hours)
-
-    def _pan_format_hours(self, hours):
-        """ "2 days, 3 hours"."""
-        minutes = round(hours * 60)
-        days, minutes = divmod(minutes, 24 * 60)
-        hours, minutes = divmod(minutes, 60)
-        parts = []
-        if days:
-            parts.append(
-                self.env._("1 day") if days == 1 else self.env._("%s days", days)
-            )
-        if hours:
-            parts.append(
-                self.env._("1 hour") if hours == 1 else self.env._("%s hours", hours)
-            )
-        if minutes:
-            parts.append(self.env._("%s minutes", minutes))
-        return ", ".join(parts)
-
-    def _pan_format_period(self):
-        """The period in the customer's language, by the clock of the company."""
-        self.ensure_one()
-        lang, tz = self._get_lang(), self.company_id._pan_get_rental_tz()
-        return tuple(
-            format_datetime(self.env, moment, tz=tz, dt_format="short", lang_code=lang)
-            for moment in (self.pan_rental_start, self.pan_rental_stop)
-        )
 
     def _pan_get_rental_lines(self):
         return self.order_line.filtered(
@@ -318,7 +277,7 @@ class SaleOrder(models.Model):
         moved._pan_get_rental_lines()._pan_refresh_price()
         moved._pan_charge_longer(prices)
         if vals.get("state") == "sale":
-            self.filtered("pan_is_rental")._pan_check_prices()
+            self.filtered("pan_is_rental")._pan_check_lines()
             self.order_line._pan_check_deposit_account()
         if "locked" in vals and not vals["locked"]:
             rentals._pan_get_rental_lines()._pan_settle_price()
@@ -404,6 +363,11 @@ class SaleOrder(models.Model):
         """Prices that came after the order; one typed by hand stays."""
         lines = self._pan_get_rental_lines()
         lines.filtered(lambda line: line._pan_has_new_price())._pan_refresh_price()
+
+    def _pan_check_lines(self):
+        """When an order is confirmed. After that a line may go to 0, which releases it."""
+        self._pan_check_prices()
+        self._pan_get_rental_lines()._pan_check_quantity()
 
     def _pan_check_prices(self):
         for order in self:

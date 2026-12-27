@@ -60,7 +60,7 @@ class DepositCase(RentalCase):
     def refused(self, error, text):
         """Refused with these words, and nothing of it stays."""
         with self.assertRaises(error) as caught:
-            yield
+            yield caught
         self.assertIn(text, str(caught.exception))
 
     def booked(self, order, company=None):

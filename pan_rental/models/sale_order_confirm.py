@@ -3,7 +3,7 @@
 from markupsafe import Markup
 
 from odoo import models
-from odoo.exceptions import UserError
+from odoo.exceptions import RedirectWarning, UserError
 
 MANAGER = "sales_team.group_sale_manager"
 
@@ -35,7 +35,7 @@ class SaleOrder(models.Model):
         short = self._pan_get_shortages()[self]
         if not short:
             return None
-        self._pan_check_prices()
+        self._pan_check_lines()
         dialog = self.env["pan.rental.confirm"].create(
             {
                 "order_id": self.id,
@@ -94,11 +94,11 @@ class SaleOrder(models.Model):
         try:
             with self.env.cr.savepoint():
                 self._pan_check_confirm()
-        except UserError as error:
+        except (RedirectWarning, UserError) as error:
             self.activity_schedule(
                 "mail.mail_activity_data_todo",
                 summary=summary or self.env._("Paid, but not free any more"),
-                note=str(error),
+                note=error.args[0],
                 user_id=self.user_id.id or self.team_id.user_id.id or self.env.uid,
             )
             return False
@@ -106,7 +106,7 @@ class SaleOrder(models.Model):
 
     def _pan_check_confirm(self):
         self._pan_take()
-        self._pan_check_prices()
+        self._pan_check_lines()
         self.order_line._pan_check_deposit_account()
 
     def _validate_order(self):

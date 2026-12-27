@@ -1,7 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, fields, models
-from odoo.exceptions import RedirectWarning, UserError
 
 
 class ProductTemplate(models.Model):
@@ -57,21 +56,22 @@ class ProductTemplate(models.Model):
         "CHECK(pan_preparation_hours >= 0)", "The preparation time is 0 or more."
     )
 
-    @api.constrains("pan_deposit")
-    def _check_pan_deposit_account(self):
-        """Said to who sets it up, and not to the first customer."""
-        for template in self.filtered("pan_deposit"):
-            company = template.company_id or self.env.company
-            if company._pan_get_deposit_account(check=False):
-                continue
-            text = company._pan_format_no_deposit_account()
-            if self.env.user.has_group("base.group_system"):
-                raise RedirectWarning(
-                    text,
-                    self.env.ref("pan_rental.settings_action").id,
-                    self.env._("Settings"),
-                )
-            raise UserError(text)
+    @api.onchange("pan_rent_ok", "type")
+    def _onchange_unit_of_rental(self):
+        for template in self:
+            template.uom_id = template._pan_get_rental_unit()
+
+    def _pan_get_rental_unit(self):
+        """Timesheets makes the unit of a service Hours. Two rooms are not two hours."""
+        self.ensure_one()
+        hour = self.env.ref("uom.product_uom_hour")
+        if (
+            not self.pan_rent_ok
+            or self.type != "service"
+            or not self.uom_id._has_common_reference(hour)
+        ):
+            return self.uom_id
+        return self.env.ref("uom.product_uom_unit")
 
     def _pan_has_pickup(self):
         """Whether somebody hands it over. A room or an insurance starts and ends by the clock, unless there is a

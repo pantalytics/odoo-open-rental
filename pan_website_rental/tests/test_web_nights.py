@@ -86,6 +86,28 @@ class TestWebNights(WebRentalCase):
         self.check(self.room, (0, 2), 200, "2 nights", (16, 10))
         self.check(self.room, (0, 1), 100, "1 night", (16, 10))
 
+    def test_the_counter_charges_the_same(self):
+        """Whatever the hours: the nights are counted by date."""
+        for hours, last, price, length in (
+            ((10, 10), 1, 100, "1 night"),
+            ((15, 11), 1, 100, "1 night"),
+            ((10, 17), 2, 200, "2 nights"),
+        ):
+            period = self.at(hours[0]), self.at(hours[1], last)
+            self.assertIn(f"{price}.00", self.offer(*period, self.room)["total"])
+            self.rent(*period, product=self.room)
+            self.assertEqual(self.cart().amount_total, price)
+            order = self.make_order(
+                self.room,
+                start=self.utc(hours[0]),
+                pan_rental_stop=self.utc(hours[1], last),
+            )
+            self.assertEqual(order.amount_total, price)
+            self.assertEqual(order.pan_rental_duration, length)
+            self.assertEqual(self.cart().pan_rental_duration, length)
+            self.opener.cookies.clear()
+            self.authenticate(None, None)
+
     def test_weekend(self):
         """W20: a weekend from Friday 12:00 to Monday 10:00 is one weekend."""
         cottage = self.make_stay("Cottage", {self.weekend: 300})

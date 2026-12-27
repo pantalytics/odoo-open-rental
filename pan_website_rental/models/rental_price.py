@@ -3,14 +3,6 @@
 from odoo import models
 
 
-class RentalPeriod(models.Model):
-    _inherit = "pan.rental.period"
-
-    def _pan_is_by_night(self):
-        """As the prices count: the other units go by the clock."""
-        return bool(self.overnight and self.unit == "day" and self.duration)
-
-
 class RentalPrice(models.Model):
     _inherit = "pan.rental.price"
 

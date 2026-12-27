@@ -285,13 +285,20 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 
 68. **The deposit is said before saving.** Saving makes its line; until then the form shows Deposit and Total with Deposit
     under the total. A missing Deposit Account does not refuse the product, which would lose what was typed: the first order
-    with a deposit is refused when it is confirmed, with a button to the settings for who may open them.
+    with a deposit is refused when it is confirmed, with a button to the settings for who may open them. The quotation says so
+    before it is sent, and a customer cannot pay it online until there is one.
 69. **What is rented goes first** where somebody adds a product to a rental order, also before a favorite. What is sold is still
     there, under it.
 70. **A rented service counts in Units.** Timesheets makes the unit of a service Hours, and 2 would be two rooms. Ticking Rental
-    makes it Units; somebody can still choose another unit after that.
+    makes it Units; somebody can still choose another unit after that. A product that is on an order already keeps its unit:
+    10 hours that are sold are not 10 units.
 71. **More than 0.** A rental line is never below 0. With 0 a quotation says so and is not confirmed, except for what a customer
     may add. On a confirmed order 0 releases the line.
+
+74. **A confirmed price is agreed.** Another number, or an hour later on the same day, does not change it, and a longer rental never
+    lowers it, also not for orders from when nights were counted in another way or when the price list was different. Made
+    shorter it is what the shorter period costs now. After the invoice, longer costs the difference between the two
+    periods, both counted now. Update Prices, or an invoice that is credited, works it out again.
 
 ### Undo on the schedule
 

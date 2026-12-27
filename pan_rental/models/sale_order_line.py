@@ -423,8 +423,16 @@ class SaleOrderLine(models.Model):
             self.order_id._pan_get_promised() if FREE_FIELDS & vals.keys() else {}
         )
         quantities = {line: line.product_uom_qty for line in rentals}
+        agreed = {}
+        if "product_uom_qty" in vals and not vals.keys() & {
+            "product_id",
+            "product_uom_id",
+            "price_unit",
+        }:
+            agreed = rentals._pan_get_agreed()
         result = super().write(vals)
         guessed._pan_refresh_price()
+        rentals._pan_keep_agreed(agreed)
         if rentals and "product_uom_qty" in vals:
             for line in rentals:
                 # Pieces that come back earlier did not pay for all of these, new ones do.

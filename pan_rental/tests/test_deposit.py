@@ -140,6 +140,7 @@ class TestDeposit(DepositCase):
         order.with_context(sale_include_signature=True)._validate_order()
         self.assertEqual(order.state, "draft")
         self.assertIn("Hire has no Deposit Account", order.activity_ids.note)
+        self.assertEqual(order.activity_ids.summary, "Signed, but not confirmed")
         self.company.pan_deposit_account_id = self.account
         order.action_confirm()
         self.company.pan_deposit_account_id = False

@@ -262,6 +262,9 @@ class SaleOrder(models.Model):
         "order_line.pan_qty_returned",
         "order_line.pan_qty_lost",
         "order_line.price_unit",
+        "order_line.pan_cost_kind",
+        "pan_new_deposit",
+        "company_id.pan_deposit_account_id",
     )
     def _compute_pan_free(self):
         open_orders = self.filtered(
@@ -305,6 +308,8 @@ class SaleOrder(models.Model):
                 )
                 texts += dict.fromkeys(line._pan_format_new_price() for line in new)
                 order.pan_has_new_price = bool(new)
+                if order._pan_misses_deposit_account():
+                    texts.append(order.company_id._pan_format_no_deposit_account())
             order.pan_none_product_id = not problem and next(
                 (
                     product._origin
@@ -374,6 +379,11 @@ class SaleOrder(models.Model):
         ):
             now = fields.Datetime.now()
             order._pan_take()
+            if order._pan_misses_deposit_account():
+                # Before the money comes in: it could not be booked, and the order not confirmed.
+                raise UserError(
+                    self.env._("This cannot be paid online now. Please contact us.")
+                )
             order.pan_hold_until = max(order.pan_hold_until or now, until or now + HOLD)
 
     def _pan_drop_hold(self):

@@ -292,6 +292,17 @@ class SaleOrder(models.Model):
         string="Deposit Refunded", compute="_compute_pan_deposit", compute_sudo=True
     )
 
+    def _pan_misses_deposit_account(self):
+        """There is a deposit, or there will be one once the order is saved, and nowhere to book it."""
+        self.ensure_one()
+        return bool(
+            self.pan_new_deposit
+            or any(
+                line.pan_cost_kind == "deposit" and line.price_unit
+                for line in self.order_line
+            )
+        ) and not self.company_id._pan_get_deposit_account(check=False)
+
     def _compute_pan_deposit(self):
         """What the customer paid as a deposit and what went back, by the invoices that are posted."""
         for order in self:

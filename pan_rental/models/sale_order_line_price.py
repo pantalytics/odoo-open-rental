@@ -212,14 +212,12 @@ class SaleOrderLine(models.Model):
     def _pan_charge_longer(self, before):
         """Makes, changes or empties the line for a longer rental of this one, for the pieces that are not back.
 
-        :param before: what our prices made of the period before, for a price typed by hand
+        :param before: what our prices make of the period before, counted as the new one
         """
         self.ensure_one()
         order = self.order_id
         if not self.pan_fixed_price:
-            self.pan_fixed_price = (
-                before if self._pan_has_manual_price() else self.technical_price_unit
-            )
+            self.pan_fixed_price = before
         costs = self._pan_get_longer()
         kept = self._pan_get_kept()
         # What came back since a longer rental was agreed has paid for that one, not for the next.

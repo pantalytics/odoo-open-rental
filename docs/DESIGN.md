@@ -184,6 +184,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     before would say that the customer has it, with the chairs on the same order. Without a hand-over the clock does it.
 49. **Quotations.** Templates take products that are only rented. The dialog for variants and optional products shows the price for the
     period of the order. A customer who takes an optional rental online gets its deposit with it, and cannot take the deposit off.
+    They cannot choose more than are free: the quotation says how many and stays as it was. When others take them later it can
+    still be signed, and the salesperson gets a to-do.
     The PDF Quote Builder works as it is: `pan_rental_start` and `pan_rental_stop` can fill a field.
 
 ### The shop by its days
@@ -197,6 +199,8 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
     Tuesday to Thursday is 2 nights, from 16:00 to 10:00. One day chosen is one night. With a price per day and one per night
     both are worked out for the chosen days, and the cheapest that is free wins, with its own hours; at the same price the longest,
     and one day stays a day. The hours are on the page, and the cart charges those. Who chooses other hours pays for those.
+    Rented and sold: Rent is the main button and the sale is called Buy, less heavy. With days chosen the shop has no cart button on
+    such a card. In the cart each of them says Rent, with its days, or Buy.
 51. **The calendar** strikes a day through when it has no moment left on which the number asked is free. A day of which only
     a few hours are left can be picked, and the words below say whether the hours fit. The server gives a list of days and
     nothing else: no numbers, no hours, no orders. By the night it is a day on which nobody can come or leave: the night before

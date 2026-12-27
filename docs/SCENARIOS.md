@@ -220,6 +220,10 @@ is one expectation somebody can check. `must`: a user leaves over it. The last c
 | W21 | B | A cabin with a price per day and one per night | The cheapest of the two that is free, with its own hours | must | http |
 | W22 | B | Opens the calendar of a room of which the nights before and after Wednesday are gone | Wednesday struck through; a day on which one leaves and nobody comes is not | must | http |
 | W23 | T | Sends nonsense, objects or very large numbers to the shop | No error of the server; what is no number is 1 | must | http |
+| W24 | P | Raises the optional chairs on a quotation online to 60 of 50 | Only 50 available, and the number stays as it was | must | http, E71, E72 |
+| W25 | T | Rents a drill that is also sold, in a hurry | Rent stands out, the other button says Buy; the cart says which line is rented, for which days, and which is bought | must | http, E67, E68 |
+| W26 | B | Chooses other days in the cart that are not free, and presses Checkout | They stay in the cart and read which days were refused; the fields have the days of the cart again | must | E69, E70 |
+| W27 | B | Rents 0 or -3 | Rent is off, and the server refuses it | must | http, E67, E68 |
 
 ## Rooms and people of Planning
 

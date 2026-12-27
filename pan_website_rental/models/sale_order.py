@@ -1,7 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, models
-from odoo.addons.pan_rental.tools import format_quantity
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.http import request
@@ -34,16 +33,6 @@ class SaleOrder(models.Model):
         return self.env._(
             "Your cart is for %(start)s to %(stop)s. Change the period in the cart for all of it.",
             **dict(zip(("start", "stop"), self._pan_format_period())),
-        )
-
-    def _pan_explain_free(self, product, quantity, free):
-        if free is None or product.uom_id.compare(quantity, free) <= 0:
-            return ""
-        if product.uom_id.compare(free, 0) <= 0:
-            return self.env._("Not available in this period.")
-        return self.env._(
-            "Only %s available in this period.",
-            format_quantity(self.env, product.uom_id.round(free)),
         )
 
     def _pan_set_web_period(self, start, stop):
@@ -175,6 +164,8 @@ class SaleOrder(models.Model):
         )
         if not product.pan_rent_ok:
             problem = self.env._("This is not for rent.")
+        elif quantity < 1:
+            problem = self.env._("The quantity has to be 1 or more.")
         problem = problem or self._pan_check_same_period(start, stop)
         if (
             not problem

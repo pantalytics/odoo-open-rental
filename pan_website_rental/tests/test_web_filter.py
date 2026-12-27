@@ -90,6 +90,60 @@ class TestWebFilter(WebRentalCase):
         self.assertIn("Bike Pump", self.names(page))
         self.assertRegex(self.text(page), r"8.00.* Rent: \D*2.00[^/]* / 1 day")
 
+    def test_buy_is_not_rent(self):
+        """W25: rented and sold: Buy is the second button, and does not come along with chosen days."""
+        self.pump.pan_rent_ok = True
+
+        def button(product):
+            page = html.fromstring(self.url_open(product.website_url).text)
+            [link] = page.xpath("//a[@id='add_to_cart']")
+            return " ".join(link.text_content().split()), link.get("class").split()
+
+        name, classes = button(self.pump)
+        self.assertEqual(name, "Buy")
+        self.assertIn("btn-outline-primary", classes)
+        self.assertNotIn("btn-primary", classes)
+        self.pump.pan_rent_ok = False
+        name, classes = button(self.pump)
+        self.assertEqual(name, "Add to cart")
+        self.assertIn("btn-primary", classes)
+        # In the shop.
+        self.pump.pan_rent_ok = True
+        self.env["pan.rental.price"].create(
+            {
+                "product_tmpl_id": self.pump.product_tmpl_id.id,
+                "period_id": self.day.id,
+                "price": 2,
+            }
+        )
+        buttons = "//button[contains(@class, 'a-submit')][@title='Add to cart']"
+        self.assertTrue(self.shop().xpath(buttons))
+        chosen = self.shop(self.date(0), self.date(1))
+        self.assertIn("Bike Pump", self.names(chosen))
+        self.assertFalse(chosen.xpath(buttons))
+
+    def test_the_cart_says_which(self):
+        """W25: what is rented, for which days, and what is bought."""
+        self.buy(self.pump)
+
+        def lines():
+            page = html.fromstring(self.url_open("/shop/cart").text)
+            return [
+                self.text(line)
+                for line in page.xpath("//div[contains(@class, 'o_cart_product ')]")
+            ]
+
+        [bought] = lines()
+        self.assertNotIn("Buy", bought)
+        self.pump.pan_rent_ok = True
+        self.assertIn("Buy", lines()[0])
+        self.pump.pan_rent_ok = False
+        self.rent(self.at(10), self.at(10, day=2))
+        bought, rented = lines()
+        self.assertRegex(bought, "Bike Pump .* Buy ")
+        start, stop = self.cart()._pan_format_period()
+        self.assertIn(f"Rent {start} - {stop}", rented)
+
     def test_period_goes_along(self):
         """Into the links of the cards, the other filters, and the page of the product."""
         page = self.shop(self.date(0), self.date(2))

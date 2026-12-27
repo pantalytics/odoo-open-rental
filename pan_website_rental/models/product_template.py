@@ -16,8 +16,13 @@ class ProductTemplate(models.Model):
         return self.pan_rent_ok and not self.sale_ok
 
     def _website_show_quick_add(self):
-        """A rental needs a period first, that is on the page of the product."""
-        return not self._pan_is_only_rented() and super()._website_show_quick_add()
+        """A rental needs a period first, that is on the page of the product. Who looks for days in the shop does not buy
+        by accident what they want to rent."""
+        if self._pan_is_only_rented() or (
+            self.pan_rent_ok and request and request.params.get("rental_from")
+        ):
+            return False
+        return super()._website_show_quick_add()
 
     def _pan_get_day_price(self, pricelist):
         """The price of a day, beside that of an hour."""

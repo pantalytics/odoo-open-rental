@@ -251,8 +251,10 @@ export class Rent extends Period {
         return parseInt(this.el.querySelector('input.product_id[name="product_id"]').value) || 0;
     }
 
+    /** As it is on the screen, 0 when it is no whole number. The server refuses less than 1. */
     get quantity() {
-        return Math.max(parseInt(this.quantityEl.value) || 1, 1);
+        const quantity = Number(this.quantityEl.value);
+        return Number.isInteger(quantity) ? quantity : 0;
     }
 
     onKeydown(ev) {
@@ -342,6 +344,7 @@ export class RentPeriod extends Period {
     setup() {
         super.setup();
         this.saved = this.period;
+        this.savedValue = this.value;
         this.loadDays({});
         this.saving = null;
         this.saveLater = this.debounced(() => this.save(), REST);
@@ -395,10 +398,16 @@ export class RentPeriod extends Period {
             }
             if (problem) {
                 this.next = null;
-                this.say(problem, true);
+                // The fields say what the cart has, and the words which days were refused.
+                const refused = `${this.startEl.value} - ${this.stopEl.value}`;
+                this.keep(this.savedValue);
+                this.say(`${refused}: ${problem}`, true);
+                // On a phone Checkout is far below it.
+                this.el.scrollIntoView({ block: "center" });
                 return false;
             }
             this.saved = asked;
+            this.savedValue = this.value;
             if (!this.next) {
                 // Other prices, and perhaps other lines.
                 window.location.reload();

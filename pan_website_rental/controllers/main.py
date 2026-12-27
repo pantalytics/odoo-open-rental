@@ -5,16 +5,17 @@ from odoo.http import request, route
 from odoo.tools import format_amount
 
 
-def read_number(value):
-    """A whole number of what a browser sent. What is no number is 0."""
+def read_number(value, default=0):
+    """A whole number of what a browser sent."""
     try:
         return int(value)
     except (TypeError, ValueError, OverflowError):
-        return 0
+        return default
 
 
 def read_quantity(value):
-    return min(max(read_number(value), 1), 1000000)
+    """What is no number is 1. It can be less than that."""
+    return min(read_number(value, 1), 1000000)
 
 
 def read_product(value):
@@ -119,7 +120,7 @@ class WebsiteRental(WebsiteSale):
                 return []
             in_cart = cart._pan_get_needs().get(product, 0.0) if cart else 0.0
             days = product._pan_get_web_taken_days(
-                read_quantity(quantity) + in_cart, cart
+                max(read_quantity(quantity), 1) + in_cart, cart
             )
         return sorted(map(str, days))
 

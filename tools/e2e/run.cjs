@@ -440,6 +440,22 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
     await order(canoe, 1, utc(1, 10), utc(5, 10));
     const room = await product("Room", {night: 100}, {is_published: true, type: "service", is_storable: false});
     await admin.call("product.product", "write", [[room.variant], {pan_rental_pieces: 5}]);
+    const hammer = await product("Hammer drill", {day: 25}, {is_published: true, sale_ok: true, list_price: 270});
+    await stock(hammer.variant, 1);
+    await order(hammer, 1, utc(11, 10), utc(12, 10));
+    const chairs = await product("Folding chair", {day: 2});
+    await stock(chairs.variant, 50);
+    const quotation = await admin.create("sale.order", {
+        partner_id: customer, pan_is_rental: true, pan_rental_start: utc(8, 10), pan_rental_stop: utc(9, 10), order_line: [
+            [0, 0, {name: "Options", display_type: "line_section", is_optional: true, sequence: 1}],
+            [0, 0, {product_id: chairs.variant, product_uom_qty: 0, sequence: 2}],
+        ],
+    }).then(async (id) => {
+        await admin.call("sale.order", "action_quotation_sent", [[id]]);
+        const action = await admin.call("sale.order", "action_preview_sale_order", [[id]]);
+        const [line] = await admin.call("sale.order.line", "search", [[["order_id", "=", id], ["product_id", "!=", false]]]);
+        return {url: action.url.slice(1), line};
+    });
     for (const [size, phone] of [[1440, false], [390, true]]) {
         const s = await open(null, {phone});
         const field = phone ? "#pan_rent_start_menu" : "#pan_rent_start_side";
@@ -515,6 +531,52 @@ const same = (got, wanted) => JSON.stringify(got) === JSON.stringify(wanted) || 
             const got = [card, page, longer, oneDay, cart, ...fits];
             const night = (first, last, price) => [shown(input(first, 16)), shown(input(last, 10)), price];
             return same(got, [true, night(8, 10, "200.00"), night(8, 11, "300.00"), night(9, 10, "100.00"), true, true, true]) === true || got;
+        });
+        await check(phone ? "E68" : "E67", `${size}: rented and sold: Rent stands out, and the cart says what is rented and what is bought`, async () => {
+            await s.go("shop/cart");
+            await s.page.locator(".js_delete_product:visible").first().click();
+            await s.page.waitForFunction(() => !document.querySelector(".o_cart_product"));
+            await s.go(`${(await admin.get("product.template", hammer.id, "website_url")).slice(1)}?rental_from=${input(8, 10).slice(0, 10)}&rental_to=${input(9, 10).slice(0, 10)}`);
+            await s.settle(800);
+            const color = (name) => s.page.locator(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+            const buttons = [(await s.page.innerText("#add_to_cart")).trim(), (await color("#add_to_cart")) !== (await color(".o_pan_rent_add"))];
+            await shot(`page-rent-buy-${size}`, s);
+            // Nobody rents 0 or -3.
+            const less = [];
+            for (const quantity of ["0", "-3", "", "1"]) {
+                await s.page.fill("#pan_rent_quantity", quantity);
+                await s.settle(700);
+                less.push(await s.page.locator(".o_pan_rent_add").isEnabled());
+            }
+            await s.page.click("#add_to_cart");
+            await s.settle(800);
+            await s.go(`${(await admin.get("product.template", hammer.id, "website_url")).slice(1)}?rental_from=${input(8, 10).slice(0, 10)}&rental_to=${input(9, 10).slice(0, 10)}`);
+            await s.settle(800);
+            await rent(s);
+            const lines = (await s.page.locator(".o_cart_product").allInnerTexts()).map((text) => [/\bBuy\b/.test(text), /\bRent\b/.test(text)]);
+            await shot(`cart-rent-buy-${size}`, s);
+            return same([buttons, less, lines, await narrow(s), clean(s)], [["Buy", true], [false, false, false, true], [[true, false], [false, true]], true, true]);
+        });
+        await check(phone ? "E70" : "E69", `${size}: other days in the cart that are not free: said, and the fields go back to the days of the cart`, async () => {
+            await type(s, "stop", input(13, 10));
+            await s.page.locator("a[name=website_sale_main_button]:visible").first().click();
+            await s.settle(1000);
+            await shot(`cart-refused-${size}`, s);
+            return same([
+                (await state(s)).includes(`${shown(input(13, 10))}: ${hammer.name}: 1 asked, 0 free`), await typed(s, "start"), await typed(s, "stop"),
+                await s.page.locator(".o_pan_rent_state").evaluate((el) => el.getBoundingClientRect().top > 0 && el.getBoundingClientRect().bottom < window.innerHeight),
+                s.page.url().endsWith("/shop/cart"), clean(s),
+            ], [true, shown(input(8, 10)), shown(input(9, 10)), true, true, true]);
+        });
+        await check(phone ? "E72" : "E71", `${size}: a quotation online: 60 of 50 chairs is refused with how many there are`, async () => {
+            await s.go(quotation.url);
+            const field = s.page.locator(`.js_quantity[data-line-id="${quotation.line}"]`);
+            await field.fill("60");
+            await field.press("Tab");
+            await s.settle(1000);
+            await shot(`quotation-${size}`, s);
+            return same([await s.page.locator(".o_pan_quantity_problem:visible").allInnerTexts(), await field.inputValue(), await narrow(s), clean(s)],
+                [["Only 50 available in this period."], "0", true, true]);
         });
         await s.close();
     }

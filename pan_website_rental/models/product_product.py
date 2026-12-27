@@ -84,6 +84,9 @@ class ProductProduct(models.Model):
         if not self.pan_rent_ok or not self._is_add_to_cart_allowed():
             offer["problem"] = self.env._("This is not for rent.")
             return offer
+        if quantity < 1:
+            offer["problem"] = self.env._("The quantity has to be 1 or more.")
+            return offer
         start, stop, offer["problem"] = company._pan_read_web_period(
             start, stop, self._pan_is_by_night(request.pricelist)
         )

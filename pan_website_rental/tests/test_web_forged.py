@@ -2,7 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo.tests import tagged
 
-from .common import WebRentalCase
+from .common import Refused, WebRentalCase
 
 NONSENSE = ("abc", "", None, {"a": 1}, [1], [], 1e30, -(10**30), True, "1e9")
 
@@ -20,7 +20,7 @@ class TestWebForged(WebRentalCase):
         self.make_order(self.bike, 1, start=self.utc(10), days=3, confirm=True)
         one = self.offer()
         self.assertFalse(one["problem"])
-        for quantity in ("abc", "", None, {"a": 1}, [1], "1e9", 0, -5):
+        for quantity in ("abc", "", None, {"a": 1}, [1], "1e9"):
             self.assertEqual(self.offer(quantity=quantity), one, quantity)
             days = self.ask(
                 "/shop/rent/days", product_id=self.bike.id, quantity=quantity
@@ -29,6 +29,22 @@ class TestWebForged(WebRentalCase):
         for quantity in (1e30, 10**30):
             self.assertIn("Only 1", self.offer(quantity=quantity)["problem"])
             self.ask("/shop/rent/days", product_id=self.bike.id, quantity=quantity)
+
+    def test_less_than_one(self):
+        """W27: 0 and -3 are numbers, and nobody can rent them."""
+        for quantity in (0, -3, "-3"):
+            offer = self.offer(quantity=quantity)
+            self.assertIn("1 or more", offer["problem"])
+            self.assertFalse(offer["total"])
+            self.assertEqual(
+                self.ask("/shop/rent/days", product_id=self.bike.id, quantity=quantity),
+                [],
+            )
+        with self.assertRaisesRegex(Refused, "1 or more"):
+            self.rent(quantity=-3)
+        self.assertFalse(
+            self.env["sale.order.line"].search([("product_id", "=", self.bike.id)])
+        )
 
     def test_product(self):
         for product in (*NONSENSE, 2**31, 2**63, 0, -1):

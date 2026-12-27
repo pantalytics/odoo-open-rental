@@ -9,6 +9,7 @@ One of the open apps, next to Planning, Helpdesk and others.
 |---|---|
 | `pan_rental/` | The app, without Inventory and without a website |
 | `pan_rental_stock/`, `pan_rental_schedule/`, `pan_website_rental/`, `pan_website_rental_stock/` | What it does together with others; each installs itself |
+| `pan_rental_timesheet/`, `pan_rental_repair/`, `pan_rental_loyalty/`, `pan_rental_pos/` | The same, with Timesheets, Repairs, coupons and Point of Sale |
 | `docs/SCENARIOS.md` | One line per expectation, with how it was run |
 | `docs/screens/` | Written by the e2e script with `SHOTS=docs/screens` |
 | `tools/` | The checks below |

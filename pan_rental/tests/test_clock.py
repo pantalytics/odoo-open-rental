@@ -71,6 +71,13 @@ class TestClock(RentalCase):
             order,
         )
 
+    def test_two_orders_at_once_and_there_are_none(self):
+        orders = self.make_order(self.room) | self.make_order(self.room)
+        self.room.pan_rental_pieces = 0
+        self.room.pan_none_left = True
+        with self.assertRaisesRegex(UserError, "there are none"):
+            orders.action_confirm()
+
     def test_a_room_short_with_the_drill_back(self):
         """The drill came back early; the filter Short still finds the room that is not free."""
         order = self.make_order(self.drill)

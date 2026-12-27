@@ -215,6 +215,9 @@ class TestShifts(PlannedCase):
         order = self.make_order(self.room, 1, confirm=True)
         monday = fields.Date.to_date("2031-01-20")
         self.assertFalse(self.env["pan.planning.shift"]._copy_week(monday))
+        planner = self.user("copying planner", "pan_planning.group_planner")
+        shift = self.env["pan.planning.shift"].with_user(planner)
+        self.assertFalse(shift._copy_week(monday), "who may not read orders too")
         self.assertFalse(self.shifts(order).copy().sale_line_id)
 
     def test_people_are_told_by_the_planner(self):

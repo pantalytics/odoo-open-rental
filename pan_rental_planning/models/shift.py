@@ -130,7 +130,8 @@ class PlanningShift(models.Model):
             Domain(domain or Domain.TRUE)
             & (
                 Domain("sale_line_id", "=", False)
-                | Domain("sale_line_id.pan_is_rental", "=", False)
+                # A planner may not read orders.
+                | Domain("sale_line_id", "any!", [("pan_is_rental", "=", False)])
             ),
             weeks,
         )

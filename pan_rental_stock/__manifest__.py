@@ -18,6 +18,7 @@
         "report/rental_document.xml",
     ],
     "auto_install": True,
+    "assets": {"web.assets_backend": ["pan_rental_stock/static/src/**/*"]},
     "installable": True,
     "uninstall_hook": "uninstall_hook",
 }

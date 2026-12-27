@@ -201,6 +201,13 @@ product per item, which a hasty user does not find. `pan_rental_stock` installs 
 53. **The shortest rental** keeps its unit, and days, weeks and months go by the clock on the wall. Hours at which the shop
     is open are not there: they need a time per day of the week, and holidays, and then belong to the counter as well.
 
+### Reports
+
+54. **The Rental Analysis stays a query, nothing is stored for it.** One row per order line and day, worked out when somebody
+    asks. It is written so that PostgreSQL does not guess 1,000 days per line: then it compiled every query (JIT), which took longer
+    than the query. Days and amounts stored on the order line would be faster still, but they change with the time zone of the
+    company, the rate and the unit, and every import would have to fill them.
+
 Not there: kits, several periods on one order, delivery planning, reminders by mail, photos of damage, a deposit blocked on a card instead of paid,
 paying a rental at the till, several warehouses on one order, opening hours on the website, choosing other serial numbers to make an order fit.
 

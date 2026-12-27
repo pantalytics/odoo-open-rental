@@ -130,7 +130,7 @@ class SaleOrder(models.Model):
             missing = line._pan_get_units() - len(line.pan_shift_ids._pan_get_tracks())
             if missing > 0 and not line._pan_is_back():
                 free = aways[line.product_id].get_free(start, stop, self)
-                self._pan_plan_line(line, start, stop, free, missing)
+                self._pan_plan_line(line, start, stop, free)
         changed = [
             name
             for id_, name in names.items()
@@ -177,12 +177,10 @@ class SaleOrder(models.Model):
                 divided |= track
         return gone, divided
 
-    def _pan_plan_line(self, line, start, stop, free, missing):
+    def _pan_plan_line(self, line, start, stop, free):
         """Auto Plan for exactly this period. A room is planned at once; people hear of it when the planner publishes."""
         units = line._pan_get_units()
-        # Auto Plan counts shifts, also those of one piece that a planner divided.
-        count = len(line.pan_shift_ids) + missing
-        result = line._pan_auto_plan(start, stop, units=count, among={line: free})
+        result = line._pan_auto_plan(start, stop, units=units, among={line: free})
         made = result["shifts"]
         left, __ = result["left"].get(line, (0, None))
         if left:

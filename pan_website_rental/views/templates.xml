@@ -17,7 +17,7 @@
         <div class="o_pan_rent o_not_editable border rounded p-3 mb-4" data-free.translate="Available">
             <div t-if="'pan_rental_price' in rental_vals" class="h5 mb-3">
                 <span t-out="rental_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
-                <span class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t></span>
+                <span t-if="rental_vals['pan_rental_period']" class="text-muted"> / <t t-out="rental_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in rental_vals"> · <t t-out="rental_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="rental_vals['pan_rental_day_period']" /></t></span>
             </div>
             <t t-call="pan_website_rental.period_fields">
                 <t t-set="period" t-value="product._pan_get_web_start()" />
@@ -56,7 +56,7 @@
     <template id="products_item" inherit_id="website_sale.products_item">
         <xpath expr="//div[hasclass('product_price')]/span" position="before">
             <span t-if="product._pan_is_only_rented() and 'pan_rental_price' in template_price_vals" class="mb-0 fw-bold">
-                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_period']" /><t t-if="'pan_rental_day_price' in template_price_vals"> · <t t-out="template_price_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_day_period']" /></t>
+                <t t-out="template_price_vals['pan_rental_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /><t t-if="template_price_vals['pan_rental_period']"> / <t t-out="template_price_vals['pan_rental_period']" /></t><t t-if="'pan_rental_day_price' in template_price_vals"> · <t t-out="template_price_vals['pan_rental_day_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" /> / <t t-out="template_price_vals['pan_rental_day_period']" /></t>
             </span>
         </xpath>
         <xpath expr='//span[@t-out="template_price_vals[&apos;price_reduce&apos;]"]' position="attributes">

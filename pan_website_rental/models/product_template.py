@@ -93,7 +93,9 @@ class ProductTemplate(models.Model):
                         f"pan_rental_{name}price": template._pan_get_web_price(
                             amount, website
                         ),
-                        f"pan_rental_{name}period": price.period_id.name,
+                        # A fixed price is for no period in particular.
+                        f"pan_rental_{name}period": price.period_id.duration
+                        and price.period_id.name,
                     }
                 )
         return result
@@ -107,7 +109,7 @@ class ProductTemplate(models.Model):
             period = cart.pan_rental_start, cart.pan_rental_stop
         else:
             shortest = self._pan_get_shortest_price(request.pricelist).period_id
-            hours = shortest.duration * HOURS[shortest.unit] if shortest else 24
+            hours = shortest and shortest.duration * HOURS[shortest.unit] or 24
             period = company._pan_propose_web_period(hours)
         return company._pan_format_web_period(*period)
 
@@ -133,4 +135,6 @@ class ProductTemplate(models.Model):
             combination_info["pan_rental_price"],
             {"display_currency": mapping["detail"]["display_currency"]},
         )
-        return price + Markup(" / %s") % combination_info["pan_rental_period"], None
+        if combination_info["pan_rental_period"]:
+            price += Markup(" / %s") % combination_info["pan_rental_period"]
+        return price, None

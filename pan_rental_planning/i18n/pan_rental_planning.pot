@@ -1,0 +1,136 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_rental_planning
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "%(order)s changed. Check the shifts of %(names)s."
+msgstr ""
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "%(order)s changed. Publish the schedule to tell %(names)s."
+msgstr ""
+
+#. module: pan_rental_planning
+#: model_terms:ir.ui.view,arch_db:pan_rental_planning.sale_order_form
+msgid "<span class=\"o_stat_text\">Planned</span>"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_product__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_template__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_product__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_template__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "Not enough free."
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_has_resources
+msgid "Pan Has Resources"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_is_unplanned
+msgid "Pan Is Unplanned"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_shift_count
+msgid "Planned"
+msgstr ""
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/product.py:0
+msgid "Planning Role"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_product_template
+msgid "Product"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_product_product
+msgid "Product Variant"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__pan_rental_start
+msgid "Rented From"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__pan_rental_stop
+msgid "Rented To"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model_terms:ir.ui.view,arch_db:pan_rental_planning.rental_line_search
+msgid "Resource"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__pan_resource_ids
+msgid "Resources"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_sale_order
+msgid "Sales Order"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_sale_order_line
+msgid "Sales Order Line"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_pan_planning_shift
+msgid "Shift"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__pan_shift_ids
+msgid "Shifts"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,help:pan_rental_planning.field_pan_planning_shift__pan_rental_start
+msgid ""
+"The period of the rental this shift was made for, to know what a planner "
+"changed since."
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,help:pan_rental_planning.field_sale_order_line__pan_resource_ids
+msgid "Which room or who. A planner can change it in Planning."
+msgstr ""

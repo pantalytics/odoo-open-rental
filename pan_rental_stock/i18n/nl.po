@@ -10,18 +10,16 @@ msgstr ""
 "PO-Revision-Date: 2026-12-26 18:16+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: pan_rental_stock
 #. odoo-python
 #: code:addons/pan_rental_stock/models/res_company.py:0
-msgid ""
-"%(location)s is in the warehouse %(warehouse)s. Rented goods are not on the "
-"shelf: choose a location outside every warehouse."
+msgid "%(location)s is in the warehouse %(warehouse)s. Rented goods are not on the shelf: choose a location outside every warehouse."
 msgstr "%(location)s ligt in het magazijn %(warehouse)s. Verhuurde goederen liggen niet op de plank: kies een locatie buiten elk magazijn."
 
 #. module: pan_rental_stock
@@ -44,6 +42,12 @@ msgstr "%(lot)s is niet meegegeven."
 
 #. module: pan_rental_stock
 #. odoo-python
+#: code:addons/pan_rental_stock/models/warehouse.py:0
+msgid "%(order)s has delivery %(deliveries)s: to change the warehouse, cancel the order, set it to quotation, choose the warehouse and confirm again."
+msgstr "%(order)s heeft levering %(deliveries)s. Om het magazijn te wijzigen: annuleer de order, zet hem terug naar offerte, kies het magazijn en bevestig opnieuw."
+
+#. module: pan_rental_stock
+#. odoo-python
 #: code:addons/pan_rental_stock/models/handover.py:0
 msgid "%(product)s: %(count)s in %(place)s."
 msgstr "%(product)s: %(count)s in %(place)s."
@@ -53,6 +57,12 @@ msgstr "%(product)s: %(count)s in %(place)s."
 #: code:addons/pan_rental_stock/models/sale_order.py:0
 msgid "%(product)s: %(count)s to choose."
 msgstr "%(product)s: nog %(count)s te kiezen."
+
+#. module: pan_rental_stock
+#. odoo-python
+#: code:addons/pan_rental_stock/models/warehouse.py:0
+msgid "%(product)s: %(free)s free in %(warehouse)s."
+msgstr "%(product)s: %(free)s vrij in %(warehouse)s."
 
 #. module: pan_rental_stock
 #. odoo-python
@@ -74,6 +84,12 @@ msgstr "%s is één stuk."
 
 #. module: pan_rental_stock
 #. odoo-python
+#: code:addons/pan_rental_stock/models/warehouse.py:0
+msgid "%s is picked up already. Where it comes back is chosen at the return."
+msgstr "%s is al opgehaald. Waar het terugkomt kies je bij de retour."
+
+#. module: pan_rental_stock
+#. odoo-python
 #: code:addons/pan_rental_stock/models/res_company.py:0
 msgid "At Customers"
 msgstr "Bij klanten"
@@ -82,6 +98,12 @@ msgstr "Bij klanten"
 #: model:ir.model.fields,field_description:pan_rental_stock.field_stock_lot__pan_pickup_line_id
 msgid "Can Be Picked Up For"
 msgstr "Op te halen voor"
+
+#. module: pan_rental_stock
+#. odoo-python
+#: code:addons/pan_rental_stock/models/sale_order.py:0
+msgid "Choose a warehouse of this company."
+msgstr "Kies een magazijn van dit bedrijf."
 
 #. module: pan_rental_stock
 #: model:ir.model,name:pan_rental_stock.model_res_company
@@ -122,6 +144,11 @@ msgid "Has Lots"
 msgstr "Heeft serienummers"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__has_warehouses
+msgid "Has Warehouses"
+msgstr "Heeft magazijnen"
+
+#. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_account_move_line__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__id
@@ -135,7 +162,7 @@ msgstr "Heeft serienummers"
 #: model:ir.model.fields,field_description:pan_rental_stock.field_stock_lot__id
 #: model:ir.model.fields,field_description:pan_rental_stock.field_stock_move__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard_line__is_serial
@@ -200,11 +227,21 @@ msgstr "Aanwezig, en bij klanten."
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__only_serials
 msgid "Only Serials"
+msgstr "Alleen serienummers"
+
+#. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order__pan_free_elsewhere
+msgid "Pan Free Elsewhere"
 msgstr ""
 
 #. module: pan_rental_stock
 #: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order_line__pan_has_lots
 msgid "Pan Has Lots"
+msgstr ""
+
+#. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_sale_order__pan_has_warehouses
+msgid "Pan Has Warehouses"
 msgstr ""
 
 #. module: pan_rental_stock
@@ -251,6 +288,11 @@ msgid "Product Variant"
 msgstr "Productvariant"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover_wizard__warehouse_id
+msgid "Return To"
+msgstr "Retourneren naar"
+
+#. module: pan_rental_stock
 #: model:ir.model,name:pan_rental_stock.model_sale_order
 msgid "Sales Order"
 msgstr "Verkooporder"
@@ -282,6 +324,19 @@ msgid "Stock Move"
 msgstr "Voorraadverplaatsing"
 
 #. module: pan_rental_stock
+#: model:ir.model.fields,field_description:pan_rental_stock.field_pan_rental_handover__warehouse_id
+#: model_terms:ir.ui.view,arch_db:pan_rental_stock.handover_search
+#: model_terms:ir.ui.view,arch_db:pan_rental_stock.rental_line_search
+#: model_terms:ir.ui.view,arch_db:pan_rental_stock.sale_order_search
+msgid "Warehouse"
+msgstr "Magazijn"
+
+#. module: pan_rental_stock
+#: model:ir.model.fields,help:pan_rental_stock.field_pan_rental_handover__warehouse_id
+msgid "Where it was picked up or brought back."
+msgstr "Waar het is opgehaald of teruggebracht."
+
+#. module: pan_rental_stock
 #: model:ir.model.fields,help:pan_rental_stock.field_sale_order_line__pan_lot_out_ids
 msgid "Which pieces the customer has now."
 msgstr "Welke stuks de klant nu heeft."
@@ -307,4 +362,3 @@ msgstr "een levering"
 #: model_terms:ir.ui.view,arch_db:pan_rental_stock.product_template_kanban
 msgid "pieces"
 msgstr "stuks"
-

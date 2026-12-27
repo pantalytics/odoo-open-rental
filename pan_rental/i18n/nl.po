@@ -10,11 +10,23 @@ msgstr ""
 "PO-Revision-Date: 2026-12-26 18:16+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_undo.py:0
+msgid "%(order)s: %(start)s to %(stop)s. Total: %(total)s, was %(before)s."
+msgstr "%(order)s: %(start)s tot %(stop)s. Totaal: %(total)s, was %(before)s."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_undo.py:0
+msgid "%(order)s: %(start)s to %(stop)s. Total: %(total)s."
+msgstr "%(order)s: %(start)s tot %(stop)s. Totaal: %(total)s."
 
 #. module: pan_rental
 #. odoo-python
@@ -48,7 +60,7 @@ msgstr "%s is al terug: maak eerst de retour ongedaan."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "%s days"
 msgstr "%s dagen"
 
@@ -85,14 +97,12 @@ msgstr "%s heeft geen huurprijs."
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order.py:0
-msgid ""
-"%s has no rental price. Set one on the product, or type a price on the "
-"order."
+msgid "%s has no rental price. Set one on the product, or type a price on the order."
 msgstr "%s heeft geen huurprijs. Vul er een in op het product, of typ een prijs op de order."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "%s hours"
 msgstr "%s uur"
 
@@ -105,9 +115,7 @@ msgstr "%s is geannuleerd."
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_line_price.py:0
-msgid ""
-"%s is invoiced already, or a part is back. The shorter period did not change"
-" its price."
+msgid "%s is invoiced already, or a part is back. The shorter period did not change its price."
 msgstr "%s is al gefactureerd, of een deel is terug. De kortere periode heeft de prijs niet veranderd."
 
 #. module: pan_rental
@@ -119,8 +127,7 @@ msgstr "%s is vergrendeld. Ontgrendel de order om de periode te wijzigen."
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/res_company.py:0
-msgid ""
-"%s is not a liability account. A deposit is money you have to give back."
+msgid "%s is not a liability account. A deposit is money you have to give back."
 msgstr "%s is geen schuldrekening. Borg is geld dat je terug moet geven."
 
 #. module: pan_rental
@@ -143,9 +150,15 @@ msgstr "%s is al opgehaald: alleen de retour kan nog veranderen."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "%s minutes"
 msgstr "%s minuten"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_period.py:0
+msgid "%s nights"
+msgstr "%s nachten"
 
 #. module: pan_rental
 #. odoo-python
@@ -156,9 +169,7 @@ msgstr "%s stuks"
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order.py:0
-msgid ""
-"%s was picked up, so it cannot be cancelled. Undo the pick-up if it did not "
-"happen, or make a credit note."
+msgid "%s was picked up, so it cannot be cancelled. Undo the pick-up if it did not happen, or make a credit note."
 msgstr "%s is opgehaald en kan niet geannuleerd worden. Maak het ophalen ongedaan als het niet gebeurd is, of maak een creditnota."
 
 #. module: pan_rental
@@ -170,16 +181,25 @@ msgstr "%s: voeg eerst toe wat verhuurd wordt."
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_deposit.py:0
-msgid ""
-"%s: its deposit is on an invoice. Refund the deposit or credit the invoice "
-"first."
+msgid "%s: its deposit is on an invoice. Refund the deposit or credit the invoice first."
 msgstr "%s: de borg staat op een factuur. Betaal eerst de borg terug of crediteer de factuur."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "%s: the quantity has to be more than 0."
+msgstr "%s: het aantal moet meer dan 0 zijn."
 
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_free.py:0
 msgid "%s: there are none."
 msgstr "%s: er zijn er geen."
+
+#. module: pan_rental
+#: model:ir.actions.report,print_report_name:pan_rental.action_report_delivery_list
+msgid "'Delivery List'"
+msgstr "'Bezorglijst'"
 
 #. module: pan_rental
 #: model:ir.actions.report,print_report_name:pan_rental.action_report_rental
@@ -189,19 +209,30 @@ msgstr "'Verhuur - %s' % object.name"
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.report_period
 msgid "-<br/>"
-msgstr ""
+msgstr "-<br/>"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_pan_rental_period__duration
+msgid "0: a fixed price, however long the rental takes."
+msgstr "0: een vaste prijs, hoe lang de verhuur ook duurt."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "1 day"
 msgstr "1 dag"
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "1 hour"
 msgstr "1 uur"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_period.py:0
+msgid "1 night"
+msgstr "1 nacht"
 
 #. module: pan_rental
 #: model:pan.rental.period,name:pan_rental.period_half_day
@@ -209,9 +240,15 @@ msgid "4 Hours"
 msgstr "4 uur"
 
 #. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_kanban
 #: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_kanban
 msgid "<i class=\"fa fa-long-arrow-right mx-1\" title=\"to\"/>"
 msgstr "<i class=\"fa fa-long-arrow-right mx-1\" title=\"tot\"/>"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
+msgid "<strong>Delivery Address</strong>"
+msgstr "<strong>Afleveradres</strong>"
 
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.report_rental_document
@@ -245,8 +282,8 @@ msgstr "<strong>Teruggebracht</strong>"
 
 #. module: pan_rental
 #: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_period_check_duration
-msgid "A period takes at least 1."
-msgstr "Een periode duurt minstens 1."
+msgid "A duration is 0 or more."
+msgstr "Een duur is 0 of meer."
 
 #. module: pan_rental
 #: model:ir.model.constraint,message:pan_rental.constraint_pan_rental_handover_check_quantity
@@ -278,6 +315,11 @@ msgid ""
 "  - Timesheet: the quantity is the sum of hours recorded on tasks linked to this sale line\n"
 "  - Stock Moves: the quantity comes from confirmed pickings\n"
 msgstr ""
+"Afhankelijk van de productinstellingen, kan het geleverde aantal automatisch worden berekend met behulp van het mechanisme:\n"
+"  - Handmatig: het aantal wordt handmatig op de regel ingesteld\n"
+"  - Analytisch van declaraties: het aantal is de som van de geboekte declaraties\n"
+"  - Urenstaat: het aantal is de som van de uren die zijn vastgelegd voor taken die aan deze verkoopregel zijn gekoppeld\n"
+"  - Voorraadverplaatsingen: het aantal komt van de bevestigd leveringen\n"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_period__active
@@ -295,6 +337,7 @@ msgid "Add what you rent out first"
 msgstr "Voeg eerst toe wat je verhuurt"
 
 #. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_pricelist_form
 #: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
 msgid "All"
 msgstr "Alle"
@@ -303,6 +346,11 @@ msgstr "Alle"
 #: model_terms:ir.ui.view,arch_db:pan_rental.period_search
 msgid "Archived"
 msgstr "Gearchiveerd"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order_line__pan_has_pickup
+msgid "As the product was when the order was confirmed."
+msgstr "Zoals het product was toen de order bevestigd werd."
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm_line__asked
@@ -319,6 +367,11 @@ msgstr "Beschikbaarheid"
 #: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_search
 msgid "Away"
 msgstr "Weg"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.rental_line_kanban
+msgid "Away:"
+msgstr "Weg:"
 
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
@@ -361,6 +414,11 @@ msgstr "Winkelwagen"
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard__charge_late
 msgid "Charge Late Costs"
 msgstr "Kosten voor te laat rekenen"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_delivery_list
+msgid "Collect"
+msgstr "Ophalen"
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_res_company
@@ -422,8 +480,8 @@ msgstr "Kosten van"
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_pan_rental_period__overnight
-msgid "Counts nights: from the pick-up time to the return time the next day."
-msgstr "Telt nachten: van de ophaaltijd tot de retourtijd de dag erna."
+msgid "Counts the nights between pick-up and return, whatever the hours."
+msgstr "Telt de nachten tussen ophalen en terugbrengen, hoe laat het ook is."
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_confirm__create_uid
@@ -521,7 +579,23 @@ msgstr "Standaard voorbereidingstijd"
 #: model:ir.model.fields,help:pan_rental.field_pan_rental_handover__product_uom_id
 #: model:ir.model.fields,help:pan_rental.field_pan_rental_handover_wizard_line__product_uom_id
 msgid "Default unit of measure used for all stock operations."
-msgstr ""
+msgstr "Standaard maateenheid gebruikt voor alle voorraadverplaatsingen."
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_delivery_list
+msgid "Deliver"
+msgstr "Bezorgen"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_list
+msgid "Delivery Address"
+msgstr "Afleveradres"
+
+#. module: pan_rental
+#: model:ir.actions.report,name:pan_rental.action_report_delivery_list
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_delivery_list
+msgid "Delivery List"
+msgstr "Bezorglijst"
 
 #. module: pan_rental
 #. odoo-python
@@ -529,6 +603,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_deposit_wizard__deposit
 #: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_deposit
 #: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_deposit
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_new_deposit
 #: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__pan_cost_kind__deposit
 #: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
 msgid "Deposit"
@@ -572,7 +647,7 @@ msgstr "Negeren"
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_sale_order_discount
 msgid "Discount Wizard"
-msgstr ""
+msgstr "Wizard korting"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_account_invoice_report__display_name
@@ -590,13 +665,16 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_payment_transaction__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_product_pricelist__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_product_product__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_product_template__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_res_company__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_sale_advance_payment_inv__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_discount__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__display_name
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_template_line__display_name
 #: model:ir.model.fields,field_description:pan_rental.field_sale_report__display_name
 msgid "Display Name"
 msgstr "Schermnaam"
@@ -621,6 +699,23 @@ msgstr "Duur"
 #: code:addons/pan_rental/wizard/handover.py:0
 msgid "Fill in how many."
 msgstr "Vul in hoeveel."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_period.py:0
+msgid "Fill in the pick-up."
+msgstr "Vul in wanneer het wordt opgehaald."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_period.py:0
+msgid "Fill in the return."
+msgstr "Vul in wanneer het terugkomt."
+
+#. module: pan_rental
+#: model:pan.rental.period,name:pan_rental.period_fixed
+msgid "Fixed Price"
+msgstr "Vaste prijs"
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_pan_rental_deposit_wizard__keep
@@ -702,16 +797,24 @@ msgstr "Hoeveel er op te halen of terug te brengen waren toen dit geopend werd."
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__id
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__id
 #: model:ir.model.fields,field_description:pan_rental.field_payment_transaction__id
+#: model:ir.model.fields,field_description:pan_rental.field_product_pricelist__id
 #: model:ir.model.fields,field_description:pan_rental.field_product_product__id
 #: model:ir.model.fields,field_description:pan_rental.field_product_template__id
 #: model:ir.model.fields,field_description:pan_rental.field_res_company__id
 #: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_rental.field_sale_advance_payment_inv__id
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order__id
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_discount__id
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__id
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_template_line__id
 #: model:ir.model.fields,field_description:pan_rental.field_sale_report__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search_panel
+msgid "Invoice Status"
+msgstr "Factuurstatus"
 
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_form
@@ -721,18 +824,12 @@ msgstr "Gefactureerd"
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_account_invoice_report
 msgid "Invoices Statistics"
-msgstr ""
-
-#. module: pan_rental
-#. odoo-python
-#: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "It comes back after all"
-msgstr "Het komt toch terug"
+msgstr "Factuuranalyses"
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_account_move
 msgid "Journal Entry"
-msgstr ""
+msgstr "Boeking"
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_account_move_line
@@ -829,8 +926,8 @@ msgstr "Te laat terug"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_deposit_wizard__costs
-msgid "Late and Not Coming Back"
-msgstr "Te laat en komt niet terug"
+msgid "Late and Lost"
+msgstr "Te laat en kwijt"
 
 #. module: pan_rental
 #. odoo-python
@@ -857,9 +954,22 @@ msgid "Longer: %(product)s, %(start)s to %(stop)s"
 msgstr "Langer: %(product)s, %(start)s tot %(stop)s"
 
 #. module: pan_rental
-#: model_terms:ir.ui.view,arch_db:pan_rental.handover_wizard_form
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__lost
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_qty_lost
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover__kind__lost
+#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__kind__lost
+#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__pan_cost_kind__lost
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
 msgid "Lost"
 msgstr "Kwijt"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_handover.py:0
+msgid "Lost: %s"
+msgstr "Kwijt: %s"
 
 #. module: pan_rental
 #: model_terms:ir.actions.act_window,help:pan_rental.order_action
@@ -874,7 +984,7 @@ msgstr "Marge"
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__qty_delivered_method
 msgid "Method to update delivered qty"
-msgstr ""
+msgstr "Methode om de geleverde hoeveelheid bij te werken"
 
 #. module: pan_rental
 #: model:pan.rental.period,name:pan_rental.period_month
@@ -919,16 +1029,6 @@ msgid "Not Cancelled"
 msgstr "Niet geannuleerd"
 
 #. module: pan_rental
-#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover_wizard_line__lost
-#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_qty_lost
-#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_handover__kind__lost
-#: model:ir.model.fields.selection,name:pan_rental.selection__pan_rental_report__kind__lost
-#: model:ir.model.fields.selection,name:pan_rental.selection__sale_order_line__pan_cost_kind__lost
-#: model_terms:ir.ui.view,arch_db:pan_rental.handover_search
-msgid "Not Coming Back"
-msgstr "Komt niet terug"
-
-#. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_confirm.py:0
 msgid "Not Enough Free"
@@ -941,9 +1041,9 @@ msgstr "Niet genoeg vrij: product"
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "Not coming back"
-msgstr "Komt niet terug"
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "Not available in this period."
+msgstr "Niet beschikbaar in deze periode."
 
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.product_template_form
@@ -952,7 +1052,7 @@ msgstr "Niet geteld"
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/handover.py:0
+#: code:addons/pan_rental/models/sale_order_handover.py:0
 msgid "Not enough free any more for %s."
 msgstr "Niet genoeg vrij meer voor %s."
 
@@ -969,22 +1069,25 @@ msgid "Not free before the period starts."
 msgstr "Niet vrij voordat de periode begint."
 
 #. module: pan_rental
-#: model:ir.model.fields,help:pan_rental.field_sale_order__pan_is_late
-msgid ""
-"Not picked up or returned in time, also not within the margin of the "
-"company."
-msgstr "Niet op tijd opgehaald of teruggebracht, ook niet binnen de marge van het bedrijf."
-
-#. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "Not returned: %s"
-msgstr "Niet teruggebracht: %s"
+msgid "Not lost after all"
+msgstr "Toch niet kwijt"
+
+#. module: pan_rental
+#: model:ir.model.fields,help:pan_rental.field_sale_order__pan_is_late
+msgid "Not picked up or returned in time, also not within the margin of the company."
+msgstr "Niet op tijd opgehaald of teruggebracht, ook niet binnen de marge van het bedrijf."
 
 #. module: pan_rental
 #: model_terms:ir.actions.act_window,help:pan_rental.return_action
 msgid "Nothing comes back today"
 msgstr "Vandaag komt er niets terug"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.report_delivery_list
+msgid "Nothing to pick up or to return."
+msgstr "Niets om op te halen of te retourneren."
 
 #. module: pan_rental
 #: model_terms:ir.actions.act_window,help:pan_rental.pickup_action
@@ -998,17 +1101,20 @@ msgstr "Nu"
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_res_company__pan_deposit_product_id
-msgid ""
-"On the order and the invoice for a deposit. Made the first time it is "
-"needed."
+msgid "On the order and the invoice for a deposit. Made the first time it is needed."
 msgstr "Voor de borg op de order en de factuur. Wordt gemaakt zodra het nodig is."
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_res_company__pan_rental_cost_product_id
 #: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_rental_cost_product_id
-msgid ""
-"On the order for late returns, and for a longer rental after the invoice."
+msgid "On the order for late returns, and for a longer rental after the invoice."
 msgstr "Op de order bij te laat terugbrengen, en bij langer huren na de factuur."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_free.py:0
+msgid "Only %s available in this period."
+msgstr "Maar %s beschikbaar in deze periode."
 
 #. module: pan_rental
 #. odoo-python
@@ -1107,6 +1213,11 @@ msgid "Pan Has New Price"
 msgstr ""
 
 #. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_has_other_unit
+msgid "Pan Has Other Unit"
+msgstr ""
+
+#. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_none_product_id
 msgid "Pan None Product"
 msgstr ""
@@ -1198,8 +1309,17 @@ msgstr "Ophalen tot en met vandaag"
 
 #. module: pan_rental
 #: model:ir.actions.report,name:pan_rental.action_report_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_service_pickup
+#: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_service_pickup
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_has_pickup
 msgid "Pick-up and Return"
 msgstr "Ophalen en terugbrengen"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_line.py:0
+msgid "Pick-up and Return is set on the product, for new orders."
+msgstr "Ophalen en terugbrengen stel je in op het product, voor nieuwe orders."
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_pan_rental_handover
@@ -1280,6 +1400,7 @@ msgid "Price of the First Period"
 msgstr "Prijs van de eerste periode"
 
 #. module: pan_rental
+#: model:ir.model,name:pan_rental.model_product_pricelist
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_price__pricelist_id
 msgid "Pricelist"
 msgstr "Prijslijst"
@@ -1367,6 +1488,11 @@ msgid "Quotation Sent"
 msgstr "Offerte verzonden"
 
 #. module: pan_rental
+#: model:ir.model,name:pan_rental.model_sale_order_template_line
+msgid "Quotation Template Line"
+msgstr "Offertesjabloonregel"
+
+#. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.rental_report_search
 #: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
 msgid "Quotations"
@@ -1442,14 +1568,18 @@ msgid "Rental Price"
 msgstr "Huurprijs"
 
 #. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_product_pricelist__pan_rental_price_ids
 #: model:ir.model.fields,field_description:pan_rental.field_product_product__pan_rental_price_ids
 #: model:ir.model.fields,field_description:pan_rental.field_product_template__pan_rental_price_ids
+#: model_terms:ir.ui.view,arch_db:pan_rental.product_pricelist_form
 msgid "Rental Prices"
 msgstr "Huurprijzen"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_rental_status
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_rental_status
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search_panel
 msgid "Rental Status"
 msgstr "Verhuurstatus"
 
@@ -1458,6 +1588,11 @@ msgstr "Verhuurstatus"
 #: model:ir.model.fields,field_description:pan_rental.field_res_config_settings__pan_rental_tz
 msgid "Rental Time Zone"
 msgstr "Tijdzone van de verhuur"
+
+#. module: pan_rental
+#: model:ir.actions.server,name:pan_rental.cron_clock_ir_actions_server
+msgid "Rental: rooms and services that start or end"
+msgstr "Verhuur: ruimtes en diensten die beginnen of eindigen"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_sale_order_line__pan_is_rental
@@ -1540,9 +1675,14 @@ msgid "Returns"
 msgstr "Retouren"
 
 #. module: pan_rental
+#: model:ir.model,name:pan_rental.model_sale_advance_payment_inv
+msgid "Sales Advance Payment Invoice"
+msgstr "Verkoop vooruibetaling factuur"
+
+#. module: pan_rental
 #: model:ir.model,name:pan_rental.model_sale_report
 msgid "Sales Analysis Report"
-msgstr ""
+msgstr "Verkoopanalyserapport"
 
 #. module: pan_rental
 #: model:ir.model,name:pan_rental.model_sale_order
@@ -1568,7 +1708,7 @@ msgstr "Aantal instellen"
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/product_template.py:0
+#: code:addons/pan_rental/models/sale_order_deposit.py:0
 #: model:ir.actions.act_window,name:pan_rental.settings_action
 #: model:ir.ui.menu,name:pan_rental.menu_settings
 msgid "Settings"
@@ -1583,7 +1723,7 @@ msgstr "Tekort"
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/handover.py:0
+#: code:addons/pan_rental/models/sale_order_handover.py:0
 msgid "Short because of this: %s"
 msgstr "Tekort hierdoor: %s"
 
@@ -1595,10 +1735,14 @@ msgstr "Ondertekend, maar niet meer vrij"
 
 #. module: pan_rental
 #. odoo-python
+#: code:addons/pan_rental/models/sale_order_undo.py:0
+msgid "Somebody changed %s since. Nothing is undone."
+msgstr "Iemand heeft %s sindsdien gewijzigd. Er is niets ongedaan gemaakt."
+
+#. module: pan_rental
+#. odoo-python
 #: code:addons/pan_rental/wizard/handover.py:0
-msgid ""
-"Somebody else changed this order in the meantime. Close this and open it "
-"again."
+msgid "Somebody else changed this order in the meantime. Close this and open it again."
 msgstr "Iemand anders heeft deze order intussen gewijzigd. Sluit dit en open het opnieuw."
 
 #. module: pan_rental
@@ -1607,13 +1751,14 @@ msgid "Somebody is still choosing on the website."
 msgstr "Iemand is nog aan het kiezen op de website."
 
 #. module: pan_rental
-#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__state
-msgid "State"
-msgstr "Status"
+#: model:ir.model.fields,help:pan_rental.field_product_product__pan_service_pickup
+#: model:ir.model.fields,help:pan_rental.field_product_template__pan_service_pickup
+msgid "Somebody records when it starts and ends. Off: it goes by the clock of the order."
+msgstr "Iemand legt vast wanneer het begint en eindigt. Uit: het volgt de tijden van de order."
 
 #. module: pan_rental
-#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
-msgid "Status"
+#: model:ir.model.fields,field_description:pan_rental.field_pan_rental_report__state
+msgid "State"
 msgstr "Status"
 
 #. module: pan_rental
@@ -1664,9 +1809,7 @@ msgstr "De borg is 0 of meer."
 #. module: pan_rental
 #. odoo-python
 #: code:addons/pan_rental/models/account_move.py:0
-msgid ""
-"The deposit on %s was changed. Cancel it and use Refund Deposit: it asks "
-"what you keep."
+msgid "The deposit on %s was changed. Cancel it and use Refund Deposit: it asks what you keep."
 msgstr "De borg op %s is gewijzigd. Annuleer die en gebruik Borg terugbetalen: daar vul je in wat je inhoudt."
 
 #. module: pan_rental
@@ -1687,7 +1830,7 @@ msgstr "Het moment is voorbij, de marge van het bedrijf nog niet."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order_free.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "The pick-up is in the past."
 msgstr "Het ophalen ligt in het verleden."
 
@@ -1709,7 +1852,7 @@ msgstr "De retour ligt voor het ophalen van %s."
 
 #. module: pan_rental
 #. odoo-python
-#: code:addons/pan_rental/models/sale_order_free.py:0
+#: code:addons/pan_rental/models/sale_order_period.py:0
 msgid "The return is before the pick-up."
 msgstr "De retour is vóór het ophalen."
 
@@ -1723,6 +1866,12 @@ msgstr "Er is er helemaal geen, en de gebruiker mag zeggen hoeveel er zijn."
 #: code:addons/pan_rental/models/account_tax.py:0
 msgid "There is only a deposit on this order: use a fixed amount."
 msgstr "Op deze order staat alleen een borg: gebruik een vast bedrag."
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_undo.py:0
+msgid "This cannot be undone any more."
+msgstr "Dit kan niet meer ongedaan gemaakt worden."
 
 #. module: pan_rental
 #. odoo-python
@@ -1745,6 +1894,11 @@ msgstr "Dit was al ongedaan gemaakt."
 #: model_terms:ir.ui.view,arch_db:pan_rental.res_config_settings_form
 msgid "Time Zone"
 msgstr "Tijdzone"
+
+#. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
+msgid "To Do Today"
+msgstr "Vandaag te doen"
 
 #. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.sale_order_search
@@ -1783,17 +1937,27 @@ msgid "Total"
 msgstr "Totaal"
 
 #. module: pan_rental
+#: model:ir.model.fields,field_description:pan_rental.field_sale_order__pan_total_deposit
+msgid "Total with Deposit"
+msgstr "Totaal met borg"
+
+#. module: pan_rental
+#. odoo-python
+#: code:addons/pan_rental/models/sale_order_undo.py:0
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_kanban
 #: model_terms:ir.ui.view,arch_db:pan_rental.handover_list
 msgid "Undo"
 msgstr "Ongedaan maken"
 
 #. module: pan_rental
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_kanban
 #: model_terms:ir.ui.view,arch_db:pan_rental.handover_list
 msgid "Undo this as if it did not happen?"
 msgstr "Dit ongedaan maken alsof het niet gebeurd is?"
 
 #. module: pan_rental
 #: model:ir.model.fields,field_description:pan_rental.field_pan_rental_handover__undone
+#: model_terms:ir.ui.view,arch_db:pan_rental.handover_kanban
 msgid "Undone"
 msgstr "Ongedaan gemaakt"
 
@@ -1875,9 +2039,7 @@ msgstr "Wat een klant per stuk betaalt en bij het terugbrengen terugkrijgt."
 
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_sale_order_line__pan_fixed_price
-msgid ""
-"What our prices made of the period that was invoiced, or that the first "
-"pieces came back in. Empty as long as that period did not change."
+msgid "What our prices made of the period that was invoiced, or that the first pieces came back in. Empty as long as that period did not change."
 msgstr "Wat onze prijzen maakten van de periode die gefactureerd is, of waarin de eerste stuks terugkwamen. Leeg zolang die periode niet veranderde."
 
 #. module: pan_rental
@@ -1893,8 +2055,7 @@ msgstr "Waar de borg van klanten geboekt wordt"
 #. module: pan_rental
 #: model:ir.model.fields,help:pan_rental.field_res_company__pan_deposit_account_id
 #: model:ir.model.fields,help:pan_rental.field_res_config_settings__pan_deposit_account_id
-msgid ""
-"Where the deposits of customers are booked: money you hold, not income."
+msgid "Where the deposits of customers are booked: money you hold, not income."
 msgstr "Waar de borg van klanten geboekt wordt: geld in bewaring, geen omzet."
 
 #. module: pan_rental
@@ -1926,30 +2087,6 @@ msgid "hours"
 msgstr "uur"
 
 #. module: pan_rental
-#. odoo-python
-#: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "lost"
-msgstr ""
-
-#. module: pan_rental
-#. odoo-python
-#: code:addons/pan_rental/models/sale_order.py:0
-msgid "order_id"
-msgstr ""
-
-#. module: pan_rental
-#. odoo-python
-#: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "pickup"
-msgstr ""
-
-#. module: pan_rental
 #: model_terms:ir.ui.view,arch_db:pan_rental.product_template_kanban
 msgid "pieces"
 msgstr "stuks"
-
-#. module: pan_rental
-#. odoo-python
-#: code:addons/pan_rental/models/sale_order_handover.py:0
-msgid "return"
-msgstr ""

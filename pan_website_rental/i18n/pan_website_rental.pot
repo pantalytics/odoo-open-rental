@@ -4,12 +4,8 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:16+0000\n"
-"PO-Revision-Date: 2026-12-26 18:16+0000\n"
-"Last-Translator: \n"
-"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -34,6 +30,55 @@ msgid "%s is only for rent. Remove it, and add it again with a period."
 msgstr ""
 
 #. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "%s months"
+msgstr ""
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "%s weeks"
+msgstr ""
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "1 month"
+msgstr ""
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/res_company.py:0
+msgid "1 week"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.filter_rental_date
+msgid "<b>Rental Date</b>"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.products
+msgid "<i class=\"fa fa-calendar me-1\" role=\"img\" title=\"Rental Date\"/>"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.cta_wrapper
+msgid "<i class=\"fa fa-shopping-cart me-2\"/>Buy"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.line_period
+msgid "<span class=\"badge text-bg-primary\">Rent</span>"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.line_period
+msgid "<span class=\"badge text-bg-secondary\">Buy</span>"
+msgstr ""
+
+#. module: pan_website_rental
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
 msgid "Available"
 msgstr ""
@@ -43,6 +88,11 @@ msgstr ""
 #: code:addons/pan_website_rental/models/res_company.py:0
 #: code:addons/pan_website_rental/models/sale_order.py:0
 msgid "Choose a pick-up and a return."
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.products
+msgid "Clear Rental Date"
 msgstr ""
 
 #. module: pan_website_rental
@@ -61,6 +111,11 @@ msgid "Config Settings"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields.selection,name:pan_website_rental.selection__res_company__pan_rental_min_unit__day
+msgid "Days"
+msgstr ""
+
+#. module: pan_website_rental
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.total
 msgid "Deposit"
 msgstr ""
@@ -71,6 +126,7 @@ msgid "Deposit per piece:"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_pan_rental_price__display_name
 #: model:ir.model.fields,field_description:pan_website_rental.field_product_product__display_name
 #: model:ir.model.fields,field_description:pan_website_rental.field_product_template__display_name
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_company__display_name
@@ -82,18 +138,29 @@ msgid "Display Name"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields,help:pan_website_rental.field_res_company__pan_rental_min_duration
+#: model:ir.model.fields,help:pan_website_rental.field_res_config_settings__pan_rental_min_duration
+msgid "For the website. 0: any."
+msgstr ""
+
+#. module: pan_website_rental
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_closed_fri
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_closed_fri
 msgid "Friday"
 msgstr ""
 
 #. module: pan_website_rental
-#: model:ir.model.fields,help:pan_website_rental.field_res_company__pan_rental_min_hours
-#: model:ir.model.fields,help:pan_website_rental.field_res_config_settings__pan_rental_min_hours
-msgid "Hours. For the website."
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.card_price
+msgid "From"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields.selection,name:pan_website_rental.selection__res_company__pan_rental_min_unit__hour
+msgid "Hours"
+msgstr ""
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_pan_rental_price__id
 #: model:ir.model.fields,field_description:pan_website_rental.field_product_product__id
 #: model:ir.model.fields,field_description:pan_website_rental.field_product_template__id
 #: model:ir.model.fields,field_description:pan_website_rental.field_res_company__id
@@ -116,20 +183,18 @@ msgid "Monday"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields.selection,name:pan_website_rental.selection__res_company__pan_rental_min_unit__month
+msgid "Months"
+msgstr ""
+
+#. module: pan_website_rental
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
 msgid "No pick-up and no return on these days"
 msgstr ""
 
 #. module: pan_website_rental
-#. odoo-python
-#: code:addons/pan_website_rental/models/sale_order.py:0
-msgid "Not available in this period."
-msgstr ""
-
-#. module: pan_website_rental
-#. odoo-python
-#: code:addons/pan_website_rental/models/sale_order.py:0
-msgid "Only %s available in this period."
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.products
+msgid "Nothing available on these days"
 msgstr ""
 
 #. module: pan_website_rental
@@ -159,7 +224,24 @@ msgstr ""
 
 #. module: pan_website_rental
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.product_rent
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.products_item
 msgid "Rent"
+msgstr ""
+
+#. module: pan_website_rental
+#: model_terms:ir.ui.view,arch_db:pan_website_rental.products_item
+msgid "Rent:"
+msgstr ""
+
+#. module: pan_website_rental
+#. odoo-javascript
+#: code:addons/pan_website_rental/static/src/website_builder/products_list_page_option.xml:0
+msgid "Rental Date"
+msgstr ""
+
+#. module: pan_website_rental
+#: model:ir.model,name:pan_website_rental.model_pan_rental_price
+msgid "Rental Price"
 msgstr ""
 
 #. module: pan_website_rental
@@ -184,10 +266,16 @@ msgid "Saturday"
 msgstr ""
 
 #. module: pan_website_rental
-#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_rental_min_hours
-#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_rental_min_hours
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_rental_min_duration
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_rental_min_duration
 #: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
 msgid "Shortest Rental"
+msgstr ""
+
+#. module: pan_website_rental
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_company__pan_rental_min_unit
+#: model:ir.model.fields,field_description:pan_website_rental.field_res_config_settings__pan_rental_min_unit
+msgid "Shortest Rental Unit"
 msgstr ""
 
 #. module: pan_website_rental
@@ -206,6 +294,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_website_rental/models/res_company.py:0
 msgid "The pick-up is in the past."
+msgstr ""
+
+#. module: pan_website_rental
+#. odoo-python
+#: code:addons/pan_website_rental/models/product_product.py:0
+#: code:addons/pan_website_rental/models/sale_order.py:0
+msgid "The quantity has to be 1 or more."
 msgstr ""
 
 #. module: pan_website_rental
@@ -271,6 +366,11 @@ msgid "Wednesday"
 msgstr ""
 
 #. module: pan_website_rental
+#: model:ir.model.fields.selection,name:pan_website_rental.selection__res_company__pan_rental_min_unit__week
+msgid "Weeks"
+msgstr ""
+
+#. module: pan_website_rental
 #. odoo-python
 #: code:addons/pan_website_rental/controllers/main.py:0
 msgid "Your cart changed. Refresh the page."
@@ -283,9 +383,3 @@ msgid ""
 "Your cart is for %(start)s to %(stop)s. Change the period in the cart for "
 "all of it."
 msgstr ""
-
-#. module: pan_website_rental
-#: model_terms:ir.ui.view,arch_db:pan_website_rental.res_config_settings_form
-msgid "hours"
-msgstr ""
-

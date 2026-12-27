@@ -10,10 +10,10 @@ msgstr ""
 "PO-Revision-Date: 2026-12-26 16:33+0000\n"
 "Last-Translator: Pantalytics\n"
 "Language-Team: \n"
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: pan_rental_schedule
@@ -41,6 +41,12 @@ msgstr "Schermnaam"
 #. module: pan_rental_schedule
 #. odoo-python
 #: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid "Fill in how many."
+msgstr "Vul in hoeveel."
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
 msgid "Fill in the period."
 msgstr "Vul de periode in."
 
@@ -57,7 +63,7 @@ msgstr "Vrij"
 #. module: pan_rental_schedule
 #: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: pan_rental_schedule
 #: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_warning
@@ -115,4 +121,3 @@ msgstr "Verkooporderregel"
 #: model:ir.ui.menu,name:pan_rental_schedule.menu_schedule
 msgid "Schedule"
 msgstr "Planning"
-

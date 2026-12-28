@@ -38,7 +38,6 @@ CI does not run the e2e script: run it by hand.
 - Days go by the clock of the company: every calculation with a period goes through `pan_rental/tools.py`.
 - `pan_rental` knows nothing about Inventory or the website. It has methods they extend.
 - Fields we add to Odoo's models carry the `pan_` prefix.
-- Odoo Enterprise's code is confidential: never open, search, copy or quote it. The same goes for other vendors' rental apps.
 - Bump `version` in a module's `__manifest__.py` on every change to it.
 - New text on the screen: export the `.pot` again and add the Dutch in `nl.po`.
 - A scenario stays `todo` until it ran. README.md promises nothing that is not proven there.
@@ -47,3 +46,19 @@ CI does not run the e2e script: run it by hand.
 - A Python file stays under 500 lines.
 - English for code, commits and docs. Short, standard Odoo words on the screen. No em-dashes in user-facing text.
   Public repository: no customer names, hosts, personal data or secrets.
+
+## Odoo Enterprise's code
+
+Odoo Enterprise's code is confidential: never open, search, copy, quote or
+summarize it, even if you can reach it. That covers `odoo/enterprise`, `+e`
+source archives, the files of an Enterprise database or container, and pieces
+of it in a chat, issue or search result. The same goes for another vendor's
+app for the same job.
+
+Work from Odoo's public documentation (note the page and the date in
+`docs/PARITY.md`), Community's code, OCA code within its licence and with
+credit, and what users say they need. Names and types of fields in a database
+that is migrated are for the migration only.
+
+If you did see some of it: stop, change nothing in this repository, and report
+what you saw. Never remove a `Claude-Session` line from a commit.

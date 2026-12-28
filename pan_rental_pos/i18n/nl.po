@@ -1,0 +1,45 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_rental_pos
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 22:00+0000\n"
+"PO-Revision-Date: 2026-12-26 22:00+0000\n"
+"Last-Translator: Pantalytics\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: nl\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_rental_pos
+#. odoo-python
+#: code:addons/pan_rental_pos/models/sale_order.py:0
+msgid "%s is a rental. Take the payment from the sales order."
+msgstr "%s is een verhuur. Neem de betaling aan vanaf de verkooporder."
+
+#. module: pan_rental_pos
+#: model:ir.model.fields,field_description:pan_rental_pos.field_pos_order__display_name
+#: model:ir.model.fields,field_description:pan_rental_pos.field_sale_order__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_rental_pos
+#: model:ir.model.fields,field_description:pan_rental_pos.field_pos_order__id
+#: model:ir.model.fields,field_description:pan_rental_pos.field_sale_order__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_rental_pos
+#: model:ir.model,name:pan_rental_pos.model_pos_order
+msgid "Point of Sale Orders"
+msgstr "Kassaorders"
+
+#. module: pan_rental_pos
+#: model:ir.model,name:pan_rental_pos.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"

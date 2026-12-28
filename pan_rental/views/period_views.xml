@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="period_list" model="ir.ui.view">
+        <field name="model">pan.rental.period</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name" placeholder="e.g. Weekend" />
+                <field name="duration" />
+                <field name="unit" invisible="not duration" />
+                <field name="overnight" invisible="unit != 'day' or not duration" />
+                <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                <field name="active" widget="boolean_toggle" />
+            </list>
+        </field>
+    </record>
+    <record id="period_form" model="ir.ui.view">
+        <field name="model">pan.rental.period</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. Weekend" />
+                            <label for="duration" />
+                            <div class="d-flex gap-2">
+                                <field name="duration" class="oe_inline" />
+                                <field name="unit" class="oe_inline" invisible="not duration" />
+                            </div>
+                        </group>
+                        <group>
+                            <field name="overnight" invisible="unit != 'day' or not duration" />
+                            <field name="pickup_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                            <field name="return_time" widget="float_time" invisible="not overnight or unit != 'day' or not duration" />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="period_search" model="ir.ui.view">
+        <field name="model">pan.rental.period</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+            </search>
+        </field>
+    </record>
+    <record id="period_action" model="ir.actions.act_window">
+        <field name="name">Periods</field>
+        <field name="res_model">pan.rental.period</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

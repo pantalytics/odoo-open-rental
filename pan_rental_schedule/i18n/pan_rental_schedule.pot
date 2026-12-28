@@ -1,0 +1,118 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_rental_schedule
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid ", %s free"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Agreed Return"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_gantt
+msgid "Customer"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid "Fill in how many."
+msgstr ""
+
+#. module: pan_rental_schedule
+#. odoo-python
+#: code:addons/pan_rental_schedule/models/sale_order_line.py:0
+msgid "Fill in the period."
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_partner_id
+msgid "For"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_free
+msgid "Free"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_warning
+msgid "Late or Short"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,help:pan_rental_schedule.field_sale_order_line__pan_schedule_return
+msgid "Of pieces that are late: their bar runs on to now."
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_color
+msgid "Pan Schedule Color"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
+msgid "Pick-up"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_quantity
+msgid "Pieces"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model.fields,field_description:pan_rental_schedule.field_sale_order_line__pan_schedule_price
+msgid "Price"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_gantt
+msgid "Quantity"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_gantt
+msgid "Rental Schedule"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model_terms:ir.ui.view,arch_db:pan_rental_schedule.schedule_form
+msgid "Return"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.model,name:pan_rental_schedule.model_sale_order_line
+msgid "Sales Order Line"
+msgstr ""
+
+#. module: pan_rental_schedule
+#: model:ir.actions.act_window,name:pan_rental_schedule.schedule_action
+#: model:ir.ui.menu,name:pan_rental_schedule.menu_schedule
+msgid "Schedule"
+msgstr ""

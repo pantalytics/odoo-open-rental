@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="product_pricelist_form" model="ir.ui.view">
+        <field name="name">product.pricelist.form.pan.rental</field>
+        <field name="model">product.pricelist</field>
+        <field name="inherit_id" ref="product.product_pricelist_view" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="pan_rental" string="Rental Prices">
+                    <field name="pan_rental_price_ids" nolabel="1">
+                        <list editable="bottom" default_order="product_tmpl_id, period_id, id">
+                            <field name="product_tmpl_id" domain="[('pan_rent_ok', '=', True)]" options="{'no_create': True}" />
+                            <field name="product_ids" widget="many2many_tags" placeholder="All" options="{'no_create': True}" groups="product.group_product_variant" />
+                            <field name="period_id" options="{'no_quick_create': True}" />
+                            <field name="price" />
+                            <field name="currency_id" column_invisible="1" />
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

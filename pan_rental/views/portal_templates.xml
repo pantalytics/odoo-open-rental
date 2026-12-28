@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="portal_period" inherit_id="sale.sale_order_portal_content">
+        <xpath expr="//tbody[@id='sale_info_table']" position="inside">
+            <tr t-if="sale_order.pan_is_rental" name="pan_rental_period">
+                <t t-set="rental_period" t-value="sale_order._pan_format_period()" />
+                <th class="ps-0 pb-0 align-top">Rental Period:</th>
+                <td class="w-100 pb-0 text-wrap"><t t-out="rental_period[0]" /> - <t t-out="rental_period[1]" /></td>
+            </tr>
+        </xpath>
+    </template>
+    <template id="report_period" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div t-if="doc.pan_is_rental" class="col" name="pan_rental_period">
+                <strong>Rental Period</strong>
+                <t t-set="rental_period" t-value="doc._pan_format_period()" />
+                <div><t t-out="rental_period[0]" /> -<br /><t t-out="rental_period[1]" /></div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

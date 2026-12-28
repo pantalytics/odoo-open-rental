@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.pan.rental</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Rental" name="pan_rental" groups="sales_team.group_sale_manager">
+                    <field name="currency_id" invisible="1" />
+                    <block title="Rental" name="pan_rental_block">
+                        <setting string="Time Zone" company_dependent="1" help="The clock that days and nights go by">
+                            <field name="pan_rental_tz" />
+                        </setting>
+                        <setting string="Preparation Time" company_dependent="1" help="Between a return and the next pick-up, for new products">
+                            <div><field name="pan_preparation_hours" widget="float_time" class="oe_inline" /> hours</div>
+                        </setting>
+                        <setting string="Late Returns" company_dependent="1" help="Prices for new products">
+                            <div class="row"><label for="pan_late_price_day" string="Per Day" class="col-4" /><field name="pan_late_price_day" class="oe_inline" /></div>
+                            <div class="row"><label for="pan_late_price_hour" string="Per Hour" class="col-4" /><field name="pan_late_price_hour" class="oe_inline" /></div>
+                            <div class="row"><label for="pan_late_margin_hours" string="Margin" class="col-4" /><div class="col-6 px-0"><field name="pan_late_margin_hours" widget="float_time" class="oe_inline" /> hours</div></div>
+                        </setting>
+                        <setting string="Product for Rental Costs" company_dependent="1" help="For late returns and longer rentals; made by itself when empty">
+                            <field name="pan_rental_cost_product_id" domain="[('type', '=', 'service')]" />
+                        </setting>
+                        <setting string="Deposit Account" company_dependent="1" help="Where the deposits of customers are booked">
+                            <field name="pan_deposit_account_id" domain="[('account_type', 'in', ('liability_current', 'liability_non_current')), ('company_ids', 'parent_of', company_id)]" options="{'no_create': True}" />
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'pan_rental', 'bin_size': False}</field>
+    </record>
+</odoo>

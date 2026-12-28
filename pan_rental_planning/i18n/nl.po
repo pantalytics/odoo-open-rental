@@ -1,0 +1,145 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_rental_planning
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 10:49+0000\n"
+"PO-Revision-Date: 2026-12-27 10:49+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "%(order)s changed. Check the shifts of %(names)s."
+msgstr "%(order)s is gewijzigd. Controleer de diensten van %(names)s."
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "%(order)s changed. Publish the schedule to tell %(names)s."
+msgstr "%(order)s is gewijzigd. Publiceer het rooster om het %(names)s te laten weten."
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/product.py:0
+msgid "%s has confirmed rentals that are not over. Until then it keeps Rental, Plan Shifts and a role."
+msgstr "%s heeft bevestigde verhuur die nog niet voorbij is. Tot dan blijven Verhuur, Diensten plannen en de rol staan."
+
+#. module: pan_rental_planning
+#: model_terms:ir.ui.view,arch_db:pan_rental_planning.sale_order_form
+msgid "<span class=\"o_stat_text\">Planned</span>"
+msgstr "<span class=\"o_stat_text\">Gepland</span>"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_product__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_template__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__display_name
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_product__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_product_template__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__id
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/sale_order.py:0
+msgid "Not enough free."
+msgstr "Niet genoeg vrij."
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_has_resources
+msgid "Pan Has Resources"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_is_unplanned
+msgid "Pan Is Unplanned"
+msgstr ""
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order__pan_shift_count
+msgid "Planned"
+msgstr "Gepland"
+
+#. module: pan_rental_planning
+#. odoo-python
+#: code:addons/pan_rental_planning/models/product.py:0
+msgid "Planning Role"
+msgstr "Planningsrol"
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_product_template
+msgid "Product"
+msgstr "Product"
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_product_product
+msgid "Product Variant"
+msgstr "Productvariant"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__pan_rental_start
+msgid "Rented From"
+msgstr "Verhuurd van"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_pan_planning_shift__pan_rental_stop
+msgid "Rented To"
+msgstr "Verhuurd tot"
+
+#. module: pan_rental_planning
+#: model_terms:ir.ui.view,arch_db:pan_rental_planning.rental_line_search
+msgid "Resource"
+msgstr "Resource"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__pan_resource_ids
+msgid "Resources"
+msgstr "Resources"
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "Verkooporderregel"
+
+#. module: pan_rental_planning
+#: model:ir.model,name:pan_rental_planning.model_pan_planning_shift
+msgid "Shift"
+msgstr "Dienst"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,field_description:pan_rental_planning.field_sale_order_line__pan_shift_ids
+msgid "Shifts"
+msgstr "Diensten"
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,help:pan_rental_planning.field_pan_planning_shift__pan_rental_start
+msgid "The period of the rental this shift was made for, to know what a planner changed since."
+msgstr "De verhuurperiode waarvoor deze dienst gemaakt is, om te weten wat een planner daarna gewijzigd heeft."
+
+#. module: pan_rental_planning
+#: model:ir.model.fields,help:pan_rental_planning.field_sale_order_line__pan_resource_ids
+msgid "Which room or who. A planner can change it in Planning."
+msgstr "Welke ruimte of wie. Een planner kan dit wijzigen in Planning."

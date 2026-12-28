@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Pantalytics B.V. License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <template id="product_compare" inherit_id="website_sale_comparison.product_compare">
+        <!-- In the row that stays in sight, and above the button. -->
+        <xpath expr="//div[@id='miniStickyComparison']//small[@t-out=&quot;combination_info['price']&quot;]" position="after">
+            <small t-if="combination_info.get('pan_only_rented') and combination_info['pan_rental_period']" class="mb-0 h6 text-body"> / <t t-out="combination_info['pan_rental_period']" /></small>
+        </xpath>
+        <xpath expr="//div[@id='o_comparelist_product_name']//span[@t-out=&quot;combination_info['price']&quot;]" position="after">
+            <span t-if="combination_info.get('pan_only_rented') and combination_info['pan_rental_period']"> / <t t-out="combination_info['pan_rental_period']" /></span>
+        </xpath>
+        <!-- A rental needs a period first, that is on the page of the product. -->
+        <xpath expr="//button[@name='comparison_add_to_cart']" position="before">
+            <a t-elif="combination_info.get('pan_only_rented')" t-att-href="product.website_url" class="o_pan_compare_rent btn btn-primary">Rent</a>
+        </xpath>
+    </template>
+</odoo>

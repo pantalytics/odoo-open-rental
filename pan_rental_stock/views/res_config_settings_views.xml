@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.pan.rental.stock</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="pan_rental.res_config_settings_form" />
+        <field name="arch" type="xml">
+            <block name="pan_rental_block" position="inside">
+                <setting string="Location of Rented Goods" company_dependent="1" help="Made by itself when empty" groups="stock.group_stock_multi_locations">
+                    <field name="pan_rental_location_id" />
+                </setting>
+            </block>
+        </field>
+    </record>
+</odoo>

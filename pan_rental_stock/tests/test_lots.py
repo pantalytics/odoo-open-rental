@@ -355,7 +355,7 @@ class TestLots(RentalStockCase):
                 "order_line": [(0, 0, {"product_id": self.napkin.id})],
             }
         )
-        billing = self.salesman("rental-billing", "account.group_account_invoice")
+        billing = self.biller("rental-billing")
         for order in rental | sale:
             # What another user read is in the cache.
             self.env.invalidate_all()

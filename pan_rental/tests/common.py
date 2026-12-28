@@ -190,6 +190,14 @@ class RentalCase(TransactionCase):
             {"pan_rental_start": stop - timedelta(days=days), "pan_rental_stop": stop}
         )
 
+    def biller(self, login):
+        """Only invoices. Odoo's own Events for sales opens no order for who may not read registrations, so with that
+        installed they get those as well."""
+        groups = "account.group_account_invoice"
+        if "event_sale" in self.env.registry._init_modules:
+            groups += ",event.group_event_registration_desk"
+        return self.salesman(login, groups)
+
     def salesman(self, login, group="sales_team.group_sale_salesman"):
         return new_test_user(
             self.env,

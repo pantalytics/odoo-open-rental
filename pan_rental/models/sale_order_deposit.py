@@ -325,7 +325,7 @@ class SaleOrder(models.Model):
                 if charged and sign > 0:
                     # A last invoice that became a credit note is for what was paid before.
                     charged -= move.currency_id._convert(
-                        move.amount_residual,
+                        move._pan_get_unpaid(),
                         currency,
                         order.company_id,
                         move.invoice_date,

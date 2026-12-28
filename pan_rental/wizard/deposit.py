@@ -44,9 +44,9 @@ class DepositWizard(models.TransientModel):
             wizard.unpaid = max(
                 sum(
                     move.currency_id._convert(
-                        -move.amount_residual
+                        -move._pan_get_unpaid()
                         if move.move_type == "out_refund"
-                        else move.amount_residual,
+                        else move._pan_get_unpaid(),
                         currency,
                         order.company_id,
                         move.invoice_date,

@@ -8,6 +8,7 @@ from . import test_confirm
 from . import test_counter
 from . import test_deposit
 from . import test_deposit_down
+from . import test_deposit_in_payment
 from . import test_deposit_once
 from . import test_deposit_refund
 from . import test_fixed_price

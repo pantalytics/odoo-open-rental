@@ -182,7 +182,7 @@ class TestTimesheet(RentalCase):
     def test_who_does_the_billing_opens_an_order(self):
         """Also with Project installed, and without seeing a project they may not see."""
         order = self.make_mixed()
-        billing = self.salesman("rental-hours", "account.group_account_invoice")
+        billing = self.biller("rental-hours")
         self.env.flush_all()
         self.env.invalidate_all()
         with Form(order.with_user(billing)) as form:
